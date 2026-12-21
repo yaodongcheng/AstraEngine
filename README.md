@@ -2,6 +2,8 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
+当前版本 **0.4.0** 新增空间音频。继续视听与战斗优化前，请先读[综合品质提升进展](docs/quality-progress.md)，了解引擎与演示的分工、实测结果和待验证项。
+
 ## 接手一个任务
 
 1. 读 [AGENTS.md](AGENTS.md)，运行 `npm run search -- 粒子` 或 `npm run search` 列出真实导出。
@@ -11,7 +13,7 @@
 
 ## 在外部游戏使用
 
-在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.3.1.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.4.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
 
 ## 动画（0.3.1）
 
@@ -66,3 +68,22 @@ water.dispose()
 - 可省略流场，默认无定向流动。field 为紧排 RGB8，bounds 为首行起点与带符号的世界宽高，负高适配由北向南排布的数据。沿纹理两轴的速度为 (RG − 128) × velocityScale，默认比例 1/127。离岸距离为 max(0, B − shoreZero) × shoreScale，默认零点 0，比例 1/64。waveSize 控制波纹的世界尺度。deep 和 shallow 为 0–1 RGB 数组。
 - begin(width,height) 默认取绘图缓冲尺寸，绑定带深度的目标并开启深度测试。draw 的 amount 为 0–1，target 默认是画布，输出目标与缓存同尺寸。此通道占用 unit 起连续三个纹理单元，绘制后深度和混合关闭、VAO 为空，下一通道需设置自己的状态。
 - 可把 `noiseTexture(gl,seed)` 返回的可重复、含 mipmap 的纹理传给 grain，共享地表和水面噪声。该函数占用当前纹理单元，纹理由创建者释放。省略 grain 时由水面自行创建和释放。dispose 可重复调用。
+
+## 空间音频（0.4.0）
+
+新增独立导出，原有模块的接口不变。调用方持有 AudioContext，在用户手势中创建或解锁它。声音用 AudioBuffer 数组注册。坐标轴由听者位置和单位右向量确定。使用三维距离衰减、立体声定位与低通滤波，不提供耳廓模拟。
+
+```js
+import { createAudioMixer } from '@astra/engine/audio'
+const mix = createAudioMixer(context, {capacity:24, impulse})
+await mix.unlock()
+mix.register('click', buffers)
+mix.listen([1,2,3], [1,0,0])
+mix.ambience(.2)
+mix.volume('ui', .7)
+mix.play('click', {position:[2,2,3], group:'ui', limit:4, range:20, priority:3})
+```
+
+impulse 为可选的混响脉冲响应。每帧调用 listen 更新听者。play 固定发声点，默认以听者位置为原点，range 为截止半径，obstruction 为 0–1 遮挡量，volume 和 pitch 为倍率，variation 为随机比例。相邻播放轮换样本。limit 为本次请求的分组上限。超额时优先保留高 priority 和清晰的近声。未解锁、无样本或遭裁剪时返回 false。stats 报告播放、裁剪和池使用量。pause 和 unlock 暂停和恢复整个上下文，clear 停止当前声源，dispose 释放混音图，上下文由调用方关闭。spatialMix(position,listener,right,range,obstruction) 也可单独使用。
+
+离线工具不随运行时打包。tools/soundbank.py 使用 NumPy、SciPy、SoundFile。传入源目录、独立输出目录、--license 来源授权说明，可用 --export 正则筛选并输出峰值受限的 RMS 归一单声道 Ogg 和试听页。索引记录相对路径、格式、文件 SHA-256、单声道峰值及 RMS（dBFS）、频谱重心、能量包络和相似组。频带比按幅值谱统计。聚类不判断版权或语义。容器单列。tools/materials.py 使用 Pillow，将同名组 *_diff_1k.jpg、nor_gl、arm、disp 打为 WebP JSON，基色按 sRGB 读取，其余按线性数据读取，高度写入 ARM 的 alpha。来源与授权随项目留存。

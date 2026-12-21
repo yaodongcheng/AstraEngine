@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './audio':'音频 混响 空间 audio sound mixer',
   './animation':'动画 骨骼 状态机 混合 事件 分层 animation pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
   './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite 水面 洋流 岸浪 噪声 water flow noise',
@@ -56,6 +57,8 @@ function packagedTest() {
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
       import {animationGraph} from '@astra/engine/animation'
+      import {createAudioMixer} from '@astra/engine/audio'
+      if(typeof createAudioMixer!=='function') process.exit(1)
       assertGraph()
       function assertGraph(){
         const player = animationGraph({initial:'a',states:{a:{duration:1}}})()

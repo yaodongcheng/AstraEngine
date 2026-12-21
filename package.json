@@ -1,10 +1,11 @@
 {
   "name": "@astra/engine",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Small ESM runtime for Z-up WebGL2 scenes and deterministic effects",
   "exports": {
+    "./audio": "./src/audio.js",
     "./animation": "./src/animation.js",
     "./core": "./src/core.js",
     "./webgl": "./src/webgl.js",
