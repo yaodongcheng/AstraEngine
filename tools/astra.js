@@ -84,6 +84,7 @@ if (command === 'search') {
     reviewEntry(source)
   }
   execFileSync(process.execPath,['--test','tests/*.test.js'],{cwd:root,stdio:'inherit'})
+  execFileSync('python',['-I','-B','tools/qc/test_gate.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   packagedTest()
   assert.equal(snapshot(),before,'Checks modified source inputs')
   console.log('Stable source tree OK')

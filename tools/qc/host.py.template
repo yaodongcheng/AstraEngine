@@ -1,0 +1,23 @@
+"""Trusted local entry. Run with Python -I -B. Only the candidate is executable game input."""
+import hashlib
+import msvcrt
+import sys
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent
+ENGINE = Path('REVIEWED_ENGINE_PATH')
+CONTRACT = 'REVIEWED_CONTRACT_SHA256'
+RUNNER = 'REVIEWED_RUNNER_SHA256'
+FILES = ('gate_core.py','metrics.py','report.py','browser.py','meter.js')
+
+if not sys.flags.isolated or sys.argv[1:] not in ([], ['--publish']):
+    raise SystemExit('Usage: python -I -B gate.py [--publish]')
+with (SITE / 'gate.lock').open('a+b') as lock:
+    lock.seek(0)
+    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    source = b''.join((ENGINE / k).read_bytes().replace(b'\r\n',b'\n') for k in FILES)
+    if hashlib.sha256(source).hexdigest() != RUNNER:
+        raise SystemExit('Astra QC code changed. Review before updating the external pin.')
+    sys.path.insert(0, str(ENGINE))
+    from gate_core import run
+    raise SystemExit(run(SITE, CONTRACT, bool(sys.argv[1:])))

@@ -6,7 +6,8 @@
 
 1. 读 [AGENTS.md](AGENTS.md)，运行 `npm run search -- 粒子` 或 `npm run search` 列出真实导出。
 2. 从 [独立示例](examples/embers.html) 查看相机、发射器、实例化绘制和释放。示例可在本机用 `python -m http.server 8080 --bind 127.0.0.1` 启动后访问 /examples/embers.html。
-3. `npm test` 跑快速回归。`npm run check` 还会检查包内文件、离线安装到全新临时项目、调用公开接口，最后清理自己的工作区并检查源码目录。它不会启动浏览器。
+3. `npm test` 只需 Node。完整检查前先按 [视觉品控说明](tools/qc/README.md) 安装 Python 测试依赖。`npm run check` 增加品控自测、包清单校验和临时项目离线安装测试。它不会启动浏览器或批准游戏发布。
+4. 批量生产、跨项目复用和长期任务的预算与验收约定见 [引擎与 AI 开发规划](docs/engine-plan.md)。
 
 ## 在外部游戏使用
 
