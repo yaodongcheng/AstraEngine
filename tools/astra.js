@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './animation':'动画 骨骼 状态机 混合 事件 分层 animation pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
   './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite',
   './fx':'特效 粒子 发射 风场 火焰 火把 烟尘 萤火 particle emitter fire wind'
@@ -54,6 +55,12 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {animationGraph} from '@astra/engine/animation'
+      assertGraph()
+      function assertGraph(){
+        const player = animationGraph({initial:'a',states:{a:{duration:1}}})()
+        if(player.state!=='a') throw Error('Animation consumer failed')
+      }
       import {createFX} from '@astra/engine/fx'
       import {sunDirection} from '@astra/engine/core'
       import {spritePass} from '@astra/engine/webgl'

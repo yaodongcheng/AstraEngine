@@ -1,0 +1,150 @@
+// Times are seconds. Each player evaluates at most one edge per simulation step.
+const unit = x => Math.max(0, Math.min(1, x))
+const valid = x => Number.isFinite(x) && x >= 0
+
+export function animationGraph({ initial, states, edges = [] }) {
+  const nodes = new Map()
+  for (const [name, def] of Object.entries(states)) {
+    if (!name || name.split('/').some(s => !s || s === '*') ||
+        !valid(def.duration) || def.duration === 0) throw RangeError('Invalid state '+name)
+    const events = (def.events ?? []).map(e => {
+      if (!valid(e.at) || e.at > def.duration) throw RangeError('Invalid event in '+name)
+      return {...e}
+    }).sort((a,b) => a.at - b.at)
+    nodes.set(name, {name, duration:def.duration, loop:!!def.loop, events, edges:[]})
+  }
+  function get(name) {
+    if (!nodes.has(name)) throw RangeError('Unknown state '+name)
+    return nodes.get(name)
+  }
+  const start = get(initial)
+  for (const {from,to,when,priority=0,fade=0,exit=0} of edges) {
+    const target = get(to)
+    if (!valid(fade) || !valid(exit) || !Number.isFinite(priority) ||
+        typeof when !== 'function') throw RangeError('Invalid edge')
+    let matches = 0
+    for (const n of nodes.values()) {
+      if (from === '*' || n.name === from || n.name.startsWith(from+'/')) {
+        n.edges.push({target,when,priority,fade,exit})
+        matches++
+      }
+    }
+    if (!matches) throw RangeError('Unknown source '+from)
+  }
+  for (const n of nodes.values()) n.edges.sort((a,b) => b.priority-a.priority)
+  return function createPlayer(emit, first = initial) {
+    let node = first === initial ? start : get(first)
+    let time = 0, cursor = 0, cycle = 0, previous = null, fade = 0, elapsed = 0
+    const player = {
+      get state(){ return node.name },
+      get time(){ return time },
+      get cycle(){ return cycle },
+      get ended(){ return time === node.duration && !node.loop },
+      get previous(){ return previous },
+      get weight(){ return previous ? unit(elapsed/fade) : 1 },
+      step(dt, input) {
+        if (!valid(dt)) throw RangeError('Invalid time step')
+        for (const edge of node.edges) {
+          if (time < edge.exit || !edge.when(input,player)) continue
+          fade = edge.fade
+          previous = fade ? {state:node.name,time} : null
+          elapsed = time = cursor = cycle = 0
+          node = edge.target
+          break
+        }
+        elapsed += dt
+        if (elapsed >= fade) previous = null
+        // Consume all crossed markers, including both sides of a loop seam.
+        if (node.loop && dt/node.duration > 10000) throw RangeError('Too many cycles in one step')
+        const epsilon = node.duration * 1e-12
+        while (true) {
+          const left = node.duration - time
+          const complete = dt >= left - epsilon
+          time = complete ? node.duration : time + dt
+          while (cursor < node.events.length && node.events[cursor].at <= time + epsilon) {
+            const event = node.events[cursor++]
+            emit?.(event, node.name, cycle)
+          }
+          if (!node.loop || !complete) break
+          dt = Math.max(0, dt-left)
+          time = cursor = 0
+          cycle++
+        }
+        return player
+      }
+    }
+    return player
+  }
+}
+
+// Convert increasing object-space deformation errors to pixels-per-unit thresholds.
+export function deformationThresholds(errors, pixels) {
+  if (!valid(pixels) || !pixels) throw RangeError('Invalid pixel budget')
+  return Array.from(errors, (error,i) => {
+    if (!valid(error) || error <= (i ? errors[i-1] : 0)) throw RangeError('Expected increasing errors')
+    return pixels/error
+  })
+}
+
+// Screen-space extent, descending boundaries. Promote priority objects externally.
+export function animationLOD(size, thresholds, last = -1, margin = .1) {
+  if (!valid(size) || !valid(margin) || margin >= 1) throw RangeError('Invalid LOD')
+  let level = 0
+  for (const threshold of thresholds) {
+    const factor = last < 0 ? 1 : last <= level ? 1-margin : 1+margin
+    if (size >= threshold*factor) break
+    level++
+  }
+  return level
+}
+
+// Packed local poses: xyz + quaternion xyzw. Additive inputs contain deltas.
+export function mixPose(out, a, b, weight, mask, additive = false) {
+  if (a.length % 7 || b.length !== a.length || out.length !== a.length ||
+      !valid(weight) || (mask && mask.length !== a.length/7)) throw RangeError('Invalid pose')
+  for (let i=0; i<a.length; i+=7) {
+    const t = unit(weight * (mask ? mask[i/7] : 1))
+    for (let j=i; j<i+3; j++) out[j] = a[j] + t*(b[j] - (additive ? 0 : a[j]))
+    const j=i+3, x=a[j], y=a[j+1], z=a[j+2], w=a[j+3]
+    let u=b[j], v=b[j+1], r=b[j+2], s=b[j+3]
+    if (additive) {
+      const X=w*u+x*s+y*r-z*v, Y=w*v+y*s+z*u-x*r
+      const Z=w*r+z*s+x*v-y*u, W=w*s-x*u-y*v-z*r
+      u=X; v=Y; r=Z; s=W
+    }
+    const f = x*u+y*v+z*r+w*s < 0 ? -t : t
+    u=x*(1-t)+u*f; v=y*(1-t)+v*f; r=z*(1-t)+r*f; s=w*(1-t)+s*f
+    const len = Math.hypot(u,v,r,s)
+    if (!len || !Number.isFinite(len)) throw RangeError('Invalid quaternion')
+    out[j]=u/len; out[j+1]=v/len; out[j+2]=r/len; out[j+3]=s/len
+  }
+  return out
+}
+
+// A rectangular cell of a blend space. Three scratch buffers may be reused.
+export function blendCell(out, tmp, corners, x, y) {
+  mixPose(tmp,corners[0],corners[1],unit(x))
+  mixPose(out,corners[2],corners[3],unit(x))
+  return mixPose(out,tmp,out,unit(y))
+}
+
+// Solve the elbow/knee and end positions in a common Cartesian frame.
+export function twoBoneIK(base, target, pole, upper, lower) {
+  if (![upper,lower].every(v => valid(v) && v > 0)) throw RangeError('Invalid limb')
+  const sub = p => p.map((v,i) => v-base[i])
+  const delta=sub(target), length=Math.hypot(...delta)
+  const axis = length ? delta.map(v=>v/length) : [1,0,0]
+  const project = p => {
+    const dot = p.reduce((sum,v,i)=>sum+v*axis[i],0)
+    return p.map((v,i)=>v-axis[i]*dot)
+  }
+  let bend = project(sub(pole))
+  if (Math.hypot(...bend)<1e-7) bend = project(Math.abs(axis[0])<.9?[1,0,0]:[0,1,0])
+  const dist=Math.max(Math.abs(upper-lower),Math.min(length,upper+lower))
+  const along=dist ? (upper*upper-lower*lower+dist*dist)/(2*dist) : 0
+  const height=Math.sqrt(Math.max(0,upper*upper-along*along))/Math.hypot(...bend)
+  return {
+    joint:axis.map((v,i)=>base[i]+v*along+bend[i]*height),
+    end:axis.map((v,i)=>base[i]+v*dist)
+  }
+}
