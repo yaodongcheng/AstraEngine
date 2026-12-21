@@ -43,3 +43,26 @@ fx.dispose()
 浏览器用打包器、import map 或内嵌模块解析上述包名。每个模块都可独立嵌入。Z 轴向上，时间单位为秒。场景共用一套帧调度。FX 为 CPU 固定步长模拟，单次补算上限 0.25 秒。容量满时舍弃后来粒子。instances() 返回复用内存的视图，每粒子八个浮点数，依次为三维位置、半径和 RGBA。精灵在不透明通道之后绘制，透明排序、点光和碰撞由上层另行处理。shadowMap 占用当前纹理单元，绘制后恢复默认帧缓冲，调用方需设置下一通道的视口。
 
 引擎包不含游戏素材、具体玩法、模型工具或历史工程。
+
+## 水面与流场（0.2.0）
+
+`@astra/engine/webgl` 的 `waterPass` 在屏幕空间合成水平水面。适用 Z 向上、能看到水面的正交或透视相机。场景颜色缓存在 RGBA8 纹理中，A 是水面效果权重，陆地和遮挡物写 0，开放水域写 1。清屏时 alpha 设 0。太阳使用单位方向向量。时间由调用方以秒传入，相同参数可重复绘制。
+
+```js
+import { waterPass } from '@astra/engine/webgl'
+const water = waterPass(gl, {
+  field: new Uint8Array([210,128,255, 128,190,48]), width:2, height:1,
+  bounds:[-10,-5,20,10], unit:4
+})
+water.begin()
+gl.clearColor(.18,.31,.44,0)
+gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+// 绘制场景，地表着色器输出 vec4(rgb, waterWeight)
+water.draw({matrix:camera.matrix, sun, level:0, time:seconds})
+// 只推进波纹时重复 draw。场景、尺寸或机位变化后重新 begin 并绘制场景。
+water.dispose()
+```
+
+- 可省略流场，默认无定向流动。field 为紧排 RGB8，bounds 为首行起点与带符号的世界宽高，负高适配由北向南排布的数据。沿纹理两轴的速度为 (RG − 128) × velocityScale，默认比例 1/127。离岸距离为 max(0, B − shoreZero) × shoreScale，默认零点 0，比例 1/64。waveSize 控制波纹的世界尺度。deep 和 shallow 为 0–1 RGB 数组。
+- begin(width,height) 默认取绘图缓冲尺寸，绑定带深度的目标并开启深度测试。draw 的 amount 为 0–1，target 默认是画布，输出目标与缓存同尺寸。此通道占用 unit 起连续三个纹理单元，绘制后深度和混合关闭、VAO 为空，下一通道需设置自己的状态。
+- 可把 `noiseTexture(gl,seed)` 返回的可重复、含 mipmap 的纹理传给 grain，共享地表和水面噪声。该函数占用当前纹理单元，纹理由创建者释放。省略 grain 时由水面自行创建和释放。dispose 可重复调用。

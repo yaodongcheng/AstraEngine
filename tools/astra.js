@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
   './animation':'动画 骨骼 状态机 混合 事件 分层 animation pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
-  './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite',
+  './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite 水面 洋流 岸浪 噪声 water flow noise',
   './fx':'特效 粒子 发射 风场 火焰 火把 烟尘 萤火 particle emitter fire wind'
 }
 const paths = Object.values(pkg.exports).map(s=>s.slice(2))
