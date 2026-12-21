@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra FX · 余烬</title>
+<style>
+body{margin:0;background:#101521;color:#f7eacc;font:15px/1.6 system-ui}
+canvas{display:block;width:100vw;height:100dvh}
+main{position:fixed;left:6vw;top:7vh}
+small{letter-spacing:.24em;color:#eaac76}h1{font:36px serif;margin:8px 0}
+button{background:#342934;border:1px solid #975f42;border-radius:5px;color:inherit;font:inherit;padding:6px 14px}
+</style>
+<canvas></canvas>
+<main><small>ASTRA / FX</small><h1>余烬</h1><p>同一套粒子模拟 · 两个发射器</p>
+<button id="toggle">停止发射</button> <output></output></main>
+<script type="module">
+import { orbitCamera, frameLoop } from '../src/core.js'
+import { createFX } from '../src/fx.js'
+import { spritePass } from '../src/webgl.js'
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2', {alpha:false})
+const fx = createFX({capacity:1200,seed:7}), sprites = spritePass(gl)
+const flame = {rate:550,life:.78,spread:.35,speed:[0,0,1.48],
+  size:[.35,.04],start:[1,.36,.075,.32],end:[.75,.04,0,0]}
+const ember = {rate:95,life:2.2,spread:.82,speed:[0,0,2.3],gravity:-.7,
+  size:[.045,.01],start:[1,.76,.28,1],end:[1,.14,.06,0]}
+const button = document.querySelector('button'), count = document.querySelector('output')
+let handles = [], last, camera
+function toggle() {
+  if (handles.length) {
+    handles.forEach(h => h.stop())
+    handles = []
+  } else handles = [fx.spawn(flame),fx.spawn(ember)]
+  button.textContent = handles.length ? '停止发射' : '重新点燃'
+  loop.request()
+}
+function resize() {
+  canvas.width = Math.max(1,Math.round(innerWidth * Math.min(devicePixelRatio,2)))
+  canvas.height = Math.max(1,Math.round(innerHeight * Math.min(devicePixelRatio,2)))
+  gl.viewport(0,0,canvas.width,canvas.height)
+  camera = orbitCamera({center:[0,0,.94],radius:5,pitch:.12,yaw:-Math.PI/2,focal:32,aspect:canvas.width/canvas.height})
+  loop.request()
+}
+const loop = frameLoop(time => {
+  fx.update(last === undefined ? 0 : (time-last)/1000,[.18*Math.sin(time*.003),0,0])
+  last = time
+  gl.clearColor(.044,.057,.091,1)
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  sprites.draw(fx.instances(),camera,true)
+  count.value = fx.count + ' 粒子'
+  if (fx.count || handles.length) loop.request()
+  else last = undefined
+})
+addEventListener('resize',resize)
+addEventListener('pagehide',e => {
+  if (!e.persisted) { loop.dispose(); sprites.dispose(); fx.dispose() }
+})
+button.onclick = toggle
+resize()
+toggle()
+</script>
+</html>

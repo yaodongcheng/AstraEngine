@@ -1,0 +1,92 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync, readdirSync, mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import pkg from '../package.json' with {type:'json'}
+import { reviewPath, reviewEntry } from './policy.js'
+
+const root = fileURLToPath(new URL('../',import.meta.url))
+const tags = {
+  './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
+  './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite',
+  './fx':'特效 粒子 发射 风场 火焰 火把 烟尘 萤火 particle emitter fire wind'
+}
+const paths = Object.values(pkg.exports).map(s=>s.slice(2))
+async function catalog() {
+  return Promise.all(Object.entries(pkg.exports).map(async ([key,file])=>{
+    const id = pkg.name+key.slice(1)
+    const symbols = Object.keys(await import(id))
+    return { id, file, symbols, tags:tags[key] ?? '' }
+  }))
+}
+
+function snapshot() {
+  const hash = createHash('sha256')
+  for (const dir of ['src','examples','tools','tests','docs','.']) {
+    for (const e of readdirSync(join(root,dir),{withFileTypes:true,recursive:dir!=='.'})) {
+      reviewPath(relative(root,join(e.parentPath,e.name)).split(sep).join('/'))
+      if (e.isSymbolicLink()) throw Error('Unexpected link: '+e.name)
+      if (e.isFile()) {
+        const path = join(e.parentPath,e.name)
+        hash.update(path).update(readFileSync(path))
+      }
+    }
+  }
+  return hash.digest('hex')
+}
+function npm(cwd,...args) {
+  const cli = process.env.npm_execpath
+  if(!cli || !cli.endsWith('npm-cli.js')) throw Error('Run npm run check with npm')
+  return execFileSync(process.execPath,[cli,...args,'--offline','--ignore-scripts','--no-audit','--no-fund'],
+    {cwd,encoding:'utf8',windowsHide:true})
+}
+function packagedTest() {
+  const parent = realpathSync(tmpdir())
+  const dir = mkdtempSync(join(parent,'astra-check-'))
+  try {
+    const [pack] = JSON.parse(npm(root,'pack','--json','--pack-destination',dir))
+    const allowed = ['package.json','README.md',...paths].sort()
+    assert.deepEqual(pack.files.map(f=>f.path).sort(),allowed,'Unexpected or missing package files')
+    writeFileSync(join(dir,'package.json'),'{"private":true,"type":"module"}')
+    npm(dir,'install','./'+pack.filename,'--no-package-lock')
+    // The second consumer uses package exports, never absolute source paths.
+    const smoke = `
+      import {createFX} from '@astra/engine/fx'
+      import {sunDirection} from '@astra/engine/core'
+      import {spritePass} from '@astra/engine/webgl'
+      const fx = createFX()
+      fx.spawn({burst:2})
+      if (fx.count!==2 || sunDirection(0,0)[1]!==-1 || typeof spritePass!=='function') process.exit(1)
+      fx.dispose()
+    `
+    execFileSync(process.execPath,['--input-type=module','-e',smoke],{cwd:dir,windowsHide:true})
+    console.log('Offline consumer OK. Package bytes:',pack.size,'unpacked:',pack.unpackedSize)
+  } finally {
+    if (dirname(dir)!==parent || realpathSync(dir)!==dir) throw Error('Temporary path changed')
+    rmSync(dir,{recursive:true,force:true,maxRetries:3})
+  }
+}
+
+const [, , command = 'search', ...terms] = process.argv
+if (command === 'search') {
+  const rows = (await catalog()).filter(row=>terms.every(t=>JSON.stringify(row).toLowerCase().includes(t.toLowerCase())))
+  console.log(JSON.stringify(rows,null,2))
+  if (!rows.length) process.exitCode = 1
+} else if (command === 'check') {
+  const before = snapshot()
+  assert.deepEqual(readdirSync(join(root,'src')).sort(), paths.map(p=>p.slice(4)).sort())
+  for(const {file,symbols} of await catalog()) {
+    assert.ok(symbols.length)
+    const source = readFileSync(resolve(root,file),'utf8')
+    reviewEntry(source)
+  }
+  execFileSync(process.execPath,['--test','tests/*.test.js'],{cwd:root,stdio:'inherit'})
+  packagedTest()
+  assert.equal(snapshot(),before,'Checks modified source inputs')
+  console.log('Stable source tree OK')
+} else {
+  throw Error('Use npm run search -- [terms] or npm run check')
+}

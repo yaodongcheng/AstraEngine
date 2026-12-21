@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.cache/
+*.tgz
+__pycache__/
+*.pyc
+# Local legacy comparison URLs, never part of the engine.
+/preview/

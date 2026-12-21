@@ -1,0 +1,26 @@
+# Astra Engine
+
+面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
+
+## 接手一个任务
+
+1. 读 [AGENTS.md](AGENTS.md)，运行 `npm run search -- 粒子` 或 `npm run search` 列出真实导出。
+2. 从 [独立示例](examples/embers.html) 查看相机、发射器、实例化绘制和释放。示例可在本机用 `python -m http.server 8080 --bind 127.0.0.1` 启动后访问 /examples/embers.html。
+3. `npm test` 跑快速回归。`npm run check` 还会检查包内文件、离线安装到全新临时项目、调用公开接口，最后清理自己的工作区并检查源码目录。它不会启动浏览器。
+
+## 在外部游戏使用
+
+在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.1.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+
+```js
+import { createFX } from '@astra/engine/fx'
+const fx = createFX({ capacity: 256, seed: 9 })
+const source = fx.spawn({ rate: 60, life: 1, speed: [0, 0, 2] })
+fx.update(1 / 60)
+source.stop() // 存量继续消散。destroy() 立即清空该实例
+fx.dispose()
+```
+
+浏览器用打包器、import map 或内嵌模块解析上述包名。每个模块都可独立嵌入。Z 轴向上，时间单位为秒。场景共用一套帧调度。FX 为 CPU 固定步长模拟，单次补算上限 0.25 秒。容量满时舍弃后来粒子。instances() 返回复用内存的视图，每粒子八个浮点数，依次为三维位置、半径和 RGBA。精灵在不透明通道之后绘制，透明排序、点光和碰撞由上层另行处理。shadowMap 占用当前纹理单元，绘制后恢复默认帧缓冲，调用方需设置下一通道的视口。
+
+引擎包不含游戏素材、具体玩法、模型工具或历史工程。
