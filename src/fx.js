@@ -27,7 +27,7 @@ export function emitterConfig(options) {
 export function createFX({ capacity = 1024, seed = 1 } = {}) {
   if (!Number.isSafeInteger(capacity) || capacity < 1 || !Number.isSafeInteger(seed)) throw new RangeError('capacity or seed')
   const data = new Float32Array(capacity * 8)
-  const active = new Set(), particles = []
+  const active = new Set(), particles = [], free = [], timelines = new Set()
   let accumulator = 0, disposed = false, dropped = 0
   const random = () => ((seed = (Math.imul(1664525,seed)+1013904223)>>>0) / 4294967296) * 2 - 1
   function guard() { if (disposed) throw Error('FX disposed') }
@@ -35,26 +35,71 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
     const n = Math.min(count, capacity - particles.length)
     dropped += count - n
     for (let i=0; i<n; i++) {
-      const velocity = e.cfg.speed.map(x => x + random()*e.cfg.spread)
-      particles.push({ e, age:0, pos:e.origin.slice(), velocity })
+      const p = free.pop() ?? {pos:[0,0,0],velocity:[0,0,0]}
+      p.e = e
+      p.age = 0
+      for(let j=0;j<3;j++){
+        p.pos[j] = e.origin[j]
+        p.velocity[j] = e.cfg.speed[j] + e.random()*e.cfg.spread
+      }
+      particles.push(p)
       e.live++
     }
   }
-  function spawn(options, origin = [0,0,0]) {
+  function spawn(options, origin = [0,0,0], {seed: stream, local=false} = {}) {
     guard()
     const cfg = emitterConfig(options)
-    const e = { cfg, origin:vector(origin,3,'origin'), fraction:0, live:0 }
+    if(stream!==undefined && !Number.isSafeInteger(stream)) throw new RangeError('seed')
+    const e = { cfg, origin:vector(origin,3,'origin'), fraction:0, live:0,
+      random:stream===undefined ? random : () => ((stream=(Math.imul(1664525,stream)+1013904223)>>>0)/2147483648)-1 }
     if (cfg.rate) active.add(e)
     emit(e,cfg.burst)
     return {
       get alive() { return !disposed && (active.has(e) || e.live > 0) },
+      move(position) {
+        guard()
+        const next=vector(position,3,'position')
+        if(local) for(const p of particles) if(p.e===e)
+          for(let j=0;j<3;j++) p.pos[j]+=next[j]-e.origin[j]
+        e.origin=next
+      },
       stop() { active.delete(e) },
       destroy() {
         active.delete(e)
         for (let i=particles.length-1; i>=0; i--)
-          if (particles[i].e === e) particles.splice(i,1)
+          if (particles[i].e === e) recycle(particles.splice(i,1)[0])
         e.live = 0
       }
+    }
+  }
+  function recycle(p) { p.e=null; free.push(p) }
+  // Time zero bursts happen immediately. A one-step duration emits exactly one step.
+  function play(tracks, origin=[0,0,0]) {
+    guard()
+    let pos=vector(origin,3,'origin'), age=0
+    const lanes=tracks.map(({at=0,duration=Infinity,seed,local,emitter})=>{
+      if(!Number.isFinite(at)||at<0||!(duration>0)||typeof duration!=='number'||
+        (seed!==undefined&&!Number.isSafeInteger(seed))) throw new RangeError('track')
+      return {at,duration,seed,local,config:emitterConfig(emitter)}
+    })
+    function advance(dt){
+      age+=dt
+      let pending=false
+      for(const lane of lanes){
+        if(age+1e-10<lane.at){pending=true;continue}
+        if(!lane.handle) lane.handle=spawn(lane.config,pos,lane)
+        if(age+1e-10>=lane.at+lane.duration) lane.handle.stop()
+        else if(lane.config.rate && lane.duration!==Infinity) pending=true
+      }
+      if(!pending) timelines.delete(advance)
+    }
+    timelines.add(advance)
+    advance(0)
+    return {
+      get alive(){return !disposed && (timelines.has(advance)||lanes.some(l=>l.handle?.alive))},
+      move(p){guard();pos=vector(p,3,'position');for(const l of lanes) l.handle?.move(pos)},
+      stop(){timelines.delete(advance);for(const l of lanes) l.handle?.stop()},
+      destroy(){timelines.delete(advance);for(const l of lanes) l.handle?.destroy()}
     }
   }
   function simulate(wind) {
@@ -62,7 +107,7 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
     for (const p of particles) {
       const cfg = p.e.cfg
       p.age += step
-      if (p.age + 1e-10 >= cfg.life) { p.e.live--; continue }
+      if (p.age + 1e-10 >= cfg.life) { p.e.live--; recycle(p); continue }
       p.velocity[2] += cfg.gravity * step
       for (let j=0;j<3;j++) p.pos[j] += (p.velocity[j]+wind[j])*step
       particles[write++] = p
@@ -74,9 +119,10 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
       e.fraction -= n
       emit(e,n)
     }
+    for(const advance of timelines) advance(step)
   }
   return {
-    spawn,
+    spawn, play,
     get count() { return particles.length },
     get dropped() { return dropped },
     get emitters() { return active.size },
@@ -100,6 +146,6 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
       }
       return data.subarray(0,i)
     },
-    dispose() { disposed = true; active.clear(); particles.length = 0 }
+    dispose() { disposed = true; active.clear(); timelines.clear(); particles.length = free.length = 0 }
   }
 }

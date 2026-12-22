@@ -1,6 +1,6 @@
 # 技能、角色元素附着与环境交互
 
-**状态为设计交接。** Astra 0.5.0 已有动画、IK、空间音频、CPU 粒子和精灵绘制。[接触示例](../examples/surface-contact.js)已验证地面承重、覆盖高度与踩踏可以独立于粒子预算。下文的状态容器、反应执行和可玩任务尚待实现。粒子侧的具体要求见[特效交接](fx-next.md)。
+**本文保留设计目标。** 已落地的状态容器、反应执行、投送与可玩任务见 [0.6.0 接口及研究记录](elements.md)。实际三维试验使用外部游戏本机素材，独立引擎回归无需素材。[接触示例](../examples/surface-contact.js)验证地面承重、覆盖高度与踩踏可以独立于粒子预算。
 
 ## 首个可玩场景
 
@@ -77,4 +77,4 @@
 
 - LivingWorldNpcs 的 `plans/法术体系-通用施法框架.md` 第 2、3、15、18、25 节和 `plans/元素地表系统.md` 第 5、11 节提供四段施法、反应分表与角色附着经验。对照 `Combat/SpellPieces.cs` 的持续伤害和 `Combat/IceFxBehavior.cs` 的定格恢复。旧试验中头脸覆盖不完整，共享装备隔离与解冻衔接仍需检查。不能据此宣称 Astra 已实现这些行为。
 - LarianModLearn 中已查阅 `docs/dos2-skill-shapes-reference.md`、`docs/dos2-surface-materials.md` 和 `extracted/DOS2/Public/Shared/Stats/Generated/Data/` 下的 `Skill_Rain.txt`、`Status_DAMAGE.txt`、`Status_CONSUME.txt`、`Status_INCAPACITATED.txt`。可观察到降雨同时描述铺面与施湿，燃烧可改变地表，冻结可配置分部位覆盖和起止音效。这是本地数据观察，尚未核实所有底层执行顺序。
-- 待观看的视觉参考为[技能演示](https://www.bilibili.com/video/BV1P7411o7C8/)和[环境效果](https://www.bilibili.com/video/BV1Nx411u7D1/)。后续记录可核实的时间点、视觉分层和交互结果。两处本地研究工程只读，示例独立制作，不引入商业数据、代码或素材。
+- [分段观察](elements.md#依据和取舍)列出抽查的时间点和证据范围。两处本地研究工程只读，引擎不引入商业数据、代码或素材。

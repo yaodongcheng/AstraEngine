@@ -10,6 +10,8 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './elements':'元素 地表 状态 反应 surface status reaction',
+  './abilities':'技能 施法 投送 投射物 ability cast projectile',
   './audio':'音频 混响 空间 audio sound mixer',
   './animation':'动画 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
@@ -56,6 +58,9 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createSurface,createStatuses} from '@astra/engine/elements'
+      import {createAbilities} from '@astra/engine/abilities'
+      if(createSurface(2,2).index(1,1)!==3 || createStatuses({}).size || createAbilities().size) throw Error('Elements consumer failed')
       import {animationGraph,createLimbIK} from '@astra/engine/animation'
       const pose=new Float32Array([0,0,0,0,0,0,1, 1,0,0,0,0,0,1, 1,0,0,0,0,0,1])
       createLimbIK([-1,0,1],2)(pose,[1,1,0],[0,1,0])
