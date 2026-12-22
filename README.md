@@ -2,9 +2,9 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-**0.9.0** 新增[生命周期曲线](docs/curves.md)，保留 0.8.0 的[序列帧采样与离线图集工具](docs/flipbook.md)、0.7.0 的[多轨特效与材质标记](docs/effects.md)、0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)、[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)和[粒子与技能框架交接](docs/fx-next.md)。
+当前版本 **0.10.0** 新增[双视角 3C](docs/controls.md)，支持肩后跟随、俯视、锁定切换及镜头碰撞回调。原有接口兼容。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
 
-当前版本 **0.10.0** 新增[双视角 3C](docs/controls.md)，支持肩后跟随、俯视、锁定切换及镜头碰撞回调。原有接口兼容。
+运行时还包含 0.9.0 的[生命周期曲线](docs/curves.md)、0.8.0 的[序列帧采样与离线图集工具](docs/flipbook.md)、0.7.0 的[多轨特效与材质标记](docs/effects.md)、0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)和[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)。
 
 ## 接手一个任务
 
