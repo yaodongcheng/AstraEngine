@@ -46,11 +46,12 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
       e.live++
     }
   }
-  function spawn(options, origin = [0,0,0], {seed: stream, local=false} = {}) {
+  function spawn(options, origin = [0,0,0], {seed: stream, local=false, style=0} = {}) {
     guard()
     const cfg = emitterConfig(options)
     if(stream!==undefined && !Number.isSafeInteger(stream)) throw new RangeError('seed')
-    const e = { cfg, origin:vector(origin,3,'origin'), fraction:0, live:0,
+    if(!Number.isInteger(style)||style<0||style>255) throw new RangeError('style')
+    const e = { cfg, style, origin:vector(origin,3,'origin'), fraction:0, live:0,
       random:stream===undefined ? random : () => ((stream=(Math.imul(1664525,stream)+1013904223)>>>0)/2147483648)-1 }
     if (cfg.rate) active.add(e)
     emit(e,cfg.burst)
@@ -77,10 +78,11 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
   function play(tracks, origin=[0,0,0]) {
     guard()
     let pos=vector(origin,3,'origin'), age=0
-    const lanes=tracks.map(({at=0,duration=Infinity,seed,local,emitter})=>{
+    const lanes=tracks.map(({at=0,duration=Infinity,seed,local,style=0,emitter})=>{
       if(!Number.isFinite(at)||at<0||!(duration>0)||typeof duration!=='number'||
         (seed!==undefined&&!Number.isSafeInteger(seed))) throw new RangeError('track')
-      return {at,duration,seed,local,config:emitterConfig(emitter)}
+      if(!Number.isInteger(style)||style<0||style>255) throw new RangeError('style')
+      return {at,duration,seed,local,style,config:emitterConfig(emitter)}
     })
     function advance(dt){
       age+=dt
@@ -134,11 +136,14 @@ export function createFX({ capacity = 1024, seed = 1 } = {}) {
       accumulator += Math.min(seconds,.25)
       while (accumulator + 1e-10 >= step) { simulate(flow); accumulator -= step }
     },
-    instances() {
+    instances(styles) {
       guard()
+      if(styles!==undefined && (!(styles instanceof Uint8Array)||styles.length<particles.length))
+        throw new RangeError('style buffer')
       let i = 0
       for (const p of particles) {
         const {size,start,end,life} = p.e.cfg, t = p.age / life
+        if(styles) styles[i/8]=p.e.style
         data.set(p.pos,i)
         data[i+3] = size[0] + t*(size[1]-size[0])
         for (let c=0;c<4;c++) data[i+4+c] = start[c] + t*(end[c]-start[c])

@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './effects':'特效 资产 粒子 模块 轨道 effect asset renderer timeline',
   './elements':'元素 地表 状态 反应 surface status reaction',
   './abilities':'技能 施法 投送 投射物 ability cast projectile',
   './audio':'音频 混响 空间 audio sound mixer',
@@ -58,6 +59,8 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createEffectPlayer} from '@astra/engine/effects'
+      if(createEffectPlayer({}).size!==0) throw Error('Effect consumer failed')
       import {createSurface,createStatuses} from '@astra/engine/elements'
       import {createAbilities} from '@astra/engine/abilities'
       if(createSurface(2,2).index(1,1)!==3 || createStatuses({}).size || createAbilities().size) throw Error('Elements consumer failed')

@@ -2,7 +2,7 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-当前版本 **0.6.0** 新增[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)、[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)和[粒子与技能框架交接](docs/fx-next.md)。
+当前版本 **0.7.0** 新增[多轨特效与材质标记](docs/effects.md)，保留 0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)、[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)和[粒子与技能框架交接](docs/fx-next.md)。
 
 ## 接手一个任务
 
@@ -13,7 +13,7 @@
 
 ## 在外部游戏使用
 
-首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.6.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.7.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
 
 ## 动画与接触约束（0.5.0）
 
