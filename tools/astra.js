@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './controls':'3C 角色控制 相机 锁定 第三人称 俯视 camera targeting controls',
   './curves':'曲线 关键帧 插值 生命周期 动画 curve keyframe lifetime',
   './flipbook':'序列帧 图集 插值 纹理 动画 atlas flipbook sprite',
   './effects':'特效 资产 粒子 模块 轨道 effect asset renderer timeline',
