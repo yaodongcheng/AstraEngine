@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './flipbook':'序列帧 图集 插值 纹理 动画 atlas flipbook sprite',
   './effects':'特效 资产 粒子 模块 轨道 effect asset renderer timeline',
   './elements':'元素 地表 状态 反应 surface status reaction',
   './abilities':'技能 施法 投送 投射物 ability cast projectile',
@@ -59,6 +60,9 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createFlipbook} from '@astra/engine/flipbook'
+      if(createFlipbook({columns:2,rows:1,frames:2,fps:10,width:16,height:8,padding:1}).sample(.1).a!==1)
+        throw Error('Flipbook consumer failed')
       import {createEffectPlayer} from '@astra/engine/effects'
       if(createEffectPlayer({}).size!==0) throw Error('Effect consumer failed')
       import {createSurface,createStatuses} from '@astra/engine/elements'
@@ -106,6 +110,7 @@ if (command === 'search') {
   }
   execFileSync(process.execPath,['--test','tests/*.test.js'],{cwd:root,stdio:'inherit'})
   execFileSync('python',['-I','-B','tools/qc/test_gate.py'],{cwd:root,stdio:'inherit',windowsHide:true})
+  execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_flipbook.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   packagedTest()
   assert.equal(snapshot(),before,'Checks modified source inputs')
   console.log('Stable source tree OK')
