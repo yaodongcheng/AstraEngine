@@ -148,3 +148,70 @@ export function twoBoneIK(base, target, pole, upper, lower) {
     end:axis.map((v,i)=>base[i]+v*dist)
   }
 }
+
+const plus = (a,b) => a.map((v,i)=>v+b[i])
+const minus = (a,b) => a.map((v,i)=>v-b[i])
+const cross = ([a,b,c],[x,y,z]) => [b*z-c*y,c*x-a*z,a*y-b*x]
+function normalized(v) {
+  const n=Math.hypot(...v)
+  if (!n || !Number.isFinite(n)) throw RangeError('Degenerate rotation or limb')
+  return v.map(x=>x/n)
+}
+const invert = ([x,y,z,w]) => [-x,-y,-z,w]
+function product([x,y,z,w],[a,b,c,d]) {
+  return [w*a+x*d+y*c-z*b,w*b-x*c+y*d+z*a,w*c+x*b-y*a+z*d,w*d-x*a-y*b-z*c]
+}
+function rotate(q,v) {
+  const t=cross(q,v)
+  return plus(v,cross(q,t).map((x,i)=>2*(x+q[3]*t[i])))
+}
+function align(rotation,local,desired) {
+  const a=normalized(rotate(rotation,local)), b=normalized(desired)
+  const scalar=1+a.reduce((v,x,i)=>v+x*b[i],0)
+  const delta=scalar<1e-12 ? [...cross(a,Math.abs(a[0])<.8?[1,0,0]:[0,1,0]),0]
+                           : [...cross(a,b),scalar]
+  return normalized(product(normalized(delta),rotation))
+}
+
+// Resolve the parent chain once. Each solve updates a sampled local pose in place.
+// Targets, poles and optional end orientation are in unscaled skeleton space.
+export function createLimbIK(parents,tip) {
+  const path=[], count=parents.length
+  for (let i=tip; i!==-1; i=parents[i]) {
+    if (!Number.isInteger(i)||i<0||i>=count||path.length>=count) throw RangeError('Invalid parent chain')
+    path.unshift(i)
+  }
+  if (path.length<3) throw RangeError('Expected three joints')
+  const [root,mid,end]=path.slice(-3)
+  return function solve(pose,target,pole,{weight=1,orientation}={}) {
+    const check=(v,n)=>v?.length===n && Array.from(v).every(Number.isFinite)
+    if (pose.length!==7*count||!check(target,3)||!check(pole,3)||!valid(weight)||weight>1||
+        (orientation!==undefined&&!check(orientation,4))) throw RangeError('Invalid limb input')
+    const local=i=>Array.from(pose.slice(i*7,i*7+3))
+    const rotation=i=>normalized(Array.from(pose.slice(i*7+3,i*7+7)))
+    let parent=[0,0,0,1],base=[0,0,0]
+    for (const i of path) {
+      base=plus(base,rotate(parent,local(i)))
+      if (i===root) break
+      parent=product(parent,rotation(i))
+    }
+    if (!check(base,3)) throw RangeError('Invalid joint position')
+    const upper=local(mid),lower=local(end)
+    const goal=twoBoneIK(base,Array.from(target),Array.from(pole),Math.hypot(...upper),Math.hypot(...lower))
+    const a=rotation(root),b=rotation(mid),c=rotation(end)
+    const oldRoot=product(parent,a),oldMid=product(oldRoot,b)
+    const newRoot=align(oldRoot,upper,minus(goal.joint,base))
+    const newMid=align(product(newRoot,b),lower,minus(goal.end,goal.joint))
+    const hand=orientation===undefined?product(oldMid,c):normalized(Array.from(orientation))
+    function write(i,q,r) {
+      if (!weight) return
+      const sign=q.reduce((s,x,j)=>s+x*r[j],0)<0?-1:1
+      const mixed=normalized(q.map((x,j)=>x*(1-weight)+sign*weight*r[j]))
+      for(let j=0;j<4;j++) pose[7*i+3+j]=mixed[j]
+    }
+    write(root,a,product(invert(parent),newRoot))
+    write(mid,b,product(invert(newRoot),newMid))
+    write(end,c,product(invert(newMid),hand))
+    return pose
+  }
+}

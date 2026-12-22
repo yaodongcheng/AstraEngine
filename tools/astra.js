@@ -11,7 +11,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
   './audio':'音频 混响 空间 audio sound mixer',
-  './animation':'动画 骨骼 状态机 混合 事件 分层 animation pose LOD IK',
+  './animation':'动画 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
   './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite 水面 洋流 岸浪 噪声 water flow noise',
   './fx':'特效 粒子 发射 风场 火焰 火把 烟尘 萤火 particle emitter fire wind'
@@ -56,7 +56,10 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
-      import {animationGraph} from '@astra/engine/animation'
+      import {animationGraph,createLimbIK} from '@astra/engine/animation'
+      const pose=new Float32Array([0,0,0,0,0,0,1, 1,0,0,0,0,0,1, 1,0,0,0,0,0,1])
+      createLimbIK([-1,0,1],2)(pose,[1,1,0],[0,1,0])
+      if(!pose.every(Number.isFinite) || Math.abs(pose[5])<.5) throw Error('IK consumer failed')
       import {createAudioMixer} from '@astra/engine/audio'
       if(typeof createAudioMixer!=='function') process.exit(1)
       assertGraph()

@@ -2,7 +2,7 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-当前版本 **0.4.0** 新增空间音频。继续视听与战斗优化前，请先读[综合品质提升进展](docs/quality-progress.md)，了解引擎与演示的分工、实测结果和待验证项。
+当前版本 **0.5.0** 新增局部姿态双骨 IK，兼容已有位置求解接口和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)、[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)和[粒子与技能框架交接](docs/fx-next.md)。
 
 ## 接手一个任务
 
@@ -13,9 +13,23 @@
 
 ## 在外部游戏使用
 
-首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.4.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.5.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
 
-## 动画（0.3.1）
+## 动画与接触约束（0.5.0）
+
+缺少精确抓握或踏步动作时，先采样并混合已有姿态，再对手腕或脚踝施加局部修正，最后更新蒙皮。用末端骨索引沿父表找到连续三关节，左右肢分别创建，逐帧复用。
+
+```js
+import { createLimbIK } from '@astra/engine/animation'
+const reach = createLimbIK(parents, wristIndex)
+reach(pose, wristTarget, elbowPole, {weight: contactWeight})
+```
+
+父表根为 −1。pose 是每骨 xyz + xyzw 的局部平移和单位四元数。目标和引导点都用骨架模型坐标。目标指末端骨原点，握把或鞋底的接触偏移需先扣除。全权重时保持原末端模型朝向，也可传 orientation 指定模型四元数。越界按骨长截断，权重 0–1 在局部旋转上混合，原地改写三骨旋转并返回 pose。每次从新采样的基础姿态开始。重复动作可按相位预烘焙。非均匀缩放、扭转辅助骨、关节限位、手指和躯干平衡不在此求解器范围内。
+
+深雪行走时让角色根跟随承重地面，脚踝只在摆动阶段增加抬高量。落脚标记驱动表面压实和飞溅。[无素材接触示例](examples/surface-contact.js)展示如何分别采样地面、覆盖层和接触事件。运行 `node --test tests/limb.test.js tests/surface-contact.test.js` 检查手脚约束、踩踏与粒子预算。示例留在仓库中，未加入 npm 导出。
+
+## 动画图与混合（0.3.1）
 
 ```js
 import { animationGraph } from '@astra/engine/animation'
