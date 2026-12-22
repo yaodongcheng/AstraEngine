@@ -4,6 +4,8 @@
 
 先运行 `npm run search -- 粒子`，阅读 [fx.js](../src/fx.js)、[webgl.js](../src/webgl.js)、[余烬示例](../examples/embers.html) 和 [运行时测试](../tests/runtime.test.js)。保持 ESM 独立入口、无游戏资产、Z 向上和秒制。演示适配器负责 Three.js 的 Y 向上转换。
 
+外部消费者现位于 Taikou3d 仓库。先读游戏的 `labs/README.md`，主验证用 `labs/emberfall/`，群战压力对照用 `labs/front/`。两边独立锁包。不要在旧可视化备份目录继续迭代，也不要用主游戏的引擎依赖替代场景锁包。详见[迁移记录](engine-plan.md#试验场景如何进入游戏)。
+
 | 功能 | 已有 | 缺口 |
 | --- | --- | --- |
 | 发射与模拟 | CPU 固定步、种子、容量、持续与爆发、重力风场、尺寸颜色、停止与销毁 | 可组合生命周期模块、独立随机流、事件和曲线 |
