@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './curves':'曲线 关键帧 插值 生命周期 动画 curve keyframe lifetime',
   './flipbook':'序列帧 图集 插值 纹理 动画 atlas flipbook sprite',
   './effects':'特效 资产 粒子 模块 轨道 effect asset renderer timeline',
   './elements':'元素 地表 状态 反应 surface status reaction',
@@ -60,6 +61,8 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {compileCurve} from '@astra/engine/curves'
+      if(compileCurve({keys:[[0,0],[1,2]]})(.5)!==1)throw Error('Curve consumer failed')
       import {createFlipbook} from '@astra/engine/flipbook'
       if(createFlipbook({columns:2,rows:1,frames:2,fps:10,width:16,height:8,padding:1}).sample(.1).a!==1)
         throw Error('Flipbook consumer failed')
