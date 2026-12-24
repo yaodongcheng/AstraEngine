@@ -34,25 +34,27 @@ export function animationGraph({ initial, states, edges = [] }) {
   for (const n of nodes.values()) n.edges.sort((a,b) => b.priority-a.priority)
   return function createPlayer(emit, first = initial) {
     let node = first === initial ? start : get(first)
-    let time = 0, cursor = 0, cycle = 0, previous = null, fade = 0, elapsed = 0
+    let time = 0, cursor = 0, cycle = 0, previous = null, fade = 0, elapsed = 0, instance = 1
     const player = {
       get state(){ return node.name },
+      get instance(){ return instance },
       get time(){ return time },
       get cycle(){ return cycle },
       get ended(){ return time === node.duration && !node.loop },
       get previous(){ return previous },
       get weight(){ return previous ? unit(elapsed/fade) : 1 },
-      step(dt, input) {
-        if (!valid(dt)) throw RangeError('Invalid time step')
+      step(dt, input, fadeSeconds=dt) {
+        if (!valid(dt) || !valid(fadeSeconds)) throw RangeError('Invalid time step')
         for (const edge of node.edges) {
           if (time < edge.exit || !edge.when(input,player)) continue
           fade = edge.fade
           previous = fade ? {state:node.name,time} : null
           elapsed = time = cursor = cycle = 0
           node = edge.target
+          instance++
           break
         }
-        elapsed += dt
+        elapsed += fadeSeconds
         if (elapsed >= fade) previous = null
         // Consume all crossed markers, including both sides of a loop seam.
         if (node.loop && dt/node.duration > 10000) throw RangeError('Too many cycles in one step')
@@ -119,6 +121,80 @@ export function mixPose(out, a, b, weight, mask, additive = false) {
     out[j]=u/len; out[j+1]=v/len; out[j+2]=r/len; out[j+3]=s/len
   }
   return out
+}
+
+// The caller converts local seconds to a fractional sample index.
+export function samplePose(out,data,count,frame,loop=false){
+  const size=out.length
+  if(!size||size%7||!Number.isSafeInteger(count)||count<1||count*size>data.length||!valid(frame))
+    throw RangeError('pose track')
+  const f=loop?frame:Math.min(count-1,frame),i=Math.floor(f)%count
+  const j=i+1<count?i+1:loop?0:i
+  const a=data.subarray(i*size,(i+1)*size)
+  if(f%1===0){out.set(a);return out}
+  return mixPose(out,a,data.subarray(j*size,(j+1)*size),f%1)
+}
+
+// Cumulative interleaved translation. The last sample is the closed cycle endpoint.
+export function rootDelta(out,data,from,to,cycles=0){
+  const stride=out.length,n=data.length/stride
+  if(!stride||!Number.isSafeInteger(n)||!n||!valid(from)||!valid(to)||
+      !Number.isSafeInteger(cycles)||cycles<0||(!cycles&&to<from))throw RangeError('root track')
+  const a=Math.min(n-1,from),b=Math.min(n-1,to)
+  const i=Math.floor(a)*stride,j=Math.floor(b)*stride,last=(n-1)*stride
+  for(let k=0;k<stride;k++){
+    const p=data[i+k],q=data[j+k]
+    const start=p+((data[i+stride+k]??p)-p)*(a%1)
+    const end=q+((data[j+stride+k]??q)-q)*(b%1)
+    out[k]=end-start+cycles*(data[last+k]-data[k])
+  }
+  return out
+}
+
+// Packed column-major matrices. The caller may lend existing matrix storage.
+export function createPoseWriter(parents,inverse,sockets=[],matrices){
+  const n=parents.length,order=Array.from(parents),links=Array.from(sockets)
+  if(!n||inverse.length!==16*n||order.some((p,i)=>!Number.isInteger(p)||p< -1||p>=i)||
+      links.some(i=>!Number.isInteger(i)||i<0||i>=n))throw RangeError('skeleton')
+  matrices??=order.map(()=>new Float64Array(16))
+  if(matrices.length!==n||matrices.some(m=>m.length!==16))throw RangeError('matrix')
+  const local=new Float64Array(16),stride=16*(n+links.length)
+  // Left operand is always affine. Cache its rows before traversing columns.
+  function multiply(out,offset,a,b,start){
+    const xx=a[0],xy=a[4],xz=a[8],tx=a[12]
+    const yx=a[1],yy=a[5],yz=a[9],ty=a[13]
+    const zx=a[2],zy=a[6],zz=a[10],tz=a[14]
+    for(let i=0;i<16;i+=4){
+      const x=b[start+i],y=b[start+i+1],z=b[start+i+2],w=b[start+i+3]
+      out[offset+i]=xx*x+xy*y+xz*z+tx*w
+      out[offset+i+1]=yx*x+yy*y+yz*z+ty*w
+      out[offset+i+2]=zx*x+zy*y+zz*z+tz*w
+      out[offset+i+3]=w
+    }
+  }
+  function write(out,row,pose,offset=0){
+    if(!Number.isSafeInteger(row)||row<0||(row+1)*stride>out.length||
+        !Number.isSafeInteger(offset)||offset<0||offset+7*n>pose.length)throw RangeError('pose row')
+    const base=row*stride
+    for(let i=0;i<n;i++){
+      const k=offset+i*7
+      let x=pose[k+3],y=pose[k+4],z=pose[k+5],w=pose[k+6]
+      const len=Math.sqrt(x*x+y*y+z*z+w*w)
+      if(!len||!Number.isFinite(len))throw RangeError('rotation')
+      const f=1/len
+      x*=f;y*=f;z*=f;w*=f
+      const m=order[i]<0?matrices[i]:local
+      m[0]=1-2*(y*y+z*z);m[1]=2*(x*y+w*z);m[2]=2*(x*z-w*y);m[3]=0
+      m[4]=2*(x*y-w*z);m[5]=1-2*(x*x+z*z);m[6]=2*(y*z+w*x);m[7]=0
+      m[8]=2*(x*z+w*y);m[9]=2*(y*z-w*x);m[10]=1-2*(x*x+y*y);m[11]=0
+      m[12]=pose[k];m[13]=pose[k+1];m[14]=pose[k+2];m[15]=1
+      if(order[i]>=0)multiply(matrices[i],0,matrices[order[i]],m,0)
+      multiply(out,base+i*16,matrices[i],inverse,i*16)
+    }
+    for(let i=0;i<links.length;i++)out.set(matrices[links[i]],base+(n+i)*16)
+    return out
+  }
+  return {stride,matrices,write}
 }
 
 // A rectangular cell of a blend space. Three scratch buffers may be reused.

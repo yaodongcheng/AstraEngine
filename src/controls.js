@@ -5,14 +5,16 @@ function point(p){
   if(!p||p.length!==3||!Array.from(p).every(Number.isFinite))throw new RangeError('position')
 }
 export function createViewRig({yaw=Math.PI/2,pitch=.29,overheadYaw=Math.PI/2,
-    distance=4.1,height=1.15,overheadDistance=11,obstruction}={}){
-  if(![yaw,pitch,overheadYaw,distance,height,overheadDistance].every(Number.isFinite)||
+    distance=4.1,height=1.15,overheadDistance=11,overheadPitch=1.04,shoulder=.45,obstruction}={}){
+  if(![yaw,pitch,overheadYaw,distance,height,overheadDistance,overheadPitch,shoulder].every(Number.isFinite)||
+     overheadPitch<=0||overheadPitch>Math.PI/2||
      Math.min(distance,height,overheadDistance)<=0)throw new RangeError('view')
   let mode='follow',focus=null,boom=distance,zoom=[1,1]
   const heading=()=>mode==='follow'?yaw:overheadYaw
   pitch=clamp(pitch,.03,1.1)
   return {
     get mode(){return mode},
+    reset(){focus=null;boom=distance*zoom[0]},
     get yaw(){return heading()},
     setMode(next){
       if(!['follow','overhead'].includes(next))throw new RangeError('mode')
@@ -69,12 +71,12 @@ export function createViewRig({yaw=Math.PI/2,pitch=.29,overheadYaw=Math.PI/2,
         }
       }
       const a=heading(),s=Math.sin(a),c=Math.cos(a)
-      if(!top&&!locked){aim[0]+=.45*s;aim[1]-=.45*c}
+      if(!top&&!locked){aim[0]+=shoulder*s;aim[1]-=shoulder*c}
       const blend=damp(18)
       if(!focus)boom=distance*zoom[0]
       focus=aim.map((x,i)=>focus?focus[i]+(x-focus[i])*blend:x)
       const r=top?overheadDistance*zoom[1]:(distance+Math.min(range*.18,1.45))*zoom[0]
-      const p=top?1.04:locked?clamp(.29+.018*range,.31,.53):pitch
+      const p=top?overheadPitch:locked?clamp(.29+.018*range,.31,.53):pitch
       const flat=r*Math.cos(p)
       let length=flat
       if(!top){

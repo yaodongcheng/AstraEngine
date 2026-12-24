@@ -2,7 +2,7 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-当前版本 **0.10.0** 新增[双视角 3C](docs/controls.md)，支持肩后跟随、俯视、锁定切换及镜头碰撞回调。原有接口兼容。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
+当前版本 **0.11.1** 提供[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)。新增六个独立入口，兼容 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
 
 运行时还包含 0.9.0 的[生命周期曲线](docs/curves.md)、0.8.0 的[序列帧采样与离线图集工具](docs/flipbook.md)、0.7.0 的[多轨特效与材质标记](docs/effects.md)、0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)和[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)。
 
@@ -15,7 +15,24 @@
 
 ## 在外部游戏使用
 
-首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.10.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.11.1.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+
+## 公共战斗动作库（CombatStudy）
+
+在引擎仓库外解压 `CombatStudy.zip`，用 `Animations.csv` 按动作原名查找文件、帧范围和时长。当前快照共 163 条，含攻击、施法、移动和待机。下表链接指向各自的上游项目，汇总包和索引由本地整理，素材不随 npm 包发布。
+
+| 来源与文件 | 内容 | 在 Blender 中查看 |
+| --- | --- | --- |
+| [KayKit Adventurers 1.0](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47) · `KayKit/Knight.glb` · CC0 | 76 条。对比单手、双手共持一把武器、左右手各持一把武器 | 通过 glTF 2.0 导入，选中 `Rig`，在动作编辑器搜索 `Melee_Attack_Chop`，依次查看 `1H_`、`2H_`、`Dualwield_` 三个版本 |
+| [Cat Prisbrey 类魂动作库](https://github.com/catprisbrey/Cats-Godot4-Modular-Souls-like-Template) · `Cat/MannyAnimations.blend` · 见 `Cat-LICENSE` | 87 条。对比左右手施法、轻重攻击和弹反 | 打开文件，选中 `Armature`，在动作编辑器切换 `MagicCastL` 和 `MagicCastR` |
+
+**招式时序单独查表。** `ER-Timing.csv` 根据[《艾尔登法环》社区招式数据](https://github.com/kideuler/Elden-Ring-Calculator/blob/main/data/attacks.json)整理，覆盖 424 种武器、136 组招式。按武器、握持方式和招式筛选。例如弯刀（`Scimitar`）双武器 `L1 1` 先左后右，第 26 帧可接招，第 28 帧可闪避。按 30 fps 换算，空白表示数据缺失。版本见 `ER-attacks.json` 的 `meta`。这些帧数与上面两套原创动作没有逐条对应关系，库中不含法环原版动画或特效。
+
+**轻击、重击与蓄力。** 另见 [Gres 的 Humanoid SoulsLike Animations](https://opengameart.org/content/humanoid-soulslike-animations)（CC0）。本地补充包 `CombatStudy/Gres/Gres-Combat.zip` 独立于上面的 163 条索引。先看 `Sword-Comparison.mp4`，再查 `Clips.csv`。7 个 GLB 含 90 个源攻击片段及 28 个带 `Full` 标记的拼接预览。直剑 `SS` 分主手 `Main`、副手 `Off`、双手共持 `TH` 和双武器 `DW`。拳套 `FW` 没有 `TH` 组。
+
+在 `GLB/SS_TH.glb` 里对比 `SS_TH_Light_Attack_01`、`SS_TH_Full_Heavy01` 和 `SS_TH_Full_Charged01`。需要按输入控制蓄力时，按原片段组合 `Start → Heavy` 或 `Start → Charge → Charged`。这些动作按 60 fps 采样，保留根骨位移。若游戏已应用根运动，避免再叠加同一段突进。
+
+**接入 Astra。** 各套素材已在 Blender 5.2 验证加载，骨架不同，尚未逐条验收。游戏侧先核对骨骼映射、根运动和握点，再按实际动作设置 `animationGraph` 的命中事件与转场条件。动画总时长、可接招时间和可闪避时间应分别记录。
 
 ## 动画与接触约束（0.5.0）
 

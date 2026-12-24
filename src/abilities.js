@@ -59,8 +59,19 @@ export function createAbilities({emit=()=>{},resolve,sweep}={}){
       }else send('flight',s)
     }
   }
+  function describe(s){
+    return {id:s.id,caster:s.caster,target:s.target,ordinal:s.ordinal,started:s.started,
+      phase:!s.started?'pending':s.duration?'active':'flight',age:s.age,
+      position:s.position.slice(),payload:structuredClone(s.def.payload)}
+  }
   return {
     cast,step,get size(){return live.size},
+    inspect(id){const s=live.get(id);return s?describe(s):null},
+    cancelWhere(predicate){
+      const selected=Array.from(live.values()).filter(s=>predicate(describe(s)))
+      for(const s of selected)end(s,'cancel')
+      return selected.length
+    },
     values:()=>live.values(),
     cancel(id){const s=live.get(id);if(s) end(s,'cancel')},
     clear(){for(const s of live.values()) end(s,'cancel')}

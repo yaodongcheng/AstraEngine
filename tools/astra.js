@@ -10,14 +10,20 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './geometry':'几何 碰撞 线段 胶囊 连续扫掠 collision sweep',
+  './simulation':'固定步 时钟 随机 事件 快照 fixed clock random trace',
+  './timeline':'时间线 标记 窗口 循环 timeline markers',
+  './input':'输入 队列 缓存 手柄 command buffer stick',
+  './motion':'角色移动 转向 插值 决策 movement steering choice',
+  './navigation':'寻路 网格 空间分桶 grid A* pathfinding',
   './controls':'3C 角色控制 相机 锁定 第三人称 俯视 camera targeting controls',
   './curves':'曲线 关键帧 插值 生命周期 动画 curve keyframe lifetime',
   './flipbook':'序列帧 图集 插值 纹理 动画 atlas flipbook sprite',
-  './effects':'特效 资产 粒子 模块 轨道 effect asset renderer timeline',
-  './elements':'元素 地表 状态 反应 surface status reaction',
+  './effects':'特效 资产 粒子 模块 轨道 轨迹 拖尾 trail effect asset renderer timeline',
+  './elements':'元素 地表 状态 反应 压印 覆盖 脚印 surface status reaction coverage',
   './abilities':'技能 施法 投送 投射物 ability cast projectile',
   './audio':'音频 混响 空间 audio sound mixer',
-  './animation':'动画 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation pose LOD IK',
+  './animation':'动画 根运动 蒙皮 挂点 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation root motion pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
   './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite 水面 洋流 岸浪 噪声 water flow noise',
   './fx':'特效 粒子 发射 风场 火焰 火把 烟尘 萤火 particle emitter fire wind'
@@ -62,6 +68,15 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createSweep} from '@astra/engine/geometry'
+      import {createFixedClock} from '@astra/engine/simulation'
+      import {compileTrack} from '@astra/engine/timeline'
+      import {createCommandBuffer} from '@astra/engine/input'
+      import {angleDelta} from '@astra/engine/motion'
+      import {createGridPlanner} from '@astra/engine/navigation'
+      if(!createSweep()||createFixedClock({hz:60}).index||!compileTrack({duration:1})||
+        createCommandBuffer().length||angleDelta(1,1)||createGridPlanner(1,1,[1])(0,0).cost!==0)
+        throw Error('Simulation consumer failed')
       import {compileCurve} from '@astra/engine/curves'
       if(compileCurve({keys:[[0,0],[1,2]]})(.5)!==1)throw Error('Curve consumer failed')
       import {createFlipbook} from '@astra/engine/flipbook'
@@ -104,6 +119,21 @@ if (command === 'search') {
   const rows = (await catalog()).filter(row=>terms.every(t=>JSON.stringify(row).toLowerCase().includes(t.toLowerCase())))
   console.log(JSON.stringify(rows,null,2))
   if (!rows.length) process.exitCode = 1
+} else if (command === 'status') {
+  const { projectStatus } = await import('./project-status.js')
+  const dirs = terms.filter(t => t !== '--strict')
+  if (dirs.length > 1 || dirs[0]?.startsWith('-')) throw Error('status [directory] [--strict]')
+  const dir = dirs.length ? resolve(dirs[0]) : resolve(root, '../AstraProjects')
+  const report = projectStatus(dir, root)
+  console.log('Astra 工作树', report.version, '·', dir, '·', report.rows.length, '个已核对入口')
+  for (const { path, version, changes } of report.rows) {
+    const state = version !== report.version ? '版本不同' :
+      changes.length ? '同版差异 ' + changes.join(', ') : '一致'
+    console.log(state, version, path)
+  }
+  for (const item of report.pending) console.log('待跟进', item)
+  for (const error of report.errors) console.error('异常', error)
+  if (report.errors.length || (terms.includes('--strict') && !report.aligned)) process.exitCode = 1
 } else if (command === 'check') {
   const before = snapshot()
   assert.deepEqual(readdirSync(join(root,'src')).sort(), paths.map(p=>p.slice(4)).sort())
@@ -119,5 +149,5 @@ if (command === 'search') {
   assert.equal(snapshot(),before,'Checks modified source inputs')
   console.log('Stable source tree OK')
 } else {
-  throw Error('Use npm run search -- [terms] or npm run check')
+  throw Error('Use search [terms], status [directory] [--strict] or check')
 }

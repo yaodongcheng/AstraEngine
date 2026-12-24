@@ -130,6 +130,46 @@ export function createSurface(width,height,layers=1){
   }
 }
 
+// A continuous coverage layer independent of the discrete surface material.
+export function createCoverageField({width,height,cell=1,origin=[0,0],bytes}){
+  const length=count(width,'width')*count(height,'height')
+  positive(cell,'cell')
+  const [x0,y0]=origin
+  bytes??=new Uint8Array(length)
+  if(!(bytes instanceof Uint8Array)||bytes.length!==length||![x0,y0].every(Number.isFinite))
+    throw RangeError('field')
+  let dirty=null
+  function mark(i,j){
+    if(!dirty)dirty={left:i,right:i,bottom:j,top:j}
+    dirty.left=Math.min(i,dirty.left);dirty.right=Math.max(i,dirty.right)
+    dirty.bottom=Math.min(j,dirty.bottom);dirty.top=Math.max(j,dirty.top)
+  }
+  return {
+    bytes,
+    clear(){bytes.fill(0);mark(0,0);mark(width-1,height-1)},
+    takeDirty(){const box=dirty;dirty=null;return box},
+    sample(x,y){
+      const i=Math.floor((x-x0)/cell),j=Math.floor((y-y0)/cell)
+      return i>=0&&i<width&&j>=0&&j<height?bytes[j*width+i]/255:0
+    },
+    stamp(x,y,{along,across,strength,angle=0}){
+      positive(along,'along');positive(across,'across')
+      if(![x,y,angle,strength].every(Number.isFinite)||strength<0||strength>1)throw RangeError('stamp')
+      const cx=(x-x0)/cell-.5,cy=(y-y0)/cell-.5,r=Math.max(along,across)/cell
+      const c=Math.cos(angle),s=Math.sin(angle)
+      for(let j=Math.max(0,Math.floor(cy-r));j<=Math.min(height-1,cy+r);j++){
+        for(let i=Math.max(0,Math.floor(cx-r));i<=Math.min(width-1,cx+r);i++){
+          const u=((i-cx)*c+(j-cy)*s)*cell/along,v=((j-cy)*c-(i-cx)*s)*cell/across
+          const q=u*u+v*v,k=j*width+i
+          if(q>=1)continue
+          const amount=Math.round((255-bytes[k])*strength*(1-q))
+          if(amount){bytes[k]+=amount;mark(i,j)}
+        }
+      }
+    }
+  }
+}
+
 // One generation per step. Rules are selected at dispatch against live state.
 export function createReactions(rules,{budget=512,maxDepth=32}={}){
   count(budget,'budget')

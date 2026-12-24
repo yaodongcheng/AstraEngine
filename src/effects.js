@@ -14,6 +14,39 @@ function id(value){
   return value
 }
 
+// Bounded, ordered history. The copier detaches live socket values on submission.
+export function createTrail(capacity,copy=structuredClone){
+  if(!Number.isSafeInteger(capacity)||capacity<1||typeof copy!=='function')throw RangeError('trail')
+  const slots=[]
+  let first=0,size=0
+  function at(i){return slots[(first+i)%capacity]}
+  function shift(){
+    if(size){slots[first]=undefined;first=(first+1)%capacity;size--}
+  }
+  return {
+    get size(){return size},
+    push(time,value,lifetime=Infinity){
+      if(!Number.isFinite(time)||!(lifetime>0)||typeof lifetime!=='number'||
+          size&&time<at(size-1).time)throw RangeError('sample')
+      const entry={time,end:time+lifetime,value:copy(value)}
+      if(size===capacity)shift()
+      slots[(first+size++)%capacity]=entry
+    },
+    shift,
+    expire(now){
+      if(!Number.isFinite(now))throw RangeError('time')
+      let write=0
+      for(let i=0;i<size;i++){
+        const e=at(i)
+        if(e.end>now)slots[(first+write++)%capacity]=e
+      }
+      while(size>write)slots[(first+--size)%capacity]=undefined
+    },
+    visit(fn){for(let i=0;i<size;i++){const e=at(i);fn(e.value,e.time)}},
+    clear(){first=size=slots.length=0}
+  }
+}
+
 export function createEffectPlayer(renderers,{capacity=128}={}) {
   if(!Number.isSafeInteger(capacity)||capacity<1)throw new RangeError('capacity')
   const adapters=new Map(Object.entries(renderers))
