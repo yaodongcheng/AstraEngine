@@ -1,5 +1,9 @@
 # Astra Engine
 
+**[元素反应实验场](examples/elements/index.html)**　克隆仓库或下载 ZIP 解压后，用新版 Chrome 或 Edge 双击打开 `examples/elements/index.html`。单个文件即可离线运行，无需安装依赖或启动服务器。GitHub 文件页显示源码，请在本地打开下载的 HTML。
+
+打开后自动演示。按 **1–6** 或点下方图标选择元素，点击石阵施法。试试点燃左边的油池、泼水灭火，再冻结右侧水面、用雷电测试传导。按 **WASD / 方向键** 移动，右键指定目的地，触屏从行者身上拖动。空格暂停，**R** 重置为自由操作，点「播放演示」重新观看。详见[示例实现与测试](examples/elements/README.md)。
+
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
 当前版本 **0.13.0** 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
