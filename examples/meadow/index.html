@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>秋野 · Astra 自然场景试验</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121912;color:#fffaf0;font:14px/1.5 system-ui;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:26px 3vw;gap:14px;flex-wrap:wrap;pointer-events:none;text-shadow:0 1px 5px #151812}
+header{top:0;background:linear-gradient(#0a172478,transparent)}
+footer{bottom:0;background:linear-gradient(transparent,#080e12ac);font-size:13px}
+h1{font:28px KaiTi,serif;letter-spacing:.16em;margin:0}
+small{font:11px system-ui;letter-spacing:.23em;margin-left:12px}
+nav{display:flex;align-items:center;gap:3px;background:#101b23a6;border:1px solid #ffffff42;border-radius:6px;padding:3px;pointer-events:auto}
+button{color:inherit;font:inherit;background:none;border:none;border-radius:4px;padding:6px 13px;cursor:pointer}
+button[aria-pressed=true]{color:#1f251b;background:#f8edce}
+button:hover{box-shadow:0 0 0 1px #fff8 inset}
+output{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}
+.clean header,.clean footer{display:none}
+@media(max-width:660px){header,footer{padding:12px}footer span{display:none}button{padding:5px 8px}small{display:none}}
+</style>
+<canvas></canvas>
+<header><h1>秋野<small>ASTRA　/　01</small></h1>
+<nav><button data-hour="0">正午</button><button data-hour="1">日落</button><button data-hour="2">夜晚</button></nav></header>
+<footer><nav><button id="home">石路</button><button id="back">回望</button><button id="east">芒原</button><button id="pause">静止</button></nav>
+<span>WASD 行走　拖动转向　Shift 加速　H 隐藏界面</span></footer>
+<output>正在生成秋野…</output>
+<script type="module" src="./main.js"></script>
+</html>

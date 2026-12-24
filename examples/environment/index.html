@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山海之间 · Astra 环境图鉴</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111919;color:#fffcf2;font:14px/1.55 "Microsoft YaHei",sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+header,footer{display:flex;position:fixed;left:0;right:0;pointer-events:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 3vw;color:#fbf8ee;text-shadow:0 1px 6px #09161e}
+header{top:0;background:linear-gradient(#0811138c,transparent)}
+footer{bottom:0;background:linear-gradient(transparent,#081113aa)}
+h1{margin:0;font:26px KaiTi,serif;letter-spacing:.11em}
+small{font:10px/1.8 system-ui;letter-spacing:.27em;color:#f1dfb8;display:block}
+nav{display:flex;align-items:center;pointer-events:auto;padding:4px;border:1px solid #fff3;border-radius:7px;background:#081514a6;backdrop-filter:blur(12px)}
+button{color:inherit;border:0;padding:7px 13px;border-radius:4px;background:none;font:inherit;cursor:pointer}
+button:hover{background:#fff2}
+button[aria-pressed=true]{color:#1a241e;background:#f1e5c7}
+button:focus-visible{outline:1px solid white}
+#face button{padding:6px 10px;font-size:13px}
+aside{font-size:13px}
+output{position:fixed;top:47%;left:50%;transform:translateX(-50%);background:#111c;border-radius:5px;padding:9px}
+output:empty,.clean header,.clean footer{display:none}
+@media(max-width:1030px){header,footer{padding:12px}h1{font-size:19px}button,#face button{padding:5px 7px}aside{display:none}}
+@media(max-width:670px){header,footer{gap:7px}#places{order:3;width:100%;justify-content:space-around}button,#face button{padding:5px;font-size:13px}small{display:none}#face{flex-wrap:wrap}}
+</style>
+<canvas></canvas>
+<header><h1><small>ASTRA　/　ENVIRONMENTS</small>山海之间</h1>
+<nav id="places" aria-label="场景"></nav>
+<nav id="hours" aria-label="时段"></nav></header>
+<footer><nav id="face" aria-label="六向机位"></nav>
+<aside>WASD 行走　拖动转向　Shift 加速　H 隐藏</aside>
+<nav><button id="reset">回到原位</button><button id="pause">暂停风浪</button></nav></footer>
+<output>正在构建场景…</output>
+<script type="module" src="./main.js"></script>
+</html>

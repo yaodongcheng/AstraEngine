@@ -10,6 +10,8 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './environment':'自然环境 建筑 光照 雾 天空 阴影 植被 地表 海面 environment mesh lighting fog sky foliage',
+  './terrain':'地形 高度场 地面采样 三角网格 terrain height field',
   './geometry':'几何 碰撞 线段 胶囊 连续扫掠 collision sweep',
   './simulation':'固定步 时钟 随机 事件 快照 fixed clock random trace',
   './timeline':'时间线 标记 窗口 循环 timeline markers',
@@ -68,6 +70,13 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createEnvironmentMesh,environmentPass} from '@astra/engine/environment'
+      const batch=createEnvironmentMesh()
+      batch.box([0,0,0],[1,2,3],[1,.5,.25])
+      if(batch.finish().indices.length!==36 || typeof environmentPass!=='function')throw Error('Environment consumer failed')
+      import {createHeightField} from '@astra/engine/terrain'
+      if(createHeightField({columns:2,rows:2,height:(x,y)=>x*y}).heightAt(.5,.5)!==0)
+        throw Error('Terrain consumer failed')
       import {createSweep} from '@astra/engine/geometry'
       import {createFixedClock} from '@astra/engine/simulation'
       import {compileTrack} from '@astra/engine/timeline'
