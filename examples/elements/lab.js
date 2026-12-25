@@ -14,7 +14,7 @@ const cells=(x,y,r,fn)=>{
     if(inside(i,j)&&Math.hypot(i-x,j-y)<=r)fn(i+j*W)
 }
 const script=[
-  [10,FIRE,19,26],[175,WATER,23,28],[295,ICE,62,23],[458,FIRE,62,23],
+  [10,FIRE,19,26],[76,ICE,62,23],[185,WATER,23,28],[295,ICE,67,26],[458,FIRE,62,23],
   [576,BOLT,62,23],[742,FIRE,56,46],[895,OIL,34,43],[993,FIRE,34,43]
 ]
 export function createLab(demo=true){
@@ -26,7 +26,7 @@ export function createLab(demo=true){
     冻结:{duration:1.5,blocks:['move','cast'],excludes:['燃烧','潮湿']},
     麻痹:{duration:.8,blocks:['move','cast']},中毒:{duration:3,multipliers:{speed:.55}}
   })
-  let auto=demo,serial=0,contact=-1,element=FIRE
+  let auto=demo,serial=0,contact=-1,element=FIRE,lastHit
   const kind=ground.kind
   const lifetime=[0,6,0,8,0,0,0,1.4,1.7,5]
   function set(i,m){ground.set(i,m,{duration:lifetime[m]})}
@@ -67,6 +67,7 @@ export function createLab(demo=true){
     waves.push({type:'spread',i,prev:i,from,to,key:from+'/'+to+'/'+i})
   }
   function impact(m,x,y){
+    lastHit=[x,y]
     const results=new Map()
     const hit=(to,text)=>results.set(text,to)
     cells(x,y,m===BOLT?1.5:5.3,i=>{
@@ -151,5 +152,6 @@ export function createLab(demo=true){
     })
   }
   return {ground,clock,hero,state,fx,casts,log,effects,advance,cast,waves,
-    get element(){return element},get demo(){return auto},manual(){auto=false},get finished(){return auto&&clock.index>=1160}}
+    get lastHit(){return lastHit},get element(){return element},get demo(){return auto},
+    manual(){auto=false},get finished(){return auto&&clock.index>=1160}}
 }

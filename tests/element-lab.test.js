@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {standalone} from '../examples/elements/build.js'
+import {surfaceFilmGLSL,surfaceVolumeGLSL} from '@astra/engine/surface-fx'
 import {createLab,FIRE,WATER,ICE,BOLT,STEAM,CHARGE,POISON,OIL,ASH,cx,cy} from '../examples/elements/lab.js'
 
 function step(g,n,dx=0,dy=0){
@@ -13,6 +14,21 @@ test('offline element lab exactly embeds the current public modules',()=>{
   const file=readFileSync(new URL('../examples/elements/index.html',import.meta.url),'utf8')
   assert.equal(file.replaceAll('\r\n','\n')===standalone(),true,'Run node examples/elements/build.js')
   assert.doesNotMatch(file,/<(?:script|img|link)\b[^>]*\s(?:src|href)=/i)
+  const {imports}=JSON.parse(file.match(/<script type="importmap">([\s\S]+?)<\/script>/)[1])
+  const module=id=>Buffer.from(imports[id].split(',')[1],'base64').toString()
+  for(const shader of [surfaceFilmGLSL,surfaceVolumeGLSL]){
+    assert(module('@astra/engine/surface-fx').includes(shader.replaceAll('\r\n','\n')))
+  }
+  assert.match(module('demo/passes'),/from '@astra\/engine\/surface-fx'/)
+})
+test('camera focus persists after impact labels disappear, reset clears the target',()=>{
+  const g=createLab(false)
+  assert.equal(g.lastHit,undefined)
+  g.cast(ICE,62,23)
+  step(g,155)
+  assert.equal(g.effects.length,0)
+  assert.deepEqual(g.lastHit,[62,23])
+  assert.equal(createLab(false).lastHit,undefined)
 })
 test('oil spreads fire, water produces temporary steam and unquenched cells char',()=>{
   const g=createLab(false)

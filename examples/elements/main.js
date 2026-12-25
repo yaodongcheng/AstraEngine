@@ -2,7 +2,13 @@ import {createLab,names,colors,inside} from './lab.js'
 import {renderer} from './scene.js'
 
 const $=q=>document.querySelector(q)
-const canvas=$('canvas'),view=renderer(canvas),keys=new Set()
+const canvas=$('canvas'),keys=new Set()
+let view
+try{view=renderer(canvas)}catch(error){
+  $('#paused').hidden=false
+  $('#paused').textContent='三维场景启动失败，请启用 WebGL 2 后刷新'
+  throw error
+}
 const hints=['','点燃油脂或毒液，观察火势蔓延','向火焰泼水灭火，也能冲洗毒液','点击水面冻结，再试试雷电','雷击水面，电流沿相连的水域传播','铺下毒液，让行者踩入或用火引燃','铺一条油路，再从一端点火']
 const icons=['',
   'M15 2Q26 10 21 17L26 13C33 32 3 36 5 18Q6 14 11 10L10 17Q17 12 15 2ZM16 15Q6 26 16 28Q24 27 16 15Z',
@@ -41,11 +47,23 @@ function pause(value){
 }
 function reset(demo=false){
   game.fx.dispose();game=createLab(demo);aim=null;lastLog=null
-  pause(false);mode();choose(1)
+  if(!demo)view.magnify(1)
+  pause(false);mode();choose(1);updateLog()
 }
 $('#pause').onclick=()=>pause(!paused)
 $('#auto').onclick=()=>game.demo?manual():reset(true)
 $('#reset').onclick=()=>reset()
+function focus(){
+  return game.lastHit??[game.hero.x,game.hero.y]
+}
+$('#zoom').onclick=()=>{
+  view.magnify(view.zoom>1?1:1.94,focus());aim=null
+}
+canvas.onwheel=e=>{
+  e.preventDefault()
+  view.magnify(view.zoom*Math.exp(-e.deltaY*.0015),point(e)??focus())
+  aim=point(e)
+}
 function point(e){
   const p=view.project(e.clientX,e.clientY)
   return inside(...p)?p:null
@@ -85,6 +103,12 @@ window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>{keys.clear();walk=null}
 window.onresize=()=>{view.resize();layout();aim=null}
 let last=performance.now()
+function updateLog(){
+  if(lastLog===game.log[0])return
+  lastLog=game.log[0]
+  $('#log').innerHTML=game.log.map(e=>'<div style="--ink:'+colors[e.m]+'"><time>'+(e.t/60).toFixed(1)+'s</time>'+e.text+'</div>').join('')||'<div style="--ink:#deb773">等待施法</div>'
+}
+let previousGame,lastTarget
 function frame(now){
   const dt=Math.min(.12,(now-last)/1000)
   last=now
@@ -97,13 +121,19 @@ function frame(now){
     }
     game.advance(Math.max(0,dt),x,y)
     if(game.demo&&game.element!==selected)choose(game.element)
-    if(game.finished)reset(true)
+    if(game.finished){reset(true);view.magnify(1)}
   }
-  if(lastLog!==game.log[0]){
-    lastLog=game.log[0]
-    $('#log').innerHTML=game.log.map(e=>'<div style="--ink:'+colors[e.m]+'"><time>'+(e.t/60).toFixed(1)+'s</time>'+e.text+'</div>').join('')||'<div style="--ink:#deb773">等待施法</div>'
+  updateLog()
+  if(game.demo&&view.zoom>1&&lastTarget!==game.lastHit&&game.lastHit){
+    view.magnify(view.zoom,focus())
+    aim=null
   }
-  view.draw(game,aim,selected)
+  lastTarget=game.lastHit
+  if(!paused||previousGame!==game||view.changed(aim,selected))view.draw(game,aim,selected)
+  previousGame=game
   requestAnimationFrame(frame)
 }
+window.addEventListener('pagehide',e=>{if(!e.persisted)view.dispose()})
+canvas.onwebglcontextlost=e=>{e.preventDefault();pause(true);$('#paused').textContent='图形上下文丢失，正在恢复'}
+canvas.onwebglcontextrestored=()=>location.reload()
 layout();mode();choose(1);requestAnimationFrame(frame)

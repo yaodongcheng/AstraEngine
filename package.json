@@ -1,10 +1,11 @@
 {
   "name": "@astra/engine",
-  "version": "0.13.0",
+  "version": "0.16.0-alpha.1",
   "private": true,
   "type": "module",
   "description": "Small ESM runtime for Z-up WebGL2 scenes and deterministic effects",
   "exports": {
+    "./surface-fx": "./src/surface-fx.js",
     "./environment": "./src/environment.js",
     "./terrain": "./src/terrain.js",
     "./geometry": "./src/geometry.js",

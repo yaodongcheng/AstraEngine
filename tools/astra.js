@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './surface-fx':'地表材质 水膜 油膜 冰裂纹 毒液 体积火焰 蒸汽 film ice fire volume WebGL2',
   './environment':'自然环境 建筑 光照 雾 天空 阴影 植被 地表 海面 environment mesh lighting fog sky foliage',
   './terrain':'地形 高度场 地面采样 三角网格 terrain height field',
   './geometry':'几何 碰撞 线段 胶囊 连续扫掠 collision sweep',
@@ -108,6 +109,9 @@ function packagedTest() {
         if(player.state!=='a') throw Error('Animation consumer failed')
       }
       import {createFX} from '@astra/engine/fx'
+      import {surfaceFilmGLSL,surfaceVolumeGLSL} from '@astra/engine/surface-fx'
+      if(!surfaceFilmGLSL.includes('astraFilm(')||!surfaceVolumeGLSL.includes('astraPlume('))
+        throw Error('Surface shader consumer failed')
       import {sunDirection} from '@astra/engine/core'
       import {spritePass} from '@astra/engine/webgl'
       const fx = createFX()

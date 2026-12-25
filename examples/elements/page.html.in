@@ -50,20 +50,23 @@ small{font-size:12px;color:#ccd3d9;letter-spacing:.09em}
  #hint{font-size:12px;padding:3px 16px}footer{bottom:12px}small{font-size:11px;letter-spacing:0}
 }
 @media(max-width:620px){
- nav button:not(#auto) span{display:none}h1{font-size:18px}.brand{font-size:10px}.brand svg{width:17px;height:17px}
- nav button{padding:0 7px}nav{right:10px}#bar b{display:none}
+ nav button:not(#auto) span{display:none}h1{font-size:17px}.brand{font-size:10px}.brand svg{width:17px;height:17px}
+ nav button{padding:0 6px}nav{right:8px;gap:4px}#bar b{display:none}
 }
+@media(max-width:368px){nav{top:70px}section{top:116px}}
 @media(max-height:550px){section,#keys{display:none}footer{bottom:0}#bar button{display:flex;justify-content:center;width:76px}#bar b{display:none}#bar svg{width:22px}h1{font-size:18px}}
 </style>
-<canvas aria-label="元素石阵，选择元素后点击场内施法"></canvas>
+<canvas aria-label="三维元素石阵，选择元素后点击场内施法"></canvas>
+<canvas id="overlay" aria-hidden="true" style="pointer-events:none"></canvas>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><path d="M16 1 30 16 16 31 2 16Z"/><path fill="currentColor" d="M16 2 19 13 28 16 19 19 16 30 13 19 4 16 13 13Z"/></svg>ASTRA ENGINE</div><h1>元素反应实验场</h1></header>
 <nav>
+<button id="zoom" title="近景聚焦最近施法位置，滚轮缩放" aria-pressed="false">近景</button>
 <button id="auto" aria-pressed="true" title="切换演示和自由施法">自动演示</button>
 <button id="pause" aria-label="暂停" title="空格键"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg><span>暂停</span></button>
 <button id="reset" aria-label="重置" title="R"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2v5h5M2 7a6 6 0 1 1 1 5"/></svg><span>重置</span></button>
 </nav>
 <section><strong>反应记录</strong><div id="log" aria-live="polite"></div></section>
 <div id="paused" hidden>已暂停</div>
-<footer><div id="hint"></div><div id="bar"></div><small id="keys">1–6 选择元素　·　点击地面施法　·　WASD 移动　·　空格暂停</small></footer>
+<footer><div id="hint"></div><div id="bar"></div><small id="keys">1–6 选择元素　·　点击施法　·　滚轮缩放　·　WASD 移动　·　空格暂停</small></footer>
 <script type="module" src="./main.js"></script>
 </html>
