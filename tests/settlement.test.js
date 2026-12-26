@@ -56,6 +56,7 @@ test('translated rotated gate and low barrier answer both queries',()=>{
   const space=districtSpace([{x:0,y:0,w:1,d:2,low:true}],[{...site,depth:.2,approach:1}])
   const g=space.gates[0]
   assert.ok(space.blocked(2,1,0,{},true))
+  assert.ok(space.blocked(2,1,0,Object.create({a:true})))
   assert.ok(!space.blocked(2,1,.4,{a:true}))
   assert.ok(space.blocked(0,0,0,{}))
   assert.ok(!space.blocked(0,0,0,{},true))

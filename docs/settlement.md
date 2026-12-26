@@ -1,4 +1,4 @@
-# 可玩街区 · Astra 0.17.0
+# 可玩街区 · Astra 0.17.1
 
 [完整任务](resource-library.md) · [资源工具](resource-kit.md) · [日本城镇研究](town-study.md) · [首套配方](../ResourceLibrary/architecture/jp-sengoku/README.md)
 
@@ -30,7 +30,9 @@ npm run check
 
 ## 内容版本、空间和恢复
 
-主工程锁 vendor/astra-engine-0.17.0.tgz，53827 字节，SHA-256 `fcfdfd784d58a38a821f2f80ce6b98823148642eccccc0813dd2f61c007d3123`。三个实验场继续锁 0.11.1。主工程与道馆的资源工具同为 1.1.0。无新增第三方代码依赖。包中 README 是封包时的说明，以实际 exports 和此版本记录为准。
+主工程锁 vendor/astra-engine-0.17.1.tgz，53830 字节，SHA-256 `603091d2917b53f860562bb6415cdc7c850f6b0ed337e6a5e3d928d0ba57028d`。三个实验场继续锁 0.11.1。主工程与道馆的资源工具同为 1.1.0。无新增第三方代码依赖。
+
+初版 e5a7792 的 0.17.0 包 53827 字节，SHA-256 `fcfdfd784d58a38a821f2f80ce6b98823148642eccccc0813dd2f61c007d3123`，保留在本机。0.17.1 按 Git 的 LF 规则封包，修正五个运行时模块各一处多余的 CR 字节。门态只接受自身字段，继承的同名字段不能开门。布局存档引用实际锁定的引擎版本和内容指纹，版本不匹配时拒绝按旧种子重建。
 
 游戏的 architecture.lock.json 630 字节。配方与材质色值分开登记，两个对象 1373 字节，连记录 2654 字节。独立备份在 AstraProjects/Backups/Astra-migration-01a2affe/architecture-1.0.0，已恢复到空库重打包。按锁交付含清单 2052 字节，manifest SHA-256 `6baeaf2099361f075c598355aaf7bfe77223fbad2060f737155b07a40313f256`。没有原始贴图、研究网格或机器路径。本机同盘备份不能防硬盘损坏。
 

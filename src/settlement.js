@@ -138,7 +138,7 @@ export function districtSpace(solids,doors=[]){
       beyond:(px,py)=>(px-x)*s-(py-y)*c<=0}
   })
   return {gates,blocked(x,y,r,states,sight=false){
-    for(const g of gates)if(states?.[g.id]!==true&&inside(g.foot,x,y,r))return true
+    for(const g of gates)if(!(states&&Object.hasOwn(states,g.id)&&states[g.id]===true)&&inside(g.foot,x,y,r))return true
     for(const b of solids)if(!(sight?b.low||b.opaque===false:b.solid===false)&&inside(b,x,y,r))return true
     return false
   }}

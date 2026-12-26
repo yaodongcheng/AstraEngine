@@ -8,7 +8,7 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-当前工作树 **0.17.0** 新增[地块划分、拼装和门态查询](docs/settlement.md)。[公共资源工具 1.1.0](docs/resource-kit.md) 独立管理内容版本与动作选段。0.16.0 新增地表薄膜与体积着色器。0.15.0 提供异步资源池。0.14.0 提供独立的风浪斜率纹理和水面光照。0.13.0 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
+当前工作树 **0.17.1** 新增[地块划分、拼装和门态查询](docs/settlement.md)。[公共资源工具 1.1.0](docs/resource-kit.md) 独立管理内容版本与动作选段。0.16.0 新增地表薄膜与体积着色器。0.15.0 提供异步资源池。0.14.0 提供独立的风浪斜率纹理和水面光照。0.13.0 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
 
 运行时还包含 0.9.0 的[生命周期曲线](docs/curves.md)、0.8.0 的[序列帧采样与离线图集工具](docs/flipbook.md)、0.7.0 的[多轨特效与材质标记](docs/effects.md)、0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)和[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)。
 
