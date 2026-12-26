@@ -1,14 +1,22 @@
 # Astra Engine
 
+[ResourceLibrary 公共资源库](ResourceLibrary/README.md) 与引擎共用工作区。动作、建筑和其他公共资源按内容版本单独交付。
+
 **[WebGL 2 三维元素反应实验场](examples/elements/index.html)**　克隆仓库或下载 ZIP 解压后，用支持 WebGL 2 的 Chrome 或 Edge 双击打开 `examples/elements/index.html`。单文件离线运行，无需安装依赖或启动服务器。点「近景」观察冰板裂纹、灯笼倒影、火焰和蒸汽，也可以用滚轮缩放。材质接口见 [surface-fx](docs/surface-fx.md)。
 
 打开后自动演示。按 **1–6** 或点下方图标选择元素，点击石阵施法。试试点燃左边的油池、泼水灭火，再冻结右侧水面、用雷电测试传导。按 **WASD / 方向键** 移动，右键指定目的地，触屏从行者身上拖动。空格暂停，**R** 重置为自由操作，点「播放演示」重新观看。详见[示例实现与测试](examples/elements/README.md)。
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-当前版本 **0.16.0-alpha.1** 基于 0.13.0 新增 surface-fx。0.13.0 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
+当前工作树 **0.17.0** 新增[地块划分、拼装和门态查询](docs/settlement.md)。[公共资源工具 1.1.0](docs/resource-kit.md) 独立管理内容版本与动作选段。0.16.0 新增地表薄膜与体积着色器。0.15.0 提供异步资源池。0.14.0 提供独立的风浪斜率纹理和水面光照。0.13.0 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
 
 运行时还包含 0.9.0 的[生命周期曲线](docs/curves.md)、0.8.0 的[序列帧采样与离线图集工具](docs/flipbook.md)、0.7.0 的[多轨特效与材质标记](docs/effects.md)、0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)和[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)。
+
+## 异步资源池（0.15.0）
+
+从 `@astra/engine/resources` 导入 `createResourcePool({load,budget,bytes,dispose})`。同键的 `acquire(key)` 各返回一个持有句柄，共享 `promise`。加载器接收键和 AbortSignal。每个调用方负责处理 promise 拒绝，使用结束后调用该句柄的 `release()`，重复释放安全。未完成时最后一次释放会发出取消信号，迟到的结果会被丢弃并清理，失败后可重新申请。
+
+预算为非负安全整数，单位为解码后字节。默认读取结果的 byteLength，可用 bytes(value,key) 指定。超出预算时按闲置先后清理，仍被持有的项可暂时超额。默认预算 0，正大小资源不保留闲置副本。dispose(value,key) 应同步且不抛错。stats() 返回 entries、idle、bytes。close() 拒绝新申请并清理闲置项，已有句柄仍需释放。URL 与文件格式、解码、上传、可见性和重试策略归调用方。旧子入口兼容，无须迁移未使用此机制的场景。
 
 ## 接手一个任务
 
@@ -17,9 +25,13 @@
 3. `npm test` 只需 Node。完整检查前先按 [视觉品控说明](tools/qc/README.md) 安装 Python 测试依赖。`npm run check` 增加品控自测、包清单校验和临时项目离线安装测试。它不会启动浏览器或批准游戏发布。
 4. 批量生产、跨项目复用和长期任务的预算与验收约定见 [引擎与 AI 开发规划](docs/engine-plan.md)。
 
+## 通用知识库
+
+- [历史城镇与日式街道地编](docs/town-study.md) · [离线图册（仅本机）](input/town-study.html)。以日本战国城下町为例，按地形、町割、沿街建筑和港町布置查找七个开源项目、源码入口与考古资料。仅供研究，未接入运行时。
+
 ## 在外部游戏使用
 
-首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.13.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
+首次接入时，确认目标目录没有同名包，再在引擎运行 `npm pack --pack-destination <已有的游戏vendor目录>`。游戏端运行 `npm install --offline --ignore-scripts ./vendor/astra-engine-0.14.0.tgz`。保存包与 lock 文件，后续使用 `npm ci --offline --ignore-scripts`。升级先更改版本号，保留旧包用于回退。禁止覆盖已用版本。不要直接让游戏跟随引擎的工作目录。
 
 ## 公共战斗动作库（CombatStudy）
 
@@ -88,6 +100,14 @@ fx.dispose()
 [角色工具](docs/portrait-study.md) 可从立绘或头像拟合面部，用表情参考图制作形变，在外部预览器中装配头颈、[独立发型](docs/portrait-study.md#独立发型)和上半身装备。可导出带动画的半身 GLB，也可单独导出发型供另一头型重建。服装分割只提取可见图像，可穿戴部件使用三维模板。
 
 工具保留在 `tools/`，不随 npm 运行时包发布。使用前请看[验证范围](docs/quality-progress.md#角色装配验证)和[接入计划](docs/engine-plan.md#角色装配如何进入运行时)。
+
+## 风浪与水面光照（0.14.0）
+
+`@astra/engine/water` 提供 Z 向上的水面材质。与 `waterPass` 独立，可接入有自身高程和遮挡的地表。使用 `createWaveField(gl,createProgram,{unit:0,resolution:256,seed:1357,spread:.82,period:2.9})`，工厂取自 `@astra/engine/webgl`。分辨率可选 128、256、512，spread 是方向半角（弧度），period 是每个重复区间内 8 个波长对应的周期（秒）。`waveSpectrum(options)` 返回两组各 32 个方向、相位与频率。频率与波数平方根成正比，用于视觉模拟。
+
+在场景绘制前调用 `field.update(seconds)`，返回并绑定 RGBA8 斜率纹理。相同时间复用先前结果。更新时占用指定 2D 纹理单元、程序和视口，关闭深度、混合、剪裁和面剔除，返回默认帧缓冲。后续通道设置自己的状态。销毁时调用 `field.dispose()`。
+
+在片元着色器中插入 `waterSurfaceGLSL`。用 `astraWaterNormal(field,uv,dFdx(uv),dFdy(uv),wind,strength)` 取得世界法线，wind 为非零水平风向。先于水域分支计算 UV 导数。传入单位向量，`astraWaterFresnel(n,eye)` 返回反射率，`astraWaterGlint(reflect(-eye,n),sun,roughness)` 返回直射反光强度。水深、流向、遮蔽、反射环境与色彩由调用方提供。
 
 ## 水面与流场（0.2.0）
 

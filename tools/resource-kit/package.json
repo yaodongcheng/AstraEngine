@@ -1,0 +1,9 @@
+{
+  "name": "@astra/resource-kit",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./index.js", "./cli": "./cli.js", "./preview": "./preview.js", "./motion": "./motion.js" },
+  "files": ["index.js", "cli.js", "preview.js", "motion.js"],
+  "engines": {"node": ">=22.14"}
+}

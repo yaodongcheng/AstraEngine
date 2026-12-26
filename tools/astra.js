@@ -11,6 +11,8 @@ import { reviewPath, reviewEntry } from './policy.js'
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
   './surface-fx':'地表材质 水膜 油膜 冰裂纹 毒液 体积火焰 蒸汽 film ice fire volume WebGL2',
+  './resources':'异步 资源池 释放 预算 缓存 resource pool loading cache budget',
+  './settlement':'城镇 街区 地块 建筑 构件 门洞 遮挡 通行 settlement frontage parcel socket clearance',
   './environment':'自然环境 建筑 光照 雾 天空 阴影 植被 地表 海面 environment mesh lighting fog sky foliage',
   './terrain':'地形 高度场 地面采样 三角网格 terrain height field',
   './geometry':'几何 碰撞 线段 胶囊 连续扫掠 collision sweep',
@@ -28,6 +30,7 @@ const tags = {
   './audio':'音频 混响 空间 audio sound mixer',
   './animation':'动画 根运动 蒙皮 挂点 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation root motion pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
+  './water':'WebGL2 水面 波浪 水波 波谱 法线 风浪 菲涅耳 wave spectrum water reflection',
   './webgl':'WebGL2 阴影 着色器 绘制 精灵 shadow shader sprite 水面 洋流 岸浪 噪声 water flow noise',
   './fx':'特效 粒子 发射 风场 火焰 火把 烟尘 萤火 particle emitter fire wind'
 }
@@ -72,6 +75,9 @@ function packagedTest() {
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
       import {createEnvironmentMesh,environmentPass} from '@astra/engine/environment'
+      import {divideFrontage} from '@astra/engine/settlement'
+      const street=divideFrontage({id:'a',x:0,y:0,c:1,s:0,length:6,bay:2,choices:[3],seed:0,depth:4})
+      if(street.lots[0]?.width!==6)throw Error('Settlement consumer failed')
       const batch=createEnvironmentMesh()
       batch.box([0,0,0],[1,2,3],[1,.5,.25])
       if(batch.finish().indices.length!==36 || typeof environmentPass!=='function')throw Error('Environment consumer failed')
