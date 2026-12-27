@@ -10,11 +10,19 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './mesh-buffers':'网格 顶点 压紧 上传 索引 mesh vertex compact upload static index',
+  './mesh-query':'网格 视线 镜头 遮挡 三角形 线段 求交 mesh raycast BVH camera',
+  './mesh-sweep':'网格 路径 圆柱 连续扫掠 建筑碰撞 净空 三角形 mesh triangle cylinder sweep clearance',
+  './stability':'运动闪烁 细缝 条纹 法线 抗锯齿 多重采样 显存 WebGL2 MSAA antialias shimmer seam aliasing',
+  './pose-codec':'骨骼 动作 压缩 四元数 量化 动画 pose clip compression',
+  './weather':'积雪 积水 结冰 融冻 降雨 涟漪 斜率 weather freeze rain ripple snow',
+  './budget':'资源 包体 去重 预算 下载 贴图 显存 asset budget transfer mipmap',
+  './detail':'几何 分簇 轮廓 简化 误差 细节 分页 层次 LOD cluster profile prefetch',
   './surface-fx':'地表材质 水膜 油膜 冰裂纹 毒液 体积火焰 蒸汽 film ice fire volume WebGL2',
   './resources':'异步 资源池 释放 预算 缓存 resource pool loading cache budget',
   './settlement':'城镇 街区 地块 建筑 构件 门洞 遮挡 通行 settlement frontage parcel socket clearance',
   './environment':'自然环境 建筑 光照 雾 天空 阴影 植被 地表 海面 environment mesh lighting fog sky foliage',
-  './terrain':'地形 高度场 地面采样 三角网格 terrain height field',
+  './terrain':'地形 高度场 地面采样 楼梯 脚步 floor 三角网格 terrain height field',
   './geometry':'几何 碰撞 线段 胶囊 连续扫掠 collision sweep',
   './simulation':'固定步 时钟 随机 事件 快照 fixed clock random trace',
   './timeline':'时间线 标记 窗口 循环 timeline markers',
@@ -74,8 +82,18 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {sampleStorageBytes,stabilityGLSL} from '@astra/engine/stability'
+      if(sampleStorageBytes(8,4,4)!==1024||!stabilityGLSL.includes('astraSeam'))throw Error('Stability consumer failed')
+      import {encodePoseClip,decodePoseClip} from '@astra/engine/pose-codec'
+      import {createRainSlopes} from '@astra/engine/weather'
+      import {textureBytes} from '@astra/engine/budget'
+      if(decodePoseClip(encodePoseClip(new Float32Array([0,0,0,0,0,0,1]),1)).frames!==1 ||
+        createRainSlopes({size:16}).slopes[0]!==128 || textureBytes(2,2,4)!==20)
+        throw Error('Art pipeline consumer failed')
       import {createEnvironmentMesh,environmentPass} from '@astra/engine/environment'
       import {divideFrontage} from '@astra/engine/settlement'
+      import {detailLevel} from '@astra/engine/detail'
+      if(detailLevel([.02,0],4,500,1)!==1)throw Error('Detail consumer failed')
       const street=divideFrontage({id:'a',x:0,y:0,c:1,s:0,length:6,bay:2,choices:[3],seed:0,depth:4})
       if(street.lots[0]?.width!==6)throw Error('Settlement consumer failed')
       const batch=createEnvironmentMesh()
@@ -163,6 +181,7 @@ if (command === 'search') {
   }
   execFileSync(process.execPath,['--test','tests/*.test.js'],{cwd:root,stdio:'inherit'})
   execFileSync('python',['-I','-B','tools/qc/test_gate.py'],{cwd:root,stdio:'inherit',windowsHide:true})
+    execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_motion_review.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_flipbook.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   packagedTest()
   assert.equal(snapshot(),before,'Checks modified source inputs')

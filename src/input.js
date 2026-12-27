@@ -47,3 +47,25 @@ export function triggerPressed(value,held,down=.36,up=.22){
   if(![value,down,up].every(Number.isFinite)||up<0||down>1||down<up)throw RangeError('trigger')
   return value>(held?up:down)
 }
+
+// Each input context owns one reader. Sample the current browser list once per
+// poll. Keep the active controller while in use, even if slots are reordered.
+export function createGamepadReader({axis=.25,button=.36,standard=true}={}){
+  if(![axis,button].every(v=>Number.isFinite(v)&&v>=0&&v<=1))throw RangeError('gamepad threshold')
+  let last=null
+  const active=p=>p.buttons.some(b=>b?.pressed||b?.value>button)||p.axes.some(v=>Math.abs(v)>axis)
+  const same=(a,b)=>a.index===b.index&&a.id===b.id
+  return function sample(source=globalThis.navigator){
+    let list=[],unavailable=false
+    try{list=Array.from(source?.getGamepads?.()??[]).filter(p=>p?.connected)}
+    catch{unavailable=true}
+    const pads=list.filter(p=>p.axes&&p.buttons&&(!standard||
+      (p.mapping==='standard'&&p.axes.length>=4&&p.buttons.length>=16)))
+    const current=last&&pads.find(p=>same(last,p))
+    const device=(current&&active(current)?current:pads.find(active)||current||pads[0])??null
+    const disconnected=!!last&&!current
+    const changed=!!device&&(!last||!same(last,device))
+    last=device?{index:device.index,id:device.id}:null
+    return {device,changed,disconnected,unavailable,unsupported:list.length>0&&!pads.length}
+  }
+}

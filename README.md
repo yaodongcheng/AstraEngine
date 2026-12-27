@@ -1,5 +1,19 @@
 # Astra Engine
 
+**[引擎结构与文档导航](docs/engine-overview.md)**　按职责查找 31 个公开入口、源码、示例、资源边界与验证命令。当前版本以 [package.json](package.json) 为准。
+
+0.26.0 在独立的 `@astra/engine/mesh-sweep` 提供 `sweepCylinderPath(points, radius, height, triangles)`，用于离线路线净空审计。points 为非空数组，每项是直立圆柱底面中心的 XYZ，Z 向上，半径与高度为正，路径分段直线插值。triangles 是每面 9 个连续数的同尺度 XYZ 数组，双面、含边界及退化线点。返回 Int32Array，每段 −1 为无相交，非负值为输入顺序首个相交面编号，单点测静止。采用浮点几何，接触边界应留业务余量。仅测实体与面相交，不给首次碰撞时刻，不判断封闭体内部、支撑、踏步或通行策略。按路线建树，逐面访问，适合批量验收。逐帧视线沿用 mesh-query。
+
+0.25.0 增加 `@astra/engine/mesh-buffers` 的 `compactIndexedTriangles(indices, attributes)`。用于静态三角网格，索引为无符号 8、16 或 32 位数组，属性按名称传入等顶点数的非交错 `{array, itemSize}`。仅去掉未引用顶点，按原编号升序重排，保留索引宽度及每角属性位模式，不合并接缝。返回 indices、attributes、count、changed。无空洞时复用输入，否则各属性只返回数组和宽度。调用方保留归一化等元数据、材质、原始包围盒和绘制顺序。勿用于依赖原顶点编号、外部变形目标或实例属性的管线。
+
+0.24.0 提供独立的 `@astra/engine/mesh-query`。静态模型用 `createMeshQuery(vertices, indices, {stride, first, count, include})` 构建一次三角形包围盒树，多实例共用。顶点以 XYZ 开头，stride 按数值个数计，默认 3。first 和 count 按索引项计。include 可按原三角形首索引偏移过滤。输入预期为同尺度有限坐标，构建后可释放原数组。将线段两端逆变换到模型空间后用 `cast(A, B, maxT)` 查询。双面最近交点返回插值比例 t 和原索引偏移 offset，maxT 默认 1。无交点返回 null。忽略退化面、零长、共面和相对近乎平行的线段。bytes 只计常驻类型数组。镜头半径、透空材质、实例筛选与遮挡策略由调用者选择。
+
+最新变化见[运动稳定性与美术交接](docs/stability.md)。`@astra/engine/stability` 提供 WebGL 2 多重采样、显存估算和按像素过滤细缝、条纹的 GLSL。运行 `npm run search -- 闪烁` 查实际导出。项目从自身锁文件选择引擎，样段按实际能力接入。
+
+## 既有资源管线
+
+**0.21.0** 增加[美术资源与天气](docs/art-pipeline.md)。`@astra/engine/budget` 按共享键统计分段下载与纹理存储，`@astra/engine/pose-codec` 压缩、还原骨骼姿态，`@astra/engine/weather` 处理地表水雪融冻和雨滴波场。0.21.0 支持接近半周旋转的浮点保留轨道，旧解码器需升级。运行 `node --test tests/budget.test.js tests/pose-codec.test.js tests/weather.test.js` 可独立复核。均为可选子入口。
+
 [ResourceLibrary 公共资源库](ResourceLibrary/README.md) 与引擎共用工作区。动作、建筑和其他公共资源按内容版本单独交付。
 
 **[WebGL 2 三维元素反应实验场](examples/elements/index.html)**　克隆仓库或下载 ZIP 解压后，用支持 WebGL 2 的 Chrome 或 Edge 双击打开 `examples/elements/index.html`。单文件离线运行，无需安装依赖或启动服务器。点「近景」观察冰板裂纹、灯笼倒影、火焰和蒸汽，也可以用滚轮缩放。材质接口见 [surface-fx](docs/surface-fx.md)。
@@ -8,7 +22,7 @@
 
 面向浏览器的轻量三维运行时。使用原生 ES 模块与 WebGL 2。运行时代码没有第三方依赖。工程使用 Node.js 22.14+ 与 npm，当前用 Node 24 验证。
 
-当前工作树 **0.17.1** 新增[地块划分、拼装和门态查询](docs/settlement.md)。[公共资源工具 1.1.0](docs/resource-kit.md) 独立管理内容版本与动作选段。0.16.0 新增地表薄膜与体积着色器。0.15.0 提供异步资源池。0.14.0 提供独立的风浪斜率纹理和水面光照。0.13.0 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
+**0.19.0** 新增 @astra/engine/input 的 createGamepadReader。每个输入上下文保留一个读取器，每帧调用一次，依据活动状态选设备。调用方在 changed 或 disconnected 时清空旧按键，自行决定暂停与映射。0.18.0 新增[轮廓简化、实例分簇与按画面误差选页](docs/detail.md)。0.17.1 新增[地块划分、拼装和门态查询](docs/settlement.md)。[公共资源工具 1.1.0](docs/resource-kit.md) 独立管理内容版本与动作选段。0.16.0 新增地表薄膜与体积着色器。0.15.0 提供异步资源池。0.14.0 提供独立的风浪斜率纹理和水面光照。0.13.0 新增[自然环境与建筑渲染](docs/environment.md)。[七景示例](examples/environment/index.html)包含松林、雪原、秋野、海滩、甲板、町屋和灯火大厅。延续 0.12.0 的[地形高度场与秋野示例](docs/meadow.md)、0.11.1 的[固定步、输入、动作采样、扫掠与导航](docs/standard-runtime.md)和 0.10.0 的[双视角 3C](docs/controls.md)。接手战斗项目先读[粒子、元素反应与实战验证](docs/fx-next.md)和[战斗操作与界面验收](docs/combat-controls.md)。
 
 运行时还包含 0.9.0 的[生命周期曲线](docs/curves.md)、0.8.0 的[序列帧采样与离线图集工具](docs/flipbook.md)、0.7.0 的[多轨特效与材质标记](docs/effects.md)、0.6.0 的[技能、元素与粒子时间线](docs/elements.md)，兼容 0.5.0 双骨 IK 和 0.4.0 空间音频。参见[综合品质提升进展](docs/quality-progress.md)和[引擎与试验场景分工](docs/engine-plan.md#试验场景如何进入游戏)。
 
@@ -150,3 +164,9 @@ mix.play('click', {position:[2,2,3], group:'ui', limit:4, range:20, priority:3})
 impulse 为可选的混响脉冲响应。每帧调用 listen 更新听者。play 固定发声点，默认以听者位置为原点，range 为截止半径，obstruction 为 0–1 遮挡量，volume 和 pitch 为倍率，variation 为随机比例。相邻播放轮换样本。limit 为本次请求的分组上限。超额时优先保留高 priority 和清晰的近声。未解锁、无样本或遭裁剪时返回 false。stats 报告播放、裁剪和池使用量。pause 和 unlock 暂停和恢复整个上下文，clear 停止当前声源，dispose 释放混音图，上下文由调用方关闭。spatialMix(position,listener,right,range,obstruction) 也可单独使用。
 
 离线工具不随运行时打包。tools/soundbank.py 使用 NumPy、SciPy、SoundFile。传入源目录、独立输出目录、--license 来源授权说明，可用 --export 正则筛选并输出峰值受限的 RMS 归一单声道 Ogg 和试听页。索引记录相对路径、格式、文件 SHA-256、单声道峰值及 RMS（dBFS）、频谱重心、能量包络和相似组。频带比按幅值谱统计。聚类不判断版权或语义。容器单列。tools/materials.py 使用 Pillow，将同名组 *_diff_1k.jpg、nor_gl、arm、disp 打为 WebP JSON，基色按 sRGB 读取，其余按线性数据读取，高度写入 ARM 的 alpha。来源与授权随项目留存。
+
+## PC 整街审计与可玩样板
+
+[建筑生产现状和本机入口](docs/engine-overview.md#建筑生产的现有边界) · 本机完整记录见 `docs/pc-town.md`。
+
+0.23.0 的 @astra/engine/terrain 增加 createFloorSampler。用实际三角形在建筑局部坐标取最高可达面，脚底和门槛可共用。离线分账运行 python -B tools/artifact_audit.py 文件 --out 报告.json，追加 --previous 上次.json 对照。样板、素材和审片记录与引擎包分离。

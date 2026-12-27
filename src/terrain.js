@@ -41,3 +41,49 @@ export function createHeightField({columns, rows, spacing=1, origin=[0,0], heigh
   }
   return {positions,indices,heightAt}
 }
+// Static Z-up triangle soup. Index once in mesh-local coordinates and share
+// across placements. The caller selects floors and supplies a height ceiling.
+export function createFloorSampler(triangles,{cell=1,maxRefs=1000000}={}){
+  if(!Number.isFinite(cell)||cell<=0||!Number.isSafeInteger(maxRefs)||maxRefs<1)
+    throw RangeError('floor grid')
+  const rows=new Map()
+  let refs=0
+  function index(n){
+    const i=Math.floor(n/cell)
+    if(!Number.isSafeInteger(i))throw RangeError('floor coordinate')
+    return i
+  }
+  for(const tri of triangles){
+    if(tri.length!==9||!Array.from(tri).every(Number.isFinite))throw RangeError('triangle')
+    const [x,y,z,x1,y1,z1,x2,y2,z2]=tri
+    const a=x1-x,b=y1-y,c=x2-x,d=y2-y,det=a*d-b*c
+    if(!det)continue
+    const left=index(Math.min(x,x1,x2)),right=index(Math.max(x,x1,x2))
+    const low=index(Math.min(y,y1,y2)),high=index(Math.max(y,y1,y2))
+    refs+=(right-left+1)*(high-low+1)
+    if(refs>maxRefs)throw RangeError('floor reference budget')
+    const face={x,y,z,a,b,c,d,det,u:z1-z,v:z2-z}
+    for(let i=left;i<=right;i++){
+      if(!rows.has(i))rows.set(i,new Map())
+      const row=rows.get(i)
+      for(let j=low;j<=high;j++){
+        if(!row.has(j))row.set(j,[])
+        row.get(j).push(face)
+      }
+    }
+  }
+  return function floor(x,y,ceiling=Infinity){
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!(Number.isFinite(ceiling)||ceiling===Infinity))
+      throw RangeError('floor query')
+    let top
+    const i=index(x),j=index(y)
+    for(const f of rows.get(i)?.get(j)??[]){
+      const dx=x-f.x,dy=y-f.y
+      const u=(f.d*dx-f.c*dy)/f.det,v=(f.a*dy-f.b*dx)/f.det
+      if(u< -1e-9||v< -1e-9||u+v>1+1e-9)continue
+      const h=f.z+u*f.u+v*f.v
+      if(h<=ceiling&&(top===undefined||h>top))top=h
+    }
+    return top
+  }
+}
