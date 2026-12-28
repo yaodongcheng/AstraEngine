@@ -1,4 +1,34 @@
-# 0.6.0 · 元素、投送与粒子时间线
+# 元素、投送与粒子时间线
+
+## 0.27.0 · 可燃表面与救援
+
+用 `@astra/engine/fire` 组合现有表面、反应队列与空间索引。三个入口保持独立，可嵌入离线页面。
+
+```js
+import {createFireWorld, createFireResponse, fireAppearance} from '@astra/engine/fire'
+import {createSurface, createReactions} from '@astra/engine/elements'
+import {createSpatialGrid} from '@astra/engine/navigation'
+
+const sites = [{x:0,y:0,width:6,depth:5,material:'wood'},
+               {x:9,y:1,width:4,depth:3,material:'cloth'}]
+const materials = {wood:{duration:45}, cloth:{duration:8, threshold:.45},
+                   stone:{duration:0}, tile:{duration:0}}
+const world = createFireWorld({sites, materials, wind:[.5,0], dt:.1},
+                              {createSurface, createReactions, createSpatialGrid})
+world.ignite(0)
+world.step()
+const wall = fireAppearance(world.states[0], {surface:'wall'})
+```
+
+场景提供静态二维占地包围盒、材质表和同单位距离。按 sites 数组下标寻址。duration 是满强度可用燃料秒数，零表示不可燃。threshold 是引燃积热，growth 控制增长时间，output 控制传热。moisture 初值取 0 至 1。邻接候选来自空间网格，按包围盒净距筛选，斜放建筑的外接框可能高估可接触面积。range 以外不传热，transmit(i,j) 每步可返回 0 至 1 来表达阻挡。setWind(x,y) 即时改风，模长超过 1 时归一化。时间和传热系数用于玩法调节。
+
+每步先处理 water(i,amount,source)，再处理 ignite(i,source)、heat(i,amount,source) 与上步积热。调用返回事件是否排入，队列丢弃量见 dropped。水降低强度、湿润并在热表面产生蒸汽，潮湿度达到一半时阻止新引燃。熄灭保留燃料损耗，干燥后可以复燃。field.kind 的 0 至 3 分别表示空、燃烧、燃尽和潮湿，读取变化后由调用方清空 field.dirty。states 提供独立的 power、damage、moisture 和 steam。fireAppearance 按 wall、beam、floor、roof、fabric 返回表现类型，delay 是损耗比例，flammable 可禁用局部明火。宿主负责模型方向、着色器和实例预算。
+
+在首次 step 前创建 `createFireResponse(world,{people,wells,route,escape})`。人员和水源含 x、y。每次 world.step() 后调用一次响应器的 step()，命中在下次世界步结算。route(from,target,type) 接收 well 或 fire，返回非空路径点数组，末点是实际交互站位。不可达时返回 null。escape(agent,fires) 同样返回撤离路径或 null。canHelp、canSee 和 canMove 用于危险判断、感知和避碰。水源占用至汲水完成，火点保留至投水恢复结束或任务取消。agents 暴露 mode、target、travel、draw 和 impact 供动画采样。宿主负责导航、取水容量、人物身份、场景加载和存档。
+
+独立回归运行 `node --test tests/fire.test.js`。整城应用见[京都](jp-kyoto.md)。
+
+## 0.6.0 · 元素、投送与粒子时间线
 
 从[设计交接](element-interactions.md)中抽取了三个可独立使用的部分。新增入口与句柄方法，保留 0.5.0 的调用方式、八浮点实例布局和独立 ESM 打包约束，按次版本升级。运行时无新增依赖。真实消费方是游戏仓库的 labs/elements，复用当地已授权用于本机试验的角色输入。引擎测试不依赖它。
 

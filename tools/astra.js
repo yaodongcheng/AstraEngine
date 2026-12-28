@@ -34,6 +34,7 @@ const tags = {
   './flipbook':'序列帧 图集 插值 纹理 动画 atlas flipbook sprite',
   './effects':'特效 资产 粒子 模块 轨道 轨迹 拖尾 trail effect asset renderer timeline',
   './elements':'元素 地表 状态 反应 压印 覆盖 脚印 surface status reaction coverage',
+  './fire':'元素 火灾 燃烧 延烧 风向 湿润 水井 救火 逃离 fire spread water responders',
   './abilities':'技能 施法 投送 投射物 ability cast projectile',
   './audio':'音频 混响 空间 audio sound mixer',
   './animation':'动画 根运动 蒙皮 挂点 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation root motion pose LOD IK',
@@ -107,7 +108,7 @@ function packagedTest() {
       import {compileTrack} from '@astra/engine/timeline'
       import {createCommandBuffer} from '@astra/engine/input'
       import {angleDelta} from '@astra/engine/motion'
-      import {createGridPlanner} from '@astra/engine/navigation'
+      import {createGridPlanner,createSpatialGrid} from '@astra/engine/navigation'
       if(!createSweep()||createFixedClock({hz:60}).index||!compileTrack({duration:1})||
         createCommandBuffer().length||angleDelta(1,1)||createGridPlanner(1,1,[1])(0,0).cost!==0)
         throw Error('Simulation consumer failed')
@@ -118,7 +119,12 @@ function packagedTest() {
         throw Error('Flipbook consumer failed')
       import {createEffectPlayer} from '@astra/engine/effects'
       if(createEffectPlayer({}).size!==0) throw Error('Effect consumer failed')
-      import {createSurface,createStatuses} from '@astra/engine/elements'
+      import {createSurface,createStatuses,createReactions} from '@astra/engine/elements'
+      import {createFireWorld,createFireResponse} from '@astra/engine/fire'
+      const fire=createFireWorld({sites:[{x:0,y:0,material:'a'}],materials:{a:{duration:5}}},{createSurface,createReactions,createSpatialGrid})
+      fire.ignite(0)
+      fire.step()
+      if(!fire.burning.has(0)||typeof createFireResponse!=='function')throw Error('fire')
       import {createAbilities} from '@astra/engine/abilities'
       if(createSurface(2,2).index(1,1)!==3 || createStatuses({}).size || createAbilities().size) throw Error('Elements consumer failed')
       import {animationGraph,createLimbIK} from '@astra/engine/animation'

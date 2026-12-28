@@ -1,6 +1,6 @@
 # Astra 引擎结构与文档导航
 
-本文按 0.26.0 整理。Astra 是采用原生 ES 模块和 WebGL 2 的浏览器三维运行时，世界坐标 Z 向上。公开 API 以 [package.json](../package.json) 的 exports、[源码](../src)和[测试](../tests)为准。各项目从自己的锁包按需导入。运行时无第三方依赖，开发环境使用 Node.js 22.14 以上版本、npm 和 Python。
+本文按 0.27.0 整理。Astra 是采用原生 ES 模块和 WebGL 2 的浏览器三维运行时，世界坐标 Z 向上。公开 API 以 [package.json](../package.json) 的 exports、[源码](../src)和[测试](../tests)为准。各项目从自己的锁包按需导入。运行时无第三方依赖，开发环境使用 Node.js 22.14 以上版本、npm 和 Python。
 
 ## 代码放在哪里
 
@@ -15,7 +15,7 @@
 
 主运行路径由调用方组织。输入产生指令，固定步更新模拟，动作、镜头与环境按状态采样，渲染器提交几何和材质。异步资源池管理加载与释放。场景编排、帧预算和缓存策略留给调用方。没有统一的游戏主循环或默认场景。
 
-## 31 个公开入口
+## 32 个公开入口
 
 表中名称加上前缀 `@astra/engine/` 即可导入。例如 `import { createFloorSampler } from '@astra/engine/terrain'`。
 
@@ -28,7 +28,7 @@
 | 数据与驻留 | mesh-buffers、resources、budget | 移除未引用顶点、管理异步资源池、按共享键计算下载与纹理成本。[资源管线](art-pipeline.md) |
 | 模拟与输入 | simulation、timeline、input、controls、motion | 固定步、时间窗、指令缓冲、手柄、镜头与运动辅助。[控制](controls.md) · [战斗控制](combat-controls.md) |
 | 动画 | animation、pose-codec、curves、flipbook | 骨骼动作、混合与 IK、姿态编码、曲线和序列帧。[曲线](curves.md) · [序列帧](flipbook.md) · [动作工具](resource-kit.md) |
-| 效果与声音 | fx、effects、elements、abilities、audio | 粒子、效果播放、元素反应、动作能力和空间混音。[效果](effects.md) · [元素](elements.md) · [空间音频](../README.md) |
+| 效果与声音 | fx、effects、elements、fire、abilities、audio | 粒子、效果播放、元素反应、动作能力和空间混音。[效果](effects.md) · [元素](elements.md) · [空间音频](../README.md) |
 
 ## 建筑生产的现有边界
 

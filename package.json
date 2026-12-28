@@ -1,6 +1,6 @@
 {
   "name": "@astra/engine",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "type": "module",
   "description": "Small ESM runtime for Z-up WebGL2 scenes and deterministic effects",
@@ -30,6 +30,7 @@
     "./flipbook": "./src/flipbook.js",
     "./effects": "./src/effects.js",
     "./elements": "./src/elements.js",
+    "./fire": "./src/fire.js",
     "./abilities": "./src/abilities.js",
     "./audio": "./src/audio.js",
     "./animation": "./src/animation.js",

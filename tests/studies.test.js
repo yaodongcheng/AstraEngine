@@ -46,6 +46,160 @@ test('compression lookup preserves the unpacked Kiyosu comparison and Temple ref
     assert.ok(s.views.some(x=>x.includes('temple-street-v21/Temple.html')))
   }
 })
+test('Kyoto lookup distinguishes HD and packed Kyoto from Kiyosu and the two plans',()=>{
+  for(const term of ['京都','本能寺','洛东','清水寺','二条新御所','五区','洛北','洛南','洛西','伏见稻荷大社','金阁寺','岚山','京之町','二条城','609898']){
+    const [r]=inspectStudies(root,[term])
+    assert.equal(r.kyotoPlan,'docs/jp-kyoto.md')
+    assert.ok(!r.missing.includes(r.kyotoPlan))
+    assert.ok(r.kyotoHD.endsWith('/kyoto-hd/京之町高清.html'))
+    assert.ok(r.kyotoPacked.endsWith('/kyoto-hd/京之町压缩.html'))
+    for(const entry of [r.kyotoHD,r.kyotoPacked])assert.match(r.fingerprints[entry],/^[a-f0-9]{64}$/)
+    assert.ok(r.memoryCandidate.includes('/kiyosu-life/'))
+  }
+})
+test('Kyoto river and camera map lookup preserves the original pair',()=>{
+  for(const term of ['鸭川','河岸','小地图','当前位置','613217']){
+    const [r]=inspectStudies(root+'absent-local-studies',[term])
+    for(const [name,original] of [[r.kyotoRiverHD,r.kyotoHD],[r.kyotoRiverPacked,r.kyotoPacked]]){
+      assert.equal(name,original.replace('/kyoto-hd/','/kyoto-river/'))
+      assert.ok(r.missing.includes(name))
+      assert.match(r.fingerprints[name],/^[a-f0-9]{64}$/)
+      assert.notEqual(r.fingerprints[name],r.fingerprints[original])
+    }
+  }
+})
+test('fire response study registers three origins, responders and both builds',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['京都','通用火灾'])
+  for(const suffix of ['Entry','Well','Shop','West','HD','Packed']){
+    const file=r['kyotoElements'+suffix]
+    assert.ok(file.includes('/kyoto-elements/')&&r.missing.includes(file))
+    assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+  }
+  assert.notEqual(r.fingerprints[r.kyotoElementsPacked],r.fingerprints[r.kyotoPlumePacked])
+})
+test('Honnoji volume study has separate builds and retains the well route',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['体积火焰','本堂火势'])
+  for(const suffix of ['Entry','Well','HD','Packed']){
+    const file=r['kyotoPlume'+suffix]
+    assert.ok(file.includes('/kyoto-plume/')&&r.missing.includes(file))
+    assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+  }
+  assert.equal(r.fingerprints[r.kyotoPlumeWell],r.fingerprints[r.kyotoKindlingWell])
+  assert.notEqual(r.fingerprints[r.kyotoPlumePacked],r.fingerprints[r.kyotoKindlingPacked])
+})
+test('Kyoto smaller flame study keeps the well route and earlier brigade intact',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['小火焰','町屋火苗'])
+  for(const suffix of ['Entry','Well','HD','Packed']){
+    const file=r['kyotoKindling'+suffix]
+    assert.ok(file.includes('/kyoto-kindling/')&&r.missing.includes(file))
+    assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+  }
+  assert.equal(r.fingerprints[r.kyotoKindlingWell],r.fingerprints[r.kyotoBrigadeEntry])
+  assert.notEqual(r.fingerprints[r.kyotoKindlingPacked],r.fingerprints[r.kyotoBrigadePacked])
+})
+test('Kyoto bucket brigade has a distinct local entry and both full-city builds',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['居民救火','水井打水'])
+  for(const suffix of ['Entry','HD','Packed']){
+    const name=r['kyotoBrigade'+suffix]
+    assert.ok(name.includes('/kyoto-brigade/')&&r.missing.includes(name))
+    assert.match(r.fingerprints[name],/^[a-f0-9]{64}$/)
+    assert.notEqual(r.fingerprints[name],r.fingerprints[r['kyotoFire'+suffix]])
+  }
+})
+test('Kyoto incident is discoverable separately from the normal full city',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['火烧本能寺','汲水救町'])
+  for(const suffix of ['Entry','Street','HD','Packed']){
+    const file=r['kyotoFire'+suffix]
+    assert.ok(file.includes('/kyoto-fire/')&&r.missing.includes(file))
+    assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+  }
+  assert.notEqual(r.kyotoFireEntry,r.kyotoFireStreet)
+  assert.notEqual(r.fingerprints[r.kyotoFirePacked],r.fingerprints[r.kyotoGalleryPacked])
+})
+test('Kiyomizu gallery lookup keeps the tower and Oku entrances and the prior pair',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['连廊断裂'])
+  assert.ok(r.kyotoGalleryEntry.endsWith('/kyoto-gallery/塔畔连廊.html'))
+  assert.ok(r.kyotoGalleryOku.endsWith('/kyoto-gallery/清水寺巡礼.html'))
+  for(const suffix of ['Entry','Oku','HD','Packed']){
+    const file=r['kyotoGallery'+suffix]
+    assert.ok(r.missing.includes(file))
+    assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+    if(suffix==='HD'||suffix==='Packed'){
+      const prior=r['kyotoDeck'+suffix]
+      assert.equal(file,prior.replace('/kyoto-deck/','/kyoto-gallery/'))
+      assert.notEqual(r.fingerprints[file],r.fingerprints[prior])
+    }
+  }
+})
+test('Kiyomizu deck fix keeps the earlier city builds available for reproduction',()=>{
+  const [r]=inspectStudies(root+'absent-local-studies',['木台闪烁'])
+  for(const suffix of ['Entry','HD','Packed']){
+    const file=r['kyotoDeck'+suffix],prior=r['kyotoValley'+suffix]
+    assert.equal(file,prior.replace('/kyoto-precinct/','/kyoto-deck/'))
+    assert.ok(r.missing.includes(file))
+    assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+    if(suffix!=='Entry')assert.notEqual(r.fingerprints[file],r.fingerprints[prior])
+  }
+})
+test('Kiyomizu valley entry and both city builds are independent of the ridge study',()=>{
+  for(const term of ['双舞台','弁天池','逆行归山','外阵','628612']){
+    const [r]=inspectStudies(root+'absent-local-studies',[term])
+    assert.ok(r.kyotoValleyEntry.endsWith('/kyoto-precinct/清水寺巡礼.html'))
+    for(const suffix of ['Entry','HD','Packed']){
+      const file=r['kyotoValley'+suffix],prior=r['kyotoRidge'+suffix]
+      assert.ok(file.includes('/kyoto-precinct/')&&r.missing.includes(file))
+      assert.match(r.fingerprints[file],/^[a-f0-9]{64}$/)
+      assert.notEqual(r.fingerprints[file],r.fingerprints[prior])
+    }
+  }
+})
+test('Kyoto footpath and photo entry keep the earlier Otowa pair separate',()=>{
+  for(const term of ['拍照点','观景点','南岭','626850']){
+    const [r]=inspectStudies(root+'absent-local-studies',[term])
+    assert.ok(r.kyotoRidgeEntry.endsWith('/kyoto-okunoin/清水寺观景.html'))
+    for(const [current,old] of [[r.kyotoRidgeHD,r.kyotoOtowaHD],[r.kyotoRidgePacked,r.kyotoOtowaPacked]]){
+      assert.equal(current,old.replace('/kyoto-otowa/','/kyoto-okunoin/'))
+      assert.ok(r.missing.includes(current))
+      assert.match(r.fingerprints[current],/^[a-f0-9]{64}$/)
+      assert.notEqual(r.fingerprints[current],r.fingerprints[old])
+    }
+  }
+})
+
+test('Otowa study resolves the whole Kyoto scene separately from the previous courts',()=>{
+  for(const term of ['清水巡礼','清水寺','音羽山','悬造舞台','奥之院','625374']){
+    const [r]=inspectStudies(root+'absent-local-studies',[term])
+    for(const [name,prior] of [[r.kyotoOtowaHD,r.kyotoCourtsHD],[r.kyotoOtowaPacked,r.kyotoCourtsPacked]]){
+      assert.equal(name,prior.replace('/kyoto-courts/','/kyoto-otowa/'))
+      assert.ok(r.missing.includes(name))
+      assert.match(r.fingerprints[name],/^[a-f0-9]{64}$/)
+      assert.notEqual(r.fingerprints[name],r.fingerprints[prior])
+    }
+  }
+})
+
+test('Kyoto landmarks resolve to their own files and preserve the field study',()=>{
+  for(const term of ['双地标','龙跃池','车寄','石垣壕沟','闭门','621128']){
+    const [r]=inspectStudies(root+'absent-local-studies',['京都',term])
+    for(const [name,original] of [[r.kyotoCourtsHD,r.kyotoFieldsHD],[r.kyotoCourtsPacked,r.kyotoFieldsPacked]]){
+      assert.equal(name,original.replace('/kyoto-fields/','/kyoto-courts/'))
+      assert.match(r.fingerprints[name],/^[a-f0-9]{64}$/)
+      assert.notEqual(r.fingerprints[name],r.fingerprints[original])
+    }
+  }
+})
+
+test('Kyoto field and grass references keep river and city baselines accessible',()=>{
+  for(const term of ['野地','郊野','田埂','草丛','616041']){
+    const [r]=inspectStudies(root+'absent-local-studies',['京都',term])
+    for(const [name,original] of [[r.kyotoFieldsHD,r.kyotoRiverHD],[r.kyotoFieldsPacked,r.kyotoRiverPacked]]){
+      assert.equal(name,original.replace('/kyoto-river/','/kyoto-fields/'))
+      assert.ok(r.missing.includes(name))
+      assert.match(r.fingerprints[name],/^[a-f0-9]{64}$/)
+      assert.notEqual(r.fingerprints[name],r.fingerprints[original])
+    }
+  }
+})
 test('runtime memory lookup keeps the packed and development controls distinct',()=>{
   for(const term of ['内存优化','临时缓冲','440283']){
     const [s]=inspectStudies(root+'absent-local-studies',[term])
