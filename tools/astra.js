@@ -156,6 +156,11 @@ if (command === 'search') {
   const rows = (await catalog()).filter(row=>terms.every(t=>JSON.stringify(row).toLowerCase().includes(t.toLowerCase())))
   console.log(JSON.stringify(rows,null,2))
   if (!rows.length) process.exitCode = 1
+} else if (command === 'study') {
+  const { inspectStudies } = await import('./studies.js')
+  const report = inspectStudies(root,terms.filter(t=>t!=='--strict'))
+  console.log(JSON.stringify(report,null,2))
+  if (!report.length || terms.includes('--strict') && report.some(r=>r.missing.length || r.changed.length)) process.exitCode=1
 } else if (command === 'status') {
   const { projectStatus } = await import('./project-status.js')
   const dirs = terms.filter(t => t !== '--strict')
@@ -163,6 +168,7 @@ if (command === 'search') {
   const dir = dirs.length ? resolve(dirs[0]) : resolve(root, '../AstraProjects')
   const report = projectStatus(dir, root)
   console.log('Astra 工作树', report.version, '·', dir, '·', report.rows.length, '个已核对入口')
+  console.log('开工复用 · node tools/astra.js study 关键词 · 城镇先看寺前町 shop / walk / barrel，运行 study town --strict · docs/reuse.md')
   for (const { path, version, changes } of report.rows) {
     const state = version !== report.version ? '版本不同' :
       changes.length ? '同版差异 ' + changes.join(', ') : '一致'
@@ -187,5 +193,5 @@ if (command === 'search') {
   assert.equal(snapshot(),before,'Checks modified source inputs')
   console.log('Stable source tree OK')
 } else {
-  throw Error('Use search [terms], status [directory] [--strict] or check')
+  throw Error('Use search [terms], study [terms] [--strict], status [directory] [--strict] or check')
 }

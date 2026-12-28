@@ -1,5 +1,7 @@
 # Astra Engine
 
+**开工先查已有成果。** 运行 `node tools/astra.js study 关键词`，与 `npm run search` 的公开接口互补。日式城镇用 `node tools/astra.js study town --strict`，在本机复看寺前町再施工。见[成果复用与视觉回归](docs/reuse.md)。
+
 **[引擎结构与文档导航](docs/engine-overview.md)**　按职责查找 31 个公开入口、源码、示例、资源边界与验证命令。当前版本以 [package.json](package.json) 为准。
 
 0.26.0 在独立的 `@astra/engine/mesh-sweep` 提供 `sweepCylinderPath(points, radius, height, triangles)`，用于离线路线净空审计。points 为非空数组，每项是直立圆柱底面中心的 XYZ，Z 向上，半径与高度为正，路径分段直线插值。triangles 是每面 9 个连续数的同尺度 XYZ 数组，双面、含边界及退化线点。返回 Int32Array，每段 −1 为无相交，非负值为输入顺序首个相交面编号，单点测静止。采用浮点几何，接触边界应留业务余量。仅测实体与面相交，不给首次碰撞时刻，不判断封闭体内部、支撑、踏步或通行策略。按路线建树，逐面访问，适合批量验收。逐帧视线沿用 mesh-query。
