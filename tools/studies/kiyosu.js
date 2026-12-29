@@ -1,0 +1,25 @@
+export function kiyosu(area){
+  return {
+    candidate:area+'kiyosu-speed/清洲桥市.html',
+    entrance:area+'kiyosu-speed/清洲城町入口.html',
+    packedCandidate:area+'kiyosu-pack/清洲桥市.html',
+    memoryCandidate:area+'kiyosu-life/清洲桥市.html',
+    memory:'清洲内存优化 往返 临时缓冲 GPU 释放 440283 字节。运行时复测用 kiyosu-life 普通入口，?check 另留碰撞检测数据。保留 kiyosu-pack 原版和 kiyosu-speed，对照见 docs/jp-kiyosu-construction.md。',
+    packing:'清洲无损压缩 单文件 500K 439701 字节。整个 kiyosu-speed 及双入口图。直接打开先看地图，?entry=town 和 ?entry=castle 进入同一场景。原版用于日常调试，打包版另测展开耗时。详见 docs/jp-kiyosu-construction.md。',
+    yardCandidate:area+'kiyosu-yard/清洲桥市.html',
+    performance:'清洲性能 帧率 帧时间 地形分块 倒影 遮挡 实例合批 远景 LOD。与 kiyosu-yard 同机位复测米铺门内货物、馆前桥、屋瓦、俯瞰、练兵场、城主间和完整巡场。保留近景原网格，远景细节有区别。',
+    priorKeep:area+'kiyosu-jo/清洲桥市.html',
+    yard:'巡场 练兵场 草靶 木刀架 练习枪 置盾 武家宅 候见 守卫间 城主间。67 至 81 号机位，?view=66 起，?view=73 复看室内。按巡场走南阶，复测进馆、候见与西宅出勤。沿用原单郭，尚无 NPC、门禁或攻城。',
+    castlePlan:area+'kiyosu-plan/清洲城郭三图.html',
+    planning:'功能分区 练兵场 弓靶 木刀 练习枪 置盾 武家宅 城主间 攻守关系 曲轮 本丸 一之丸 二之丸 三之丸 出丸 天守 扩建。图册 #yard 可看器具摆位，#defense 与 #growth 是图上推演。三维现状仍看清洲桥市。',
+    previousCandidate:area+'kiyosu-earth/清洲桥市.html',
+    marketCandidate:area+'kiyosu-market/清洲桥市.html',
+    castle:'清州 清洲城 城町一体化 町入口 西桥 城入口 南门 护城河 武家屋敷 主馆 支城 孤城。49 至 66 号复看。两个入口共享一张图，核对进城和返町，参阅 docs/jp-kiyosu-entries.md。',
+    roadCandidate:area+'kiyosu-road/清洲桥市.html',
+    earth:'井院东巷 空地 墙脚 草簇 碎土 运料巷。37 至 48 号机位复看支路和空地，G 切换地表。保留踩实通路、湿泥、浅车辙和路肩的层次。装饰不参与通行判定。',
+    courtyard:area+'kiyosu-court/清洲桥市.html',
+    layoutCandidate:area+'kiyosu-a/清洲桥市.html',
+    market:'商业街 商街 桥市横街 本町通 逛市 井西米铺 柳井屋 清洲之座 招牌 量斗 布肆 摊棚 市札。先看 29 至 36 号机位，检查字号、货品、过沟踏板和柜前通行。',
+    road:'米铺前街、本町通。G 同机位切换路面，复看漫反射、法线、粗糙度、高光与贴花，细节不改变走路高度。',
+  }
+}

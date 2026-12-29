@@ -4,6 +4,8 @@ For any model or human, start with README.md. No specific agent, memory service 
 
 ## 开工先复用已验证成果
 
+- 无历史上下文时先用 `node tools/astra.js ledger 关键词` 看用途、基线、调用和复测入口。用 `node tools/astra.js status --verify --tasks` 核对实际归档与待办。交接运行 `node tools/astra.js handoff --verify`，逐项区分自己的变更、并行进度和本机缺件。新专题按[总账与交接说明](docs/governance.md)登记，不自动签收或改指纹。
+
 - 接手任何研发或美术任务，先运行 `node tools/astra.js status` 和 `node tools/astra.js study 任务关键词`，再查公开接口、实际调用、ResourceLibrary、studies、示例、项目记录和未交接的本机样段。包搜索无结果不能证明工作区没有实现。按[成果复用规则](docs/reuse.md)核对现有最高质量的相关版本、用户认可的具体范围和已否决路线。没有登记时主动查源码与实物，不能让用户反复提供线索。
 - 在写替代实现前，先实际运行最相关的成品，向用户简短说明复用入口、保留部分、必要改动和验证办法。默认从已有管线改布局、配置和内容。另起渲染器、降低已达品质或回退为简模前，必须有可复现的阻碍和对照证据，涉及整体美术方向变更先由用户决定。技术占位不能作为美术成果展示。
 - 日式城镇、清洲、街道和建筑近景专项先运行 `node tools/astra.js study town --strict`，在本机浏览器复看寺前町 shop、walk、barrel 和运动，按[复看清单](docs/reuse.md)核对构件、材质、地表、光影与稳定性。不能以积木建筑、平涂地面或裸模型加默认灯光交付。缺本机资料时先定位原件，保留缺项。交接更新成果入口、对照图、失败与未验收范围。

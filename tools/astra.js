@@ -83,6 +83,22 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createViewRig} from '@astra/engine/controls'
+      import {waveSpectrum} from '@astra/engine/water'
+      import {createResourcePool} from '@astra/engine/resources'
+      import {createMeshQuery} from '@astra/engine/mesh-query'
+      import {sweepCylinderPath} from '@astra/engine/mesh-sweep'
+      import {compactIndexedTriangles} from '@astra/engine/mesh-buffers'
+      const pool=createResourcePool({load:()=>new Uint8Array(1)})
+      const lease=pool.acquire('probe')
+      await lease.promise
+      lease.release()
+      pool.close()
+      const tri=[0,0,0,1,0,0,0,1,0]
+      const compact=compactIndexedTriangles(new Uint16Array([0,1,2]),{position:{array:new Float32Array(tri),itemSize:3}})
+      if(!createViewRig()||waveSpectrum().length!==256||compact.count!==3||
+        createMeshQuery(tri,[0,1,2]).cast([.2,.2,1],[.2,.2,-1])?.t!==.5||
+        sweepCylinderPath([[.2,.2,0]],.1,1,tri)[0]!==0)throw Error('Spatial consumer failed')
       import {sampleStorageBytes,stabilityGLSL} from '@astra/engine/stability'
       if(sampleStorageBytes(8,4,4)!==1024||!stabilityGLSL.includes('astraSeam'))throw Error('Stability consumer failed')
       import {encodePoseClip,decodePoseClip} from '@astra/engine/pose-codec'
@@ -149,6 +165,8 @@ function packagedTest() {
       if (fx.count!==2 || sunDirection(0,0)[1]!==-1 || typeof spritePass!=='function') process.exit(1)
       fx.dispose()
     `
+    const imported=new Set(Array.from(smoke.matchAll(/from '@astra\/engine\/([\w-]+)'/g),m=>'./'+m[1]))
+    assert.deepEqual([...imported].sort(),Object.keys(pkg.exports).sort(),'Missing public entry in offline consumer')
     execFileSync(process.execPath,['--input-type=module','-e',smoke],{cwd:dir,windowsHide:true})
     console.log('Offline consumer OK. Package bytes:',pack.size,'unpacked:',pack.unpackedSize)
   } finally {
@@ -162,27 +180,9 @@ if (command === 'search') {
   const rows = (await catalog()).filter(row=>terms.every(t=>JSON.stringify(row).toLowerCase().includes(t.toLowerCase())))
   console.log(JSON.stringify(rows,null,2))
   if (!rows.length) process.exitCode = 1
-} else if (command === 'study') {
-  const { inspectStudies } = await import('./studies.js')
-  const report = inspectStudies(root,terms.filter(t=>t!=='--strict'))
-  console.log(JSON.stringify(report,null,2))
-  if (!report.length || terms.includes('--strict') && report.some(r=>r.missing.length || r.changed.length)) process.exitCode=1
-} else if (command === 'status') {
-  const { projectStatus } = await import('./project-status.js')
-  const dirs = terms.filter(t => t !== '--strict')
-  if (dirs.length > 1 || dirs[0]?.startsWith('-')) throw Error('status [directory] [--strict]')
-  const dir = dirs.length ? resolve(dirs[0]) : resolve(root, '../AstraProjects')
-  const report = projectStatus(dir, root)
-  console.log('Astra 工作树', report.version, '·', dir, '·', report.rows.length, '个已核对入口')
-  console.log('开工复用 · node tools/astra.js study 关键词 · 城镇先看寺前町 shop / walk / barrel，运行 study town --strict · docs/reuse.md')
-  for (const { path, version, changes } of report.rows) {
-    const state = version !== report.version ? '版本不同' :
-      changes.length ? '同版差异 ' + changes.join(', ') : '一致'
-    console.log(state, version, path)
-  }
-  for (const item of report.pending) console.log('待跟进', item)
-  for (const error of report.errors) console.error('异常', error)
-  if (report.errors.length || (terms.includes('--strict') && !report.aligned)) process.exitCode = 1
+} else if (['study','ledger','handoff','status'].includes(command)) {
+  const { governance } = await import('./governance.js')
+  await governance(command,terms,root,catalog)
 } else if (command === 'check') {
   const before = snapshot()
   assert.deepEqual(readdirSync(join(root,'src')).sort(), paths.map(p=>p.slice(4)).sort())
@@ -193,11 +193,12 @@ if (command === 'search') {
   }
   execFileSync(process.execPath,['--test','tests/*.test.js'],{cwd:root,stdio:'inherit'})
   execFileSync('python',['-I','-B','tools/qc/test_gate.py'],{cwd:root,stdio:'inherit',windowsHide:true})
-    execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_motion_review.py'],{cwd:root,stdio:'inherit',windowsHide:true})
+  execFileSync('python',['-I','-B','tools/test_locked_engine.py'],{cwd:root,stdio:'inherit',windowsHide:true})
+  execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_motion_review.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_flipbook.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   packagedTest()
   assert.equal(snapshot(),before,'Checks modified source inputs')
   console.log('Stable source tree OK')
 } else {
-  throw Error('Use search [terms], study [terms] [--strict], status [directory] [--strict] or check')
+  throw Error('Use search, ledger, study, status, handoff or check. See docs/governance.md')
 }

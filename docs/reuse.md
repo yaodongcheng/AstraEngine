@@ -7,16 +7,16 @@
 1. 运行 `node tools/astra.js status` 和 `node tools/astra.js study`。后者列出已登记入口、代码、使用范围与缺件，可用短关键词筛选。另用 `npm run search -- 关键词` 查公开接口。两者都只是入口。检查工作树、最近的交接、实际锁包、未提交样段与素材索引。找不到结果就换词、查目录和调用者。
 2. 运行最相关的较好版本与当前入口，记录可重放位置。渲染任务须亲眼看实景和运动，其他任务复跑已有行为。区分用户已认可的具体效果、技术测试、候选和被退回的方案。较新的版本不能自动替代已确认基准。
 3. 第一次改动前用一段话报告选定的现成入口、直接保留的能力、要改的地方、已知风险和复测路径。默认扩展原实现。需要换技术时，复现原实现的具体障碍，保留失败与同条件对照。整体方向的决定按用户已有授权执行。
-4. 在相同目标上回归原机位、路径和依赖。跨场景可检查同类细节，但不同场景不能据此宣称等效。未复看的项目写明缺口。新结果与旧结果并存。交接时更新所属文档和 tools/studies.js 的入口、关键词与认可范围，补缺失和漂移测试。不得为了让检查通过而重置指纹。
+4. 在相同目标上回归原机位、路径和依赖。跨场景可检查同类细节，但不同场景不能据此宣称等效。未复看的项目写明缺口。新结果与旧结果并存。交接时按[总账说明](governance.md)更新所属文档和 tools/studies/ 下对应专题的入口、关键词与认可范围，补缺失和漂移测试。不得为了让检查通过而重置指纹。
 
 ## 日式城镇施工
 
-`node tools/astra.js study town --strict` 核对登记文件是否存在，并校验两个本机参考页面、六份关键源码、街道数据及材质样本的 SHA-256。非零退出代表没有匹配、缺件或版本变化，先查明来源。保留原版作对照，在样区独立改布局和内容。此命令不检查像素、运动或实际接入。普通引擎测试不依赖私有资料。另见[清洲 A 案施工记录](jp-kiyosu-construction.md)。
+`node tools/astra.js study town --strict` 保留旧整组检查，含清洲各候选及京都历史对照。按用途补跑 `study --id temple-barrel --strict`、`study --id pc-contact --strict` 等。核查普通文件和已有 SHA-256，未固定哈希的路径仅查存在性。非零退出先查明缺件或漂移，保留原版。普通引擎测试不依赖私有资料。此命令不检查像素、运动或实际接入。另见[清洲 A 案施工记录](jp-kiyosu-construction.md)。
 
 | 先运行的实物 | 近看与复测 | 保留的代码 |
 |---|---|---|
 | [寺前町商屋](../ResourceLibrary/architecture/jp-sengoku/studies/pc-town/playable/Town.html?clean&light=0#shop) | 瓦当、挑檐、门槛、布帘、台面、库存和近处投影 | pc-town/src/house.js、town.js、temple.js、craft.js |
-| [南街步行](../ResourceLibrary/architecture/jp-sengoku/studies/pc-town/playable/Town.html?clean&light=0#walk) | 沿街慢走，车辙、沟槽、积水、树影、开口与远景层次 | site.js、light.js、street.js、foliage.js |
+| [南街固定视角](../ResourceLibrary/architecture/jp-sengoku/studies/pc-town/playable/Town.html?clean&light=0#walk) | 看车辙、沟槽、积水、树影、开口与远景层次。#walk 锁定镜位，去掉片段回随行后另走路线，检查眼位变化 | site.js、light.js、street.js、foliage.js |
 | [V21 南街桶箍](../ResourceLibrary/architecture/jp-sengoku/studies/temple-street-v21/Temple.html?clean#barrel) | 选 PC 标准，确认机位为 barrel，拖动并核对视角变化。PC 整街的固定机位截图不能替代本项。检查竖缝、桶箍、斜看与转动闪烁。V21 木桶动态稳定获确认，整街和清洲仍须分别评审 | house.js 的 joinStaves，light.js 的细缝过滤，锁包 stability 与多重采样 |
 | [清洲井院样区](../ResourceLibrary/architecture/jp-sengoku/studies/kiyosu-court/清洲桥市.html) | 复看 17 至 20 号飞行机位，再按 R 看米铺。核对院门、取水路、料棚与车辙能否从地面连到房屋。沿岸复查桥头和栈桥。保留[前版](../ResourceLibrary/architecture/jp-sengoku/studies/kiyosu-a/清洲桥市.html)供评审 | kiyosu-court 的 court.js、land.js、grade.js、soil.glsl、finish.glsl 和 player.js |
 | [清洲米铺前街](../ResourceLibrary/architecture/jp-sengoku/studies/kiyosu-road/清洲桥市.html) | 21、25、27 号看阴影、日照和斜光。G 同机位切换路面。对照开关两次巡路的眼高，表层细节不改变通行与镜头 | kiyosu-road 的 road.js、road.glsl、player.js 和 check.cjs |

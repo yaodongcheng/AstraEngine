@@ -1,173 +1,92 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
+import { area, town } from './studies/town.js'
+import { battle, battleGuide, pendingBattleFiles } from './studies/battle.js'
+import { topics, history } from './studies/topics.js'
 
-const area='ResourceLibrary/architecture/jp-sengoku/studies/'
-const pc=area+'pc-town/'
-const registry=[
-  {
-    id:'town',title:'寺前町 PC 整街与 V21 木桶',
-    kyotoPlan:'docs/jp-kyoto.md',
-    fireWorld:'京都通用火灾与元素反应看 kyoto-elements。0.27.0 fire 风向 延烧 湿润 蒸汽 居民取水 点燃最近建筑 西街救火 651697。',
-    kyotoElementsEntry:area+'kyoto-elements/本堂火势.html',
-    kyotoElementsWell:area+'kyoto-elements/井边救火.html',
-    kyotoElementsShop:area+'kyoto-elements/町屋火苗.html',
-    kyotoElementsWest:area+'kyoto-elements/西街救火.html',
-    kyotoElementsHD:area+'kyoto-elements/京之町高清.html',
-    kyotoElementsPacked:area+'kyoto-elements/京之町压缩.html',
-    plume:'京都本能寺体积火焰基线看 kyoto-plume。本堂火势 柱廊 体积火焰 火焰贴图 放缩 流速 木梁 屋脊 救火 648795。89 至 91 号机位。',
-    kyotoPlumeEntry:area+'kyoto-plume/本堂火势.html',
-    kyotoPlumeWell:area+'kyoto-plume/井边救火.html',
-    kyotoPlumeHD:area+'kyoto-plume/京之町高清.html',
-    kyotoPlumePacked:area+'kyoto-plume/京之町压缩.html',
-    kindling:'京都本能寺火场看 kyoto-kindling。町屋火苗 小火焰 火线 墙根 板缝 檐下 焦痕 居民救火 646786。87 号屋后，88 号全景。',
-    kyotoKindlingEntry:area+'kyoto-kindling/町屋火苗.html',
-    kyotoKindlingWell:area+'kyoto-kindling/井边救火.html',
-    kyotoKindlingHD:area+'kyoto-kindling/京之町高清.html',
-    kyotoKindlingPacked:area+'kyoto-kindling/京之町压缩.html',
-    brigade:'京都本能寺居民救火选 kyoto-brigade。井边救火 水井打水 提桶 运水 泼水 延烧 60帧 645439。机位 85 至 88，性能范围见 docs/jp-kyoto.md。',
-    kyotoBrigadeEntry:area+'kyoto-brigade/井边救火.html',
-    kyotoBrigadeHD:area+'kyoto-brigade/京之町高清.html',
-    kyotoBrigadePacked:area+'kyoto-brigade/京之町压缩.html',
-    fire:'京都事件试验看 kyoto-fire。本能寺之变 下京 门前町屋 火烧本能寺 失火 延烧 飞火 汲水救町 元素反应 火焰 烟柱 638059。机位 79 至 84。常态京都仍用 kyoto-gallery。',
-    kyotoFireEntry:area+'kyoto-fire/本能寺之变.html',
-    kyotoFireStreet:area+'kyoto-fire/门前町屋.html',
-    kyotoFireHD:area+'kyoto-fire/京之町高清.html',
-    kyotoFirePacked:area+'kyoto-fire/京之町压缩.html',
-    gallery:'京都当前预览看 kyoto-gallery。清水寺 三重塔 连廊断裂 柱础悬空 塔畔回廊 经堂折廊 630342。塔畔连廊.html 直达 75 号，76 至 78 号查看两条支路、转角与过廊。M 可实走。清水寺巡礼.html 仍直达奥之院。',
-    kyotoGalleryEntry:area+'kyoto-gallery/塔畔连廊.html',
-    kyotoGalleryHD:area+'kyoto-gallery/京之町高清.html',
-    kyotoGalleryPacked:area+'kyoto-gallery/京之町压缩.html',
-    kyotoGalleryOku:area+'kyoto-gallery/清水寺巡礼.html',
-    deck:'京都上版看 kyoto-deck。清水寺 奥之院 木台闪烁 地板穿地 共面 628991。清水寺巡礼.html 直达 61 号，回身俯看木板小幅拖动，62、63 号检查檐下和北端。',
-    kyotoDeckHD:area+'kyoto-deck/京之町高清.html',
-    kyotoDeckPacked:area+'kyoto-deck/京之町压缩.html',
-    kyotoDeckEntry:area+'kyoto-deck/清水寺巡礼.html',
-    valley:'京都双舞台旧版看 kyoto-precinct。清水寺 双舞台 奥之院 外阵 弁天池 逆行归山 音羽瀑布 628612。清水寺巡礼.html 直达 61 号。62 至 74 号检查檐下、回望、崖脚与门前。清水巡礼走全环线，M 选北路或逆行。旧山岭机位不再代表奥之院。',
-    kyotoValleyHD:area+'kyoto-precinct/京之町高清.html',
-    kyotoValleyPacked:area+'kyoto-precinct/京之町压缩.html',
-    kyotoValleyEntry:area+'kyoto-precinct/清水寺巡礼.html',
-    overlook:'京都旧版对照 kyoto-okunoin。清水寺 奥之院 观景点 拍照点 南岭 清水巡礼 626850。57 号站在另建的南岭步道，58 至 60 号看路径和坡面。清水寺观景.html 直达旧版 57 号。',
-    kyotoRidgeHD:area+'kyoto-okunoin/京之町高清.html',
-    kyotoRidgePacked:area+'kyoto-okunoin/京之町压缩.html',
-    kyotoRidgeEntry:area+'kyoto-okunoin/清水寺观景.html',
-    otowa:'京都山寺初版看 kyoto-otowa。清水寺 音羽山 音羽瀑布 悬造舞台 三重塔 仁王门 奥之院 清水巡礼 625374。8 和 23 号为原机位，48 至 56 号为新增机位，53 号看悬造全景。保留双地标、郊野、鸭川及小地图。',
-    kyotoOtowaHD:area+'kyoto-otowa/京之町高清.html',
-    kyotoOtowaPacked:area+'kyoto-otowa/京之町压缩.html',
-    landmarks:'京都双地标版看 kyoto-courts。双地标 二条新御所 本能寺 龙跃池 车寄 石垣壕沟 闭门 621128。38 至 47 号看两处门楼、池庭和寺院，靠近南门按 K。保留郊野、鸭川与小地图。仅空间与步行阻挡，未接攻城战斗。',
-    kyotoCourtsHD:area+'kyoto-courts/京之町高清.html',
-    kyotoCourtsPacked:area+'kyoto-courts/京之町压缩.html',
-    countryside:'京都郊野版看 kyoto-fields。野地 郊野 田埂 草丛 近景植被 616041。32 至 35 号机位看洛中西郊的野地、草径、俯瞰、田埂，36 至 37 看洛西与洛南。保留鸭川与小地图。',
-    kyotoFieldsHD:area+'kyoto-fields/京之町高清.html',
-    kyotoFieldsPacked:area+'kyoto-fields/京之町压缩.html',
-    river:'京都上一版看 kyoto-river。鸭川 河岸 小地图 当前位置 613217。28 至 31 号机位看四条、五条、西岸浅滩与合流处。M 舆图，H 净景。kyoto-hd 保留作初版对照。',
-    kyotoRiverHD:area+'kyoto-river/京之町高清.html',
-    kyotoRiverPacked:area+'kyoto-river/京之町压缩.html',
-    kyoto:'京都 1582 京之町 二条城 五区 洛中 洛东 洛西 洛北 洛南 鸭川 六波罗 清水寺 本能寺 妙觉寺 二条新御所 八坂塔 伏见稻荷大社 金阁寺 鹿苑寺 岚山 天龙寺 渡月桥 京都御所 大德寺 上贺茂神社 东福寺 京都行路图。甲案三维研究，先看京之町高清，?entry=castle 从二条进，?view=10 看镜湖池。609898 字节为同景无损封装。另保留两案规划和清洲入口。',
-    kyotoHD:area+'kyoto-hd/京之町高清.html',
-    kyotoPacked:area+'kyoto-hd/京之町压缩.html',
-    tags:'清洲 城镇 城下町 寺前町 日式建筑 近景 布景 町屋 街区 河岸 店铺 商屋 地表 木桶 积水 车辙 光照 渲染 瓦当 施工 建筑群 町内 材质 井院 俯视 菜畦 米铺 河仓 town street kiyosu temple village japanese',
-    entry:pc+'playable/Town.html',
-    views:[pc+'playable/Town.html?clean&light=0#shop',pc+'playable/Town.html?clean&light=0#walk',
-      area+'temple-street-v21/Temple.html?clean#barrel'],
-    candidate:area+'kiyosu-speed/清洲桥市.html',
-    entrance:area+'kiyosu-speed/清洲城町入口.html',
-    packedCandidate:area+'kiyosu-pack/清洲桥市.html',
-    memoryCandidate:area+'kiyosu-life/清洲桥市.html',
-    memory:'清洲内存优化 往返 临时缓冲 GPU 释放 440283 字节。运行时复测用 kiyosu-life 普通入口，?check 另留碰撞检测数据。保留 kiyosu-pack 原版和 kiyosu-speed，对照见 docs/jp-kiyosu-construction.md。',
-    packing:'清洲无损压缩 单文件 500K 439701 字节。整个 kiyosu-speed 及双入口图。直接打开先看地图，?entry=town 和 ?entry=castle 进入同一场景。原版用于日常调试，打包版另测展开耗时。详见 docs/jp-kiyosu-construction.md。',
-    yardCandidate:area+'kiyosu-yard/清洲桥市.html',
-    performance:'清洲性能 帧率 帧时间 地形分块 倒影 遮挡 实例合批 远景 LOD。与 kiyosu-yard 同机位复测米铺门内货物、馆前桥、屋瓦、俯瞰、练兵场、城主间和完整巡场。保留近景原网格，远景细节有区别。',
-    priorKeep:area+'kiyosu-jo/清洲桥市.html',
-    yard:'巡场 练兵场 草靶 木刀架 练习枪 置盾 武家宅 候见 守卫间 城主间。67 至 81 号机位，?view=66 起，?view=73 复看室内。按巡场走南阶，复测进馆、候见与西宅出勤。沿用原单郭，尚无 NPC、门禁或攻城。',
-    castlePlan:area+'kiyosu-plan/清洲城郭三图.html',
-    planning:'功能分区 练兵场 弓靶 木刀 练习枪 置盾 武家宅 城主间 攻守关系 曲轮 本丸 一之丸 二之丸 三之丸 出丸 天守 扩建。图册 #yard 可看器具摆位，#defense 与 #growth 是图上推演。三维现状仍看清洲桥市。',
-    previousCandidate:area+'kiyosu-earth/清洲桥市.html',
-    marketCandidate:area+'kiyosu-market/清洲桥市.html',
-    castle:'清州 清洲城 城町一体化 町入口 西桥 城入口 南门 护城河 武家屋敷 主馆 支城 孤城。49 至 66 号复看。两个入口共享一张图，核对进城和返町，参阅 docs/jp-kiyosu-entries.md。',
-    roadCandidate:area+'kiyosu-road/清洲桥市.html',
-    earth:'井院东巷 空地 墙脚 草簇 碎土 运料巷。37 至 48 号机位复看支路和空地，G 切换地表。保留踩实通路、湿泥、浅车辙和路肩的层次。装饰不参与通行判定。',
-    courtyard:area+'kiyosu-court/清洲桥市.html',
-    layoutCandidate:area+'kiyosu-a/清洲桥市.html',
-    market:'商业街 商街 桥市横街 本町通 逛市 井西米铺 柳井屋 清洲之座 招牌 量斗 布肆 摊棚 市札。先看 29 至 36 号机位，检查字号、货品、过沟踏板和柜前通行。',
-    road:'米铺前街、本町通。G 同机位切换路面，复看漫反射、法线、粗糙度、高光与贴花，细节不改变走路高度。',
-    scope:'整街是复用参照。V21 木桶运动稳定已确认。整街美术、其他版本与清洲未获整体验收。',
-    preserve:'复看瓦口、门槛、库存与手推车、木纹、沟沿、车辙、积水、檐下遮蔽、近远阴影、慢转桶箍。先改布局与落点。飞看井院与菜畦，落地复走取水、运料和回桥路线，检查地形是否穿过桥面。',
-    files:['docs/stability.md','docs/jp-building-guide.md','docs/jp-kiyosu-construction.md','docs/jp-kyoto.md',pc+'README.md',pc+'build.py',
-      ...'house town site light craft foliage expand street rooms temple season weather meter draw-unit'.split(' ').map(k=>pc+'src/'+k+'.js'),
-      pc+'src/ui.html',pc+'src/trail.glsl',
-      ...['panels.json','street.bin','branch.webp','surface.webp'].map(k=>pc+'data/'+k)],
-    fingerprints:{
-      [area+'kyoto-hd/京之町高清.html']:'9fb5e16d0118796e270cd1e4ca2fe1656e6a765fe588a37bb2400773274a5d28',
-      [area+'kyoto-hd/京之町压缩.html']:'57ef507a6d2cda20dd016b32fd9b3ffb55955383ea26ef128b743c446c34c6d1',
-      [area+'kyoto-river/京之町高清.html']:'c4a975d59b9ef922e720d80b697b6c5a13bab52471949ee048d5425bb8ea6992',
-      [area+'kyoto-river/京之町压缩.html']:'9e4bfa819e64388ea73e0435aaa7575e374f59ad1a750e07694fc723a57c05ed',
-      [area+'kyoto-fields/京之町高清.html']:'b6cc08a516a1c7286bc300427d1b93d8cab633c1fa0be9cbc9f0ba9dc78fa116',
-      [area+'kyoto-fields/京之町压缩.html']:'05f0a8ece9da019ab6dae650b8aecda928c4a9408e5e8a32a67249dbc85bf4af',
-      [area+'kyoto-courts/京之町高清.html']:'44ae64f45c87ca0a99b4966cd63dece271d9fe5c3aedfa9d805a5068a830a292',
-      [area+'kyoto-courts/京之町压缩.html']:'d6dced42f79daa50c507ae7cf4c83a6b90593dfb65a509bf7eed03947abdacc3',
-      [area+'kyoto-otowa/京之町高清.html']:'62ff1606e474790e338a5cdfe7e99fa432faaa7c53da77c12c8514389f46ae3c',
-      [area+'kyoto-otowa/京之町压缩.html']:'f00f4fcab41f070a37c64baf1c48e5391e65a4da18b13061576417f4bd16acba',
-      [area+'kyoto-okunoin/京之町高清.html']:'d3f96bae1b561b4600bc88a5a5d45b885c05d9078047280b719e0d9b135887f8',
-      [area+'kyoto-okunoin/京之町压缩.html']:'1ea3c73448fff8cba64a7b154f790f22f08b2a19efa9c810ca41b54039671718',
-      [area+'kyoto-okunoin/清水寺观景.html']:'ac13f9572f22029cabc4fefa4800eaf8311bd3abfc685aed5286991dea88dad8',
-      [area+'kyoto-precinct/京之町高清.html']:'405a921517fd8867b68c46d1cd588771c0296c6c1f93ae385a26f55d7a4b419f',
-      [area+'kyoto-precinct/京之町压缩.html']:'5f3fbf7a5af38fcdc6834b59630051a851cd9b8df611743f18dae68ea299bd0b',
-      [area+'kyoto-precinct/清水寺巡礼.html']:'725612c46f79b89155235234f73fd462436dc0b19836861f37e877b0a53eb972',
-      [area+'kyoto-deck/京之町高清.html']:'14df49471fc4339dbeed39a5344856aa9d5a7cd2a40f1bf94af22569ad74eb69',
-      [area+'kyoto-deck/京之町压缩.html']:'aad1789752392fbd83012edec49a047c6a24b42802a24fa747fe53dbea7e3df9',
-      [area+'kyoto-deck/清水寺巡礼.html']:'725612c46f79b89155235234f73fd462436dc0b19836861f37e877b0a53eb972',
-      [area+'kyoto-gallery/塔畔连廊.html']:'a61db7fb9cbe7c4752686d753adf5c41300a89acb3b94bdb24007d3fb553c860',
-      [area+'kyoto-gallery/京之町高清.html']:'c7bc0d01f62fa24f23741d36df46b75294d1217b4d482a5f4abaebdcb2425592',
-      [area+'kyoto-gallery/京之町压缩.html']:'e1419ac41518c099bc3475cd27d4f13250c79db51c7965d292cec321e599c4b4',
-      [area+'kyoto-gallery/清水寺巡礼.html']:'725612c46f79b89155235234f73fd462436dc0b19836861f37e877b0a53eb972',
-      [area+'kyoto-elements/本堂火势.html']:'058499c271bdeee693b41698e3cd65818871427bed34dc4c1494eb15749f375c',
-      [area+'kyoto-elements/井边救火.html']:'39f3bf6c8c3babf361140e31e1df2df750b1c8e0c44dca0fbbbcd17a725850a7',
-      [area+'kyoto-elements/町屋火苗.html']:'8dacb6be6f0da294b896d05de5cca807d3be9a64df1a9f6e087a272c0292ceef',
-      [area+'kyoto-elements/西街救火.html']:'0c58c571f36717172046103be6bf0d2e165e306694ff799a556fa5cf08ca0510',
-      [area+'kyoto-elements/京之町高清.html']:'17e7ea0db94c173c91af23a03313bbabe720f95625cc50d9e0cda5c03aaafe29',
-      [area+'kyoto-elements/京之町压缩.html']:'b81918e3f9cb2f9c417510a375ba9372ecf4ff049ba088e66612dcc20dcf7e9c',
-      [area+'kyoto-plume/本堂火势.html']:'058499c271bdeee693b41698e3cd65818871427bed34dc4c1494eb15749f375c',
-      [area+'kyoto-plume/井边救火.html']:'b13e63c04eedd514bbf9cc8d21cdf819b3099e950324e933f0e85cca4b410447',
-      [area+'kyoto-plume/京之町高清.html']:'55f991625e2dcad483284935799bc610d51bbe3ba811aeb872f44d32aa41023c',
-      [area+'kyoto-plume/京之町压缩.html']:'d77ce41d8b60d6ea31720d7bdc8a92393c488f21937894cd463129ab55ef280c',
-      [area+'kyoto-kindling/町屋火苗.html']:'4a12679bbe4976b8d02d94a137d6e81d287fd2a3367c9a3c51e7f3bec7d50207',
-      [area+'kyoto-kindling/井边救火.html']:'b13e63c04eedd514bbf9cc8d21cdf819b3099e950324e933f0e85cca4b410447',
-      [area+'kyoto-kindling/京之町高清.html']:'689f682a49a5e7ec569fb102abc006251c44fab8ad62e1ab99b29ed4a3c69f96',
-      [area+'kyoto-kindling/京之町压缩.html']:'0682d114d801818cad24641b47ca55bc6121f162498f7d7302578194dc799c0b',
-      [area+'kyoto-brigade/井边救火.html']:'b13e63c04eedd514bbf9cc8d21cdf819b3099e950324e933f0e85cca4b410447',
-      [area+'kyoto-brigade/京之町高清.html']:'c97b424f38f073b64b53135a07e029bc79d98a149401bc2726d5e84fe5b6fc1f',
-      [area+'kyoto-brigade/京之町压缩.html']:'03577190d59d52615724b753e5a86d508f9c4f0371653f519eb2dff7947a63e0',
-      [area+'kyoto-fire/本能寺之变.html']:'2fe2b9bb5477abf797aabe770867abcb4827fb58bdc33667a78ff798b0af8454',
-      [area+'kyoto-fire/门前町屋.html']:'49274f2c19a05d08a1e194406b392be57635cc9e8ec9a9712efa31d056092e76',
-      [area+'kyoto-fire/京之町高清.html']:'dc5ae6abe0249077ff435bff4bee3c786562e0363f457439dd9e0bd244e47994',
-      [area+'kyoto-fire/京之町压缩.html']:'d8cac14761ae51652bc14148e1cf0776a271fc8375b125db4c243fa98831ff90',
-      [pc+'src/house.js']:'4d5a29cb06a713a7e888d57496b2e9b14da112cca32241194b9586f241681883',
-      [pc+'src/light.js']:'54fbb55bc97bebeef3f833c0bd0fa256f3bf69538b6d76d8070abe1d4380efbf',
-      [pc+'src/street.js']:'c7f0a4c68015649747141212b1b544fbc28d14a3ef2fe1493ecbcbe665f87d3c',
-      [pc+'src/town.js']:'63db634862209f2c807edd737f5d7aa473fbafd49894cf513ae05745a6c3dce4',
-      [pc+'src/craft.js']:'5fb526cd3ce4ebd959bfa3cee5a915e55cd18c84081060e7d51c3f73dc78c99c',
-      [pc+'src/trail.glsl']:'5e4d3333ce9846601b6c7da948739740631300e3a2ab2410b81a81ebcb945134',
-      [pc+'data/street.bin']:'b13f937f9f6846aad065408ecdcd04a4f88d07ee3e08a4b3d581dc45f0168283',
-      [pc+'data/surface.webp']:'5a056d3de641a137b41fc45e500ffa5c54efe6a502c2e560054e9c7ccaa876c4',
-      [pc+'playable/Town.html']:'3cfbd4ae49b83750f97e59e01ed01282a7436b8812d71f4b2913ad9939f16efb',
-      [area+'temple-street-v21/Temple.html']:'cbe310068e2bd32e96d6847f64a750b4e764e37dd0cb9f5167cf2f96cad7f0cc'
-    }
-  },
+export const registry=[
+  town,...battle.map(s=>({...s,guide:battleGuide})),
   {id:'environment',title:'自然环境与建筑渲染示例',tags:'环境 植被 天空 地形 光照 渲染 environment terrain',entry:'examples/environment/index.html',files:['docs/environment.md','docs/stability.md']},
   {id:'elements',title:'三维元素反应实验场',tags:'元素 反应 地表 积水 粒子 特效 elements weather',entry:'examples/elements/index.html',files:['examples/elements/README.md','docs/quality-progress.md']},
-  {id:'art',title:'美术资源与动作管线',tags:'资源 美术 角色 动画 动作 音频 战斗 art motion audio',entry:'docs/art-pipeline.md',files:['docs/quality-progress.md','ResourceLibrary/README.md']}
+  {id:'art',title:'美术资源与动作管线',tags:'资源 美术 角色 动画 动作 音频 战斗 art motion audio',entry:'docs/art-pipeline.md',files:['docs/quality-progress.md','ResourceLibrary/README.md']},
+  ...topics
 ]
-export function inspectStudies(root,terms=[],entries=registry){
-  return entries.filter(r=>terms.every(t=>JSON.stringify(r).toLowerCase().includes(t.toLowerCase()))).map(r=>{
-    const missing=[],changed=[]
-    const views=(r.views??[]).map(url=>url.split(/[?#]/)[0])
-    for(const path of new Set([r.entry,...views,...r.files,...Object.keys(r.fingerprints??{})])){
-      const file=join(root,path)
-      if(!existsSync(file)){missing.push(path);continue}
-      const expected=r.fingerprints?.[path]
-      if(expected&&createHash('sha256').update(readFileSync(file)).digest('hex')!==expected)changed.push(path)
+
+const filename=url=>url.split(/[?#]/)[0]
+const local=p=>/^(input|preview)\//.test(p)||p.startsWith(area)||p.startsWith('ResourceLibrary/characters/studies/')
+const legacyPaths=r=>Object.values(r).filter(x=>typeof x==='string'&&
+  /^(ResourceLibrary|input|preview|docs|tools|examples|tests)\/[^\n]+\.[\w-]+(?:[?#].*)?$/.test(x))
+
+export function matches(values,terms){
+  const text=values.join(' ').toLowerCase()
+  return terms.every(t=>t.toLowerCase()==='ai'?/\bai\b/.test(text):text.includes(t.toLowerCase()))
+}
+
+// Resolve only registered files. Never recursively scan or follow local resource junctions.
+function regular(root,path){
+  let file=root
+  const parts=path.split('/')
+  for(const [i,part] of parts.entries()){
+    if(!part||part==='.'||part==='..'||/[\\:]/.test(part))throw Error('Invalid study path '+path)
+    file=join(file,part)
+    const stat=lstatSync(file,{throwIfNoEntry:false})
+    if(!stat||stat.isSymbolicLink())return false
+    if(i===parts.length-1)return stat.isFile()
+    if(!stat.isDirectory())return false
+  }
+}
+
+export function inspectStudies(root,terms=[],entries=registry,{shared=false,exact=false}={}){
+  const hashes=new Map()
+  return entries.filter(r=>exact?r.id===terms[0]:matches([
+    ...Object.values(r).filter(x=>typeof x==='string'),...(r.views??[]),...(r.files??[]),
+    ...(r.modules??[]),...Object.keys(r.fingerprints??{})
+  ],terms)).map(r=>{
+    const missing=[],changed=[],unchecked=[],optionalMissing=[],localMissing=[]
+    const pins=new Map()
+    for(const [url,hash] of Object.entries(r.fingerprints??{})){
+      const path=filename(url)
+      if(pins.has(path)&&pins.get(path)!==hash)throw Error('Conflicting fingerprints '+path)
+      pins.set(path,hash)
     }
-    return {...r,missing,changed,candidatePresent:r.candidate?existsSync(join(root,r.candidate)):undefined}
+    const required=new Set([r.entry,...(r.views??[]),...(r.files??[]),...legacyPaths(r),
+      ...pins.keys()].map(filename))
+    const candidate=r.candidate&&filename(r.candidate)
+    if(candidate)required.add(candidate)
+    const workspace=[...required].filter(path=>pendingBattleFiles.has(path))
+    const workspaceMissing=workspace.filter(path=>!regular(root,path))
+    const present=new Set()
+    for(const path of required){
+      if(shared&&(local(path)||workspace.includes(path))){unchecked.push(path);continue}
+      if(!regular(root,path)){
+        // The regional map is local. Keep the legacy shared-document result separate.
+        if(r.localCandidate&&path===candidate)localMissing.push(path)
+        else missing.push(path)
+        continue
+      }
+      present.add(path)
+      const expected=pins.get(path)
+      if(expected!==undefined){
+        if(!hashes.has(path))hashes.set(path,createHash('sha256').update(readFileSync(join(root,path))).digest('hex'))
+        if(hashes.get(path)!==expected)changed.push(path)
+      }
+    }
+    for(const path of r.optional??[]){
+      if(shared)unchecked.push(path)
+      else if(!regular(root,path))optionalMissing.push(path)
+    }
+    const candidatePresent=candidate&&!unchecked.includes(candidate)?present.has(candidate):undefined
+    return {...r,required:[...required],workspace,workspaceMissing,missing,localMissing,changed,optionalMissing,unchecked,candidatePresent,
+      ok:!missing.length&&!localMissing.length&&!changed.length&&candidatePresent!==false}
   })
+}
+
+export function studyInventory(root){
+  const known=Object.keys(history)
+  let dirs=[]
+  try{dirs=readdirSync(join(root,area),{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name)}
+  catch(e){if(e.code!=='ENOENT')throw e}
+  return {folders:known.map(id=>({id,entry:history[id],present:regular(root,history[id])})),
+    unregistered:dirs.filter(id=>!known.includes(id))}
 }

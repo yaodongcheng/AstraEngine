@@ -1,5 +1,7 @@
 # Astra 引擎结构与文档导航
 
+**新会话从[能力总账与项目交接](governance.md)进入。** `node tools/astra.js ledger 关键词` 合并实际导出、项目引用、研究入口和待办。[第一阶段审计](governance-audit.md)保留当时差异和决策背景，实时数字由命令重算。
+
 本文按 0.27.0 整理。Astra 是采用原生 ES 模块和 WebGL 2 的浏览器三维运行时，世界坐标 Z 向上。公开 API 以 [package.json](../package.json) 的 exports、[源码](../src)和[测试](../tests)为准。各项目从自己的锁包按需导入。运行时无第三方依赖，开发环境使用 Node.js 22.14 以上版本、npm 和 Python。
 
 ## 代码放在哪里
