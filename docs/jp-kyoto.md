@@ -2,6 +2,22 @@
 
 [本轮交接与建筑破坏方案](jp-structure-handoff.md) · [桶狭间战场研究](jp-okehazama.md)
 
+[街道美术与开放世界性能复用指南](town-rendering-lessons.md) 汇总寺前町至京之町的验证方法、实测范围和迁移注意事项。
+
+[京之町 R19e · 分区阴影与连续帧时间](kyoto-ahead.md) 复测四条街六次往返、本能寺、鸭川飞行与步行。新增双分区阴影预绘，记录换区前后 17 个时刻和逐帧耗时。
+
+[京之町 R18f · 整城绘制与帧时间](kyoto-fast.md) 保留地表细节和倒影，重排模型与地形缓冲，去掉实墙后看不见的提交。四条街 720p 两次往返均约 60 帧，其他机位单列。
+
+[京之町 R17d · 倒影与路肩](kyoto-stream.md) 沿用多轮距车辙，在四条街心、摊位路边和鸭川对比湿泥、路石和倒影。包含同一路程两轮性能对照。
+
+[京之町 R16a · 多轮距车辙](kyoto-axles.md) 用四组轮距和多条短轨迹生成左右轮印。四条主街前行约 5.6 米看交叠，继续至 11.2 米看断续。
+
+[京之町 R15c · 街面车辙](kyoto-traffic.md) 增加湿泥起伏、退水痕迹和路边细物。沿用原有城镇与自由移动。近看用四条主街向前约 11 米，低头横穿至摊位侧。
+
+[京之町 R14d · 水岸与地表](kyoto-banks.md) 保留原地图轮廓，调整自然池岸、湿泥和浅滩碎石。沿用 R13d 控制与全部 78 个机位。
+
+[京之町 R13d · 雨后的路](kyoto-soil.md) 沿用 kyoto-gallery，另存带地表分块、湿泥和浅水的可走整城。与火灾分支独立。
+
 ## 通用火灾与居民响应 · 0.27.0
 
 [本堂](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-elements/本堂火势.html) · [井边跟拍](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-elements/井边救火.html) · [町屋](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-elements/町屋火苗.html) · [西街](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-elements/西街救火.html) · [高清](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-elements/京之町高清.html) · [压缩](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-elements/京之町压缩.html)

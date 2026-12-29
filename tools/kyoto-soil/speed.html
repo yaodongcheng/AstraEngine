@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 帧时间与分区切换</title>
+<style>
+*{box-sizing:border-box}body{background:#151c1d;color:#eeeada;font:15px/1.65 system-ui;margin:auto;max-width:1140px;padding:clamp(16px,4vw,48px);font-variant-numeric:tabular-nums}a{color:#a8ddce}h1,h2{font:500 30px/1.35 serif;margin:14px 0}h2{font-size:21px}header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;color:#c7bea3;border-bottom:1px solid #536061;padding-bottom:13px}button,select{font:inherit;background:#273334;border:1px solid #526262;color:inherit;border-radius:4px;padding:4px 11px;cursor:pointer}button.active{background:#d2bc8a;color:#152223}p,small{color:#bec7c5;margin:8px 0 17px}article{flex:1;min-width:250px}strong{font-size:30px;font-weight:500;margin-right:10px}canvas,img{display:block;width:100%;background:#0f1617}canvas{height:134px}figure{margin:0;flex:1;min-width:min(330px,100%)}figcaption{color:#c9c9b5}#detail{margin:6px 0 20px}#read{min-height:26px}nav{gap:7px}#shot{margin:0 auto 0 12px}
+</style>
+<header>ASTRA　/　京之町　　 RTX 4060 Ti · 1280×720 · 4×MSAA <a href="compare/index.html">街景对照与实走 ↗</a></header>
+<h1>六轮往返与跨区移动</h1>
+<nav id="tabs"></nav><p>横轴按每段行程的帧序展开，纵轴为毫秒。虚线对应 60 帧的 16.67 毫秒，峰值越低越好。移动指针可以读单帧。</p>
+<div id="plots"></div><small id="read"></small>
+<p>图中采用渲染帧间隔。跨区模式另列按实际经过时间计算的帧率，包含跳过绘制的等待。六轮测试不含轮间停留。不同运行的系统负载会波动。</p>
+<details open><summary>独立启动和全程步行复核</summary><p id="extra"></p><p id="foot"></p></details>
+
+<section><h2>鸭川西岸 · 分区切换</h2><select id="shot"></select><a href="speed.json">原始统计</a></section>
+<section><figure><a id="a"><img id="old"></a><figcaption>R18f</figcaption></figure><figure><a id="b"><img id="cur"></a><figcaption>R19e</figcaption></figure></section>
+<p id="detail"></p>
+<script>
+const data=/*DATA*/,el=id=>document.getElementById(id),fmt=x=>x.toFixed(2)
+const nav=['六轮合计','第 1 轮','第 2 轮','第 3 轮','第 4 轮','第 5 轮','第 6 轮','本能寺','鸭川飞行','返回四条']
+el('extra').textContent='四条独立启动四次，平均帧率与最长间隔　'+data.additional.map(([name,f,m])=>name.toUpperCase()+' '+fmt(f)+' FPS / '+fmt(m)+' ms').join('　·　')
+el('foot').textContent='R19e 全程步行　'+data.foot.map(([n,f,m])=>({1:'返回四条',2:'本能寺',30:'鸭川'})[n]+' '+fmt(f)+' FPS / '+fmt(m)+' ms').join('　·　')
+
+function draw(i){
+ for(let b of el('tabs').children)b.classList.toggle('active',b.textContent===nav[i])
+ el('plots').replaceChildren()
+ const pair=data.series.map(s=>i===0?s.total:i<=6?s.runs[i-1]:s.trips[i-7])
+ const h=Math.max(50,Math.ceil(Math.max(...pair.map(r=>r.peak))/10)*10)
+ pair.forEach((r,j)=>{
+  const d=document.createElement('article'),tag=data.series[j].tag.toUpperCase(),col=j?'#70cfb6':'#e9b171'
+  d.innerHTML='<div><strong style="color:'+col+'">'+tag+'　'+fmt(r.fps)+' FPS</strong> P95　'+fmt(r.p95)+' ms　 ·　最长 '+fmt(r.peak)+' ms　 ·　超过 17 ms 的有 '+r.slow+' / '+r.frames+' 帧'+(r.elapsedFPS?'　 ·　按实耗 '+fmt(r.elapsedFPS)+' FPS':'')+'</div><canvas width="1800" height="234"></canvas>'
+  el('plots').append(d)
+  const c=d.querySelector('canvas'),g=c.getContext('2d'),y=v=>226-214*v/h
+  g.strokeStyle=col;g.lineWidth=1.6;g.beginPath()
+  r.dt.forEach((v,n)=>{const x=1800*n/r.frames;g.moveTo(x,226);g.lineTo(x,y(v))})
+  g.stroke();g.setLineDash([8,6]);g.strokeStyle='#eee';g.beginPath();g.moveTo(0,y(1000/60));g.lineTo(1800,y(1000/60));g.stroke()
+  c.onpointermove=e=>{const n=Math.min(r.frames-1,Math.floor(e.offsetX*r.frames/c.clientWidth));el('read').textContent=tag+'　帧 '+(n+1)+'　'+r.dt[n]+' ms'}
+ })
+}
+nav.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>draw(i);el('tabs').append(b)})
+for(let r of data.seams)el('shot').add(new Option(r.key==='landed'?'回到起点':(r.key[0]==='w'?'前进 ':'返回 ')+r.key.slice(1)+' 帧'))
+el('shot').onchange=()=>{
+ const r=data.seams[el('shot').selectedIndex]
+ el('a').href=el('old').src='r18f-zip-seam/'+r.key+'.png'
+ el('b').href=el('cur').src='r19e-zip-seam/'+r.key+'.png'
+ el('detail').textContent='相同固定时钟和相机位置。渲染帧号 '+r.frames.join(' / ')+'。差异 '+r.changed+' 像素，最大通道差 '+r.peak+'/255。点击查看原图。'
+}
+el('shot').selectedIndex=5;el('shot').onchange();draw(0)
+</script></html>

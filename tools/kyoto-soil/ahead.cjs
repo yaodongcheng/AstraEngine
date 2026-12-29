@@ -1,0 +1,30 @@
+module.exports=({change,before,local,text})=>{
+ // Only the grid planner is used in this city. Leave out unreferenced sweep modules.
+ const t=text(),i=t.indexOf('modules["/astra/mesh-query.js"]='),j=t.indexOf('modules["/astra/navigation.js"]=')
+ if(i<0||j<i||['mesh-query','mesh-sweep'].some(name=>t.split('/astra/'+name+'.js').length!==2))throw Error('mesh dependency')
+ change(t.slice(i,j),'')
+ change("  function draw(submit) {\n    if (disposed) throw Error('Shadow map disposed')","  function draw(submit,append=false) {\n    if (disposed) throw Error('Shadow map disposed')")
+ change('    gl.clear(gl.DEPTH_BUFFER_BIT)\n    gl.enable(gl.POLYGON_OFFSET_FILL)','    if(!append)gl.clear(gl.DEPTH_BUFFER_BIT)\n    gl.enable(gl.POLYGON_OFFSET_FILL)')
+ change(' const overhead=gpu.shadowMap',' let overhead=gpu.shadowMap')
+ change(' const farMap=gpu.shadowMap',' let farMap=gpu.shadowMap')
+ before(' let overheadReady=false,lightMatrix',local('ahead.js'))
+ before('   if(String(block)!==lastBlock)', '   advance(block)')
+ change('    shadow(overhead,roof);overheadReady=true','    shadow(overhead,roof);overheadReady=true;if(stats.frames)counter.end(dt,list.length)')
+ change("powerPreference:'high-performance',alpha:true","powerPreference:'high-performance',alpha:true,depth:false")
+ before(' const pass=program(source.vertex,source.fragment)',` const soilPass=program(source.vertex.replace('if(soil){','if(true){'),source.fragment.replace('if(mirror&&world.z<-.012)discard;','').replaceAll('kind==2','false').replaceAll('kind!=2','true').replaceAll('kind==7','false').replaceAll('kind==0','false').replace('}else if(kind==8){','}else if(true){'))`)
+ change('   const u=pass.loc\n   function scene(matrix,from,buffer,width,height,reflected){','   let u=pass.loc\n   function scene(matrix,from,buffer,width,height,reflected,shader=pass){\n    if(shader===pass)')
+ change('select(pass,matrix,t*.001);groundUniforms(u)','select(shader,matrix,t*.001);groundUniforms(u)')
+ before('   gl.uniform3fv(u.groundEye,eye)','   u=soilPass.loc;scene(camera.matrix,eye,null,w,h,false,soilPass)')
+ // Keep reflected water bounds intact. Only omit complete obscured ground batches.
+ change('function surveyTiles(bed,fr,m,level,state,eye,cover)','function surveyTiles(bed,fr,m,level,state,eye,cover,solid)')
+ change('level,state,eye,keepCover)','level,state,eye,keepCover,solid)')
+ change('   solid.collect(list,eye,viewYaw)','')
+ change('   sortNearby(list,eye);sortNearby(silhouettes,reflectedEye)','   sortNearby(silhouettes,reflectedEye)')
+ before('   const mask=surveyTiles','   sortNearby(list,eye);solid.collect(list,eye,viewYaw)')
+ change('  ground+=t.count/3','  if(!solid.blocked(...t.center,...t.half)){ground+=t.count/3')
+ change('else ranges.push([t.first,t.count,t.strip])','else ranges.push([t.first,t.count,t.strip])}')
+ // Cache the immutable reach categories, including the exact original inequalities.
+ const h=text(),a=h.indexOf('function inReach(o,d){'),b=h.indexOf('\n}',a)
+ if(a<0||b<a)throw Error('reach')
+ change(h.slice(a,b),h.slice(a,b).replace('function inReach(o,d){','function inReach(o,d){return (d<(o.reach??=reachLimit(o)))}\nfunction reachLimit(o){').replace(' if(d<34)return true','').replaceAll('return d<','return '))
+}

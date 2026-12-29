@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寺前町 · 一步入水</title>
+<style>
+*{box-sizing:border-box}body{background:#10191b;color:#d4e3e3;margin:0 auto;width:min(1200px,94vw);font:15px/1.55 "Microsoft Yahei",sans-serif}
+header,section,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin:4vh 0 2vh}
+h1{font:normal 30px/1.5 SimSun,serif;letter-spacing:.12em;margin:5px 0}small{letter-spacing:.22em;color:#d8b785}
+a{color:#e4c499;text-decoration:none}button,.entry{color:#d4e3e3;border:1px solid #446065;background:#1a292b;border-radius:4px;font:inherit;cursor:pointer;padding:.48em .86em}
+.entry,button[aria-pressed=true]{color:#132022;background:#ebc38a;border-color:#ebc38a}
+nav{gap:0}nav div{width:50%;border-top:1px solid #405054;padding:10px 0}nav div+div{padding-left:14px}
+nav a{float:right;margin-right:14px}video{display:block;width:100%;background:#0a1012}
+section{margin:14px 0}input{accent-color:#eac393;width:100%;margin:15px 0 0;cursor:pointer}output{margin-left:auto;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #405054;padding:16px 0;justify-content:space-between;color:#9daeb0;font-size:14px}
+</style>
+<header><div><small>ASTRA　/　寺前町　12</small><h1>一步入水</h1></div><a class="entry" href="ENTRY">进入整街　↗</a></header>
+<nav><div><a id="l" target="_blank">原图 ↗</a>R11c　旧版</div><div><a id="r" target="_blank">原图 ↗</a>R12f　浅水</div></nav>
+<video src="water.mp4" loop muted playsinline preload="auto"></video>
+<input aria-label="逐帧查看" type="range" min="1" max="84" value="50">
+<section><button id="go">播放</button><button data-v="1">原速</button><button data-v=".25" aria-pressed="true">慢放 ¼</button>
+<button data-f="33">入水</button><button data-f="50">截图机位</button><button data-f="69">抬脚</button><output>50 / 84</output></section>
+<footer><span>同一段行走，每秒 60 帧定步采集。画面同步裁切，原图可看完整视野。按左右键逐帧查看。</span><a href="audit.json">实测数据 ↗</a></footer>
+<script>
+const $=s=>document.querySelector(s),v=$('video'),t=$('input'),go=$('#go')
+function label(f){
+ t.value=f;$('output').textContent=String(f).padStart(2,'0')+' / 84'
+ $('#l').href='r11c-wake/phase'+f+'.png';$('#r').href='r12f-wake/phase'+f+'.png'
+}
+function seek(f){v.pause();f=Math.min(84,Math.max(1,f));v.currentTime=(f-.85)/60;label(f)}
+function start(){v.playbackRate=.25;seek(50)}
+if(v.readyState>=1)start();else v.onloadedmetadata=start
+go.onclick=()=>v.paused?v.play():v.pause()
+v.onclick=go.onclick
+v.onplay=()=>{go.textContent='暂停';update()}
+v.onpause=()=>{go.textContent='播放'}
+function update(){if(!v.paused){label(Math.min(84,1+Math.floor(v.currentTime*60)));requestAnimationFrame(update)}}
+t.oninput=()=>seek(+t.value)
+const speeds=document.querySelectorAll('[data-v]')
+for(const b of speeds)b.onclick=()=>{for(const x of speeds)x.setAttribute('aria-pressed',x===b);v.playbackRate=+b.dataset.v;v.play()}
+for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>seek(+b.dataset.f)
+onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(+t.value+(e.key==='ArrowLeft'?-1:1))}}
+</script></html>

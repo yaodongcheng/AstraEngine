@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寺前町 · 人物与街景</title>
+<style>
+:root{color-scheme:dark;--gold:#edc085}
+*{box-sizing:border-box}
+body{background:#141615;color:#edece4;font:14px/1.6 system-ui;margin:2vh auto;width:min(96%,1600px)}
+nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+h1{font-size:19px;letter-spacing:.09em;margin:0 auto 0 0;font-weight:500}
+a{color:var(--gold);text-decoration:none}
+select,button,nav a{background:#262a28;border:1px solid #484843;border-radius:4px;padding:6px 12px;cursor:pointer;font:inherit}
+button:hover,button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+main{display:flex;gap:4px;position:relative;isolation:isolate}
+section{position:relative;overflow:hidden;width:50%;height:clamp(220px,61vh,58vw)}
+img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+b{position:absolute;top:10px;left:12px;background:#101210cf;padding:3px 11px;font-weight:500}
+main.all section{height:auto}
+main.all img{object-fit:contain;height:auto}
+main.wipe{display:block;width:min(100%,103vh);margin:auto;touch-action:none;cursor:ew-resize}
+main.wipe section{width:100%;height:auto}
+main.wipe section:first-child{position:absolute;inset:0;z-index:1;clip-path:inset(0 50% 0 0)}
+main.wipe section:last-child b{left:auto;right:12px}
+main.wipe img{height:auto}
+i{display:none}main.wipe i{display:block;position:absolute;inset:0 auto 0 50%;background:#ffdfaa;width:1px;z-index:2}
+p,small{color:#c5c3b8}small{font-size:13px}strong{color:#e9d8be;font-weight:500;margin-right:auto}
+</style>
+<nav><h1>寺前町　/　人物与街景</h1><select id="series" aria-label="路线">
+<option value="route">随行进店 · 20</option><option value="cross">南街与近景 · 15</option>
+<option value="run">跑街 · 14</option><option value="bay">平视 · 18</option>
+<option value="still">原机位 · 27</option><option value="motion">木桶运动 · 40</option></select>
+<button id="prev">←</button><select id="pose" aria-label="机位"></select><button id="next">→</button>
+<a href="LAUNCH">进入 R6 南街 ↗</a></nav>
+<nav id="keys"><button data-key="route/4-0-street">檐下</button><button data-key="route/8-1-out">出店</button>
+<button data-key="cross/feet">鞋底</button><button data-key="cross/half">向阳半身</button>
+<button data-key="run/8-0-look">室内侧脸</button><button data-key="cross/street">街心背光</button>
+<button data-key="route/8-1-look">近镜点纹</button>
+<select id="display" style="margin-left:auto" aria-label="查看模式"><option value="">居中对照</option><option value="all">完整画面</option><option value="wipe">拖动分界</option></select></nav>
+<main><section><img id="left" alt="R5"><b>R5　原版</b></section><section><img id="right" alt="R6"><b>R6　共用光照</b></section><i></i></main>
+<footer><strong id="desc"></strong><a id="a" target="_blank">R5 原图</a>　<a id="b" target="_blank">R6 原图</a>　<a id="d" target="_blank">绝对差值</a>　<a href="r6-metrics.json">运行记录</a></footer>
+<small id="cost"></small>
+<script>
+const data=DATA,$=s=>document.querySelector(s),series=$('#series'),pose=$('#pose'),stage=$('main')
+const notes={
+ '4-0-street':'对照木桶和墙板，观察肩甲、头发和裤腿的蓝色亮边。',
+ '8-1-out':'出门时，比较日照下的右腿、阴影中的背部和地上的投影。',
+ 'feet':'观察鞋跟与路面的接触阴影。背阴处鞋面仍偏暗。',
+ 'half':'比较日照下的肤色、衣领和甲片高光。',
+ '8-0-look':'观察肩甲边缘如何接收门口的反光。',
+ '8-1-look':'保留原随行镜头的近距离淡出点纹，两版都可见。',
+ 'street':'逆光起步，观察街心、屋檐、背甲和两侧袖口。'
+}
+function render(){
+ const k=pose.value,g=data.sets[series.value],ext='/'+k+'.png'
+ $('#left').src=$('#a').href=g.left+ext
+ $('#right').src=$('#b').href=g.right+ext
+ $('#d').href=g.delta+ext
+ $('#desc').textContent=series.value==='bay'?'平视对照，人物本体隐藏。':notes[k]||k+'　·　同相机、同姿态、同日照'
+ for(const b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-pressed',b.dataset.key===series.value+'/'+k)
+}
+function load(k){
+ pose.replaceChildren(...Object.keys(data.sets[series.value].diff).map(x=>new Option(x,x)))
+ if(k)pose.value=k
+ render()
+}
+for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>{const [g,k]=b.dataset.key.split('/');series.value=g;load(k)}
+function step(n){pose.selectedIndex=(pose.selectedIndex+n+pose.length)%pose.length;render()}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1)
+$('#display').onchange=e=>stage.className=e.target.value
+series.onchange=()=>load();pose.onchange=render
+function move(e){
+ if(!stage.classList.contains('wipe'))return
+ const b=stage.getBoundingClientRect(),pct=Math.max(0,Math.min(100,100*(e.clientX-b.x)/b.width))
+ $('i').style.left=pct+'%';$('section').style.clipPath='inset(0 '+(100-pct)+'% 0 0)'
+}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);move(e)}
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))move(e)}
+stage.ondragstart=()=>false
+const pair=f=>[data.r5.perf,data.r6.perf].map(f).join(' → ')
+$('#cost').textContent='居中对照会裁去画面两侧，可切换完整画面。独立实时往返　GPU 中位耗时 '+pair(v=>v.gpu?.[0]??'未测')+' ms　·　帧间隔 P95 '+pair(v=>v.frame[1])+' ms'
+load('4-0-street')
+</script></html>

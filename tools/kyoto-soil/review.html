@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 雨后的路 | R13d</title>
+<style>
+*{box-sizing:border-box}body{background:#161c1c;color:#f0eadd;margin:0 auto;width:min(95vw,1280px);font:15px/1.6 system-ui,"Microsoft Yahei",sans-serif;padding:20px 0 35px}
+h1{font:600 30px serif;margin:0;letter-spacing:.07em}header,nav,footer,.bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,footer{justify-content:space-between}
+a{color:#dfbe84;text-decoration:none}#open{background:#e0c596;padding:9px 22px;color:#191e1d;border-radius:3px;font-weight:600}nav{margin:15px 0 9px}
+button,select{border:1px solid #53605b;color:#ede4d2;background:#242c2b;padding:7px 12px;font:inherit;cursor:pointer;border-radius:3px}button:hover{border-color:#e0c596}
+#pair{position:relative;aspect-ratio:16/9;margin:0;background:#0d1413;overflow:hidden;touch-action:pan-y;cursor:ew-resize}
+img{width:100%;position:absolute;inset:0;pointer-events:none}#divide{position:absolute;height:100%;width:2px;background:#ffe4af;left:50%;pointer-events:none}
+#divide:before{content:"‹  ›";position:absolute;top:48%;margin-left:-16px;width:34px;line-height:34px;text-align:center;color:#191e1d;background:#ffe4af;border-radius:50%;font-weight:bold}
+label,footer,p{font-size:14px;color:#abb9b2}.bar{margin:10px 0}#slide{flex:1;accent-color:#d1ab6c;min-width:90px}small{font:12px system-ui;color:#e2bb7b;letter-spacing:.16em}p{margin:6px 0}
+@media(max-width:720px){h1{font-size:22px}select,button{font-size:13px;padding:5px 7px}#pick{max-width:84vw}nav{gap:4px}}
+</style>
+<header><div><small>京都　/　天正十年　·　R13d</small><h1>京之町　雨后的路</h1></div><a id="open" target="_blank">进入整城 ↗</a></header>
+<nav><button id="prev" aria-label="前一个">←</button><select id="pick" aria-label="机位"></select><button id="next" aria-label="后一个">→</button>
+<button data-k="low1">四条脚下</button><button data-k="low11">镜湖池岸</button><button data-k="low17">东福寺</button><button data-k="w3">街市</button><button data-k="v30">鸭川</button><button data-k="v41">二条</button><button id="play">往返连看 ▶</button></nav>
+<figure id="pair"><img id="right" alt="小包实拍"><img id="left" alt="参照实拍"><span id="divide"></span></figure>
+<div class="bar"><label>左侧 <select id="ref"><option>原京之町</option><option>整套原贴图</option><option>小包未压缩版</option></select></label>
+<input id="slide" aria-label="分界线" type="range" min="0" max="100" value="50"><a id="source" target="_blank">右侧　R13d 小包原图 ↗</a></div>
+<footer><span id="metric"></span><span><a id="old" target="_blank">左侧原图</a>　<a id="full" target="_blank">原贴图整城</a>　<a href="audit.json">逐帧数据</a></span></footer>
+<p id="sizes"></p><p id="timing"></p><p>拖动分界线对比两侧，方向键切换机位。往返连看为固定时钟抽帧。明暗、反射与纹理细节请看原图或进入整城实走。</p>
+<script>
+const data=/*REPORT*/,get=id=>document.getElementById(id), keys=Object.keys({...data.frames,...data.axles})
+const folders=data.folders, view=get('pick'), ref=get('ref')
+let timer=null
+for(const k of keys){
+ const num=parseInt(k.replace(/^\D+/,''))
+ let name=Number.isInteger(num)&&data.info.views[num-1]?.[0]
+ if(k==='begin'||k==='returned')name=k==='begin'?'出发':'返回'
+ else if(k.startsWith('low'))name='低头 · '+name
+ else if(/^[ws]/.test(k))name=(k[0]==='w'?'前行 ':'折返 ')+(num+1)
+ if(data.axles?.[k])name=k==='gate'?'本能寺南门俯看':'四条俯看 · '+(num+1)
+ if(data.street?.includes(k))name=({approach:'街口平视',clay:'车辙近看'})[k]||((k.startsWith('cross')?'横穿 ':'回走 ')+num)
+ view.add(new Option(String(keys.indexOf(k)+1).padStart(3,'0')+'　'+name,k))
+}
+if(data.axles){
+ const play=get('play')
+ for(const [key,name] of [['w1','交叠'],['pass2','俯看'],['gate','南门']]){
+   const btn=document.createElement('button')
+   btn.dataset.k=key;btn.textContent=name;play.before(btn)
+ }
+}
+function show(k){
+ const aerial=data.axles?.[k]
+ ref.disabled=!!aerial
+ if(aerial)ref.selectedIndex=0
+ view.value=k
+ const camera=k==='gate'?1:/^(v|low)/.test(k)?Number(k.replace(/^\D+/,''))-1:0
+ get('open').href=data.runs[3].url+'&view='+camera
+ get('full').href=data.runs[1].url+'&view='+camera
+ const dir=folders[ref.selectedIndex], d=(aerial||data.frames[k])[dir]
+ const folder=n=>aerial?n.replace(/-all$/,'-axles'):data.street?.includes(k)?n.replace(/-all$/,'-street'):n
+ get('source').href=get('right').src='../'+folder(folders[3])+'/'+k+'.png'
+ get('old').href=get('left').src='../'+folder(dir)+'/'+k+'.png'
+ get('metric').textContent='1280 × 720　·　RGB 平均绝对差 '+d.mae.toFixed(2)+' / 255　·　差异像素 '+d.changed.toLocaleString()
+}
+function cut(x){
+ const p=Math.max(0,Math.min(100,x))
+ get('slide').value=p;get('left').style.clipPath='inset(0 '+(100-p)+'% 0 0)';get('divide').style.left=p+'%'
+}
+function stop(){clearInterval(timer);timer=null;get('play').textContent='往返连看 ▶'}
+function move(delta){stop();show(keys[(view.selectedIndex+keys.length+delta)%keys.length])}
+get('prev').onclick=()=>move(-1);get('next').onclick=()=>move(1)
+get('play').onclick=()=>{
+ if(timer)return stop()
+ show('begin');get('play').textContent='暂停 Ⅱ'
+ timer=setInterval(()=>{show(keys[view.selectedIndex+1]);if(view.value==='returned')stop()},560)
+}
+for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{stop();show(b.dataset.k)}
+view.onchange=()=>{stop();show(view.value)};ref.onchange=()=>show(view.value)
+get('slide').oninput=e=>cut(+e.target.value)
+const pair=get('pair')
+function drag(e){const r=pair.getBoundingClientRect();cut(100*(e.clientX-r.left)/r.width)}
+pair.onpointerdown=e=>{pair.setPointerCapture(e.pointerId);drag(e)}
+pair.onpointermove=e=>{if(pair.hasPointerCapture(e.pointerId))drag(e)}
+onkeydown=e=>{if(!['SELECT','INPUT'].includes(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key))move(e.key==='ArrowRight'?1:-1)}
+get('open').href=data.runs[3].url;get('full').href=data.runs[1].url
+get('sizes').textContent='整城单文件 '+data.old.toLocaleString()+' → '+data.runs[3].bytes.toLocaleString()+' 字节　·　'+(data.bank?'街道 '+data.live.map(d=>d.fps.toFixed(1)).join(' → ')+'　池边 '+data.bank.map(d=>d.fps.toFixed(1)).join(' → ')+' 帧/秒　·　':data.repeat?'两包复测 '+data.repeat.map(d=>d.fps.toFixed(1)).join(' → ')+' 帧/秒　·　':'')+data.problems.length+' 项条件异常　·　小包展开前后复拍像素'+(data.replayExact?'一致':'有差异')
+if(data.routes)get('timing').textContent='四条约 56 米往返　'+data.routes.map(r=>r.id+' '+r.fps.toFixed(1)+' 帧/秒').join('　·　')
+if(data.bank)get('timing').textContent='以上为固定帧数实测。街道行程 '+data.live.map(v=>v.length.toFixed(1)).join(' / ')+' 米，池边行程 '+data.bank.map(v=>v.length.toFixed(1)).join(' / ')+' 米。路程不一致时，帧率差不能直接视作版本开销。'
+cut(50);show('w3')
+</script></html>

@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寺前町 · 布与陶</title>
+<style>
+*{box-sizing:border-box}body{background:#141817;color:#f4efe1;margin:3vw;font:15px/1.6 system-ui}header,nav,footer,figcaption{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,figcaption,footer{justify-content:space-between}h1{margin:0;font:600 27px serif;letter-spacing:.08em}small,span{color:#bdbbad}a{color:#e7bc88;text-decoration:none}button,select,header a{padding:7px 12px;font:inherit;border:1px solid #50524b;background:#262d2a;color:inherit;cursor:pointer;border-radius:4px}header a,button:hover{background:#dfb983;color:#1e211e}nav{margin:15px 0}main{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin:0}img{width:100%;display:block}figcaption{padding:6px 0}footer{padding:14px 0;border-bottom:1px solid #454744}p{color:#c9cbbe} @media(max-width:790px){main{grid-template-columns:1fr}nav{gap:6px}}
+</style>
+<header><div><small>ASTRA　/　寺前町　·　商屋研究　07 D</small><h1>布与陶　同一条街的两种生意</h1></div><a href="LAUNCH">进入整街　↗</a></header>
+<nav><button data-key="trade/4-0-in">布店内堂</button><button data-key="trade/8-1-street">陶铺门面</button><button data-key="trade/8-1-in">陶铺内堂</button><button data-key="still/shop">原商屋</button><button data-key="route/1-2-in">一号店无路</button></nav>
+<main><figure><figcaption><b id="caption"></b><a id="l">原图 ↗</a></figcaption><img alt="基准"></figure><figure><figcaption><b>R7d　商铺陈设 · 分页</b><a id="r">原图 ↗</a></figcaption><img alt="实测候选"></figure></main>
+<footer><nav><select id="series" aria-label="组别"></select><button id="prev">←</button><select id="pose" aria-label="视点"></select><button id="next">→</button></nav><span id="note"></span><a id="d">绝对差异原图 ↗</a></footer>
+<p>前七组共 160 对，从原街景到室内环视。末三组共 67 对，检查同版全常驻与分页。用左右键逐张查看。<br>四号看布卷、门旗和暗部。八号看门光在陶罐上的变化。货物暂时固定，一号仍不能自动进店。</p>
+<script>
+const report=DATA, $=s=>document.getElementById(s),series=$('series'),pose=$('pose')
+const names={trade:'店内环视',route:'进出回望',cross:'跨门',still:'原机位',motion:'桶箍运动',bay:'两间店',run:'长街'}
+const groups={...report.sets}
+for(const [k,val] of Object.entries(report.full)){groups['full-'+k]=val;names['full-'+k]='常驻核对 · '+names[k]}
+for(const k in groups)series.add(new Option(names[k],k))
+function draw(){
+ const g=groups[series.value],k=pose.value,s=g.diff[k]
+ $('caption').textContent=series.value.startsWith('full-')?'R7d　商铺陈设 · 全常驻':'R6　共用光照 · 原陈设'
+ const src=folder=>folder+'/'+k+'.png'
+ document.images[0].src=$('l').href=src(g.left)
+ document.images[1].src=$('r').href=src(g.right)
+ $('d').href=src(g.delta)
+ $('note').textContent=(pose.selectedIndex+1)+' / '+pose.length+'　变化 '+s.changed.toLocaleString()+' 像素　最大通道差 '+s.peak
+}
+function show(m,k){series.value=m;pose.length=0;for(const v in groups[m].diff)pose.add(new Option(v,v));if(k)pose.value=k;draw()}
+series.onchange=()=>show(series.value);pose.onchange=draw
+for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>show(...b.dataset.key.split('/'))
+function move(n){pose.selectedIndex=(pose.selectedIndex+pose.length+n)%pose.length;draw()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1)
+onkeydown=e=>{if(e.target.tagName!=='SELECT'&&['ArrowLeft','ArrowRight'].includes(e.key))move(e.key==='ArrowLeft'?-1:1)}
+show('trade','4-0-in')
+</script></html>

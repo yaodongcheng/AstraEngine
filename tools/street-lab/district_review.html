@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寺前町 · 雨后长街</title>
+<style>
+:root{color-scheme:dark;background:#101618;color:#edece5;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;--gold:#eac38b;--dim:#abb7b6}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1920px;padding:clamp(14px,2.4vw,54px)}
+header,nav,footer,.group,.label{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+header,footer,.label{justify-content:space-between}
+h1{font:600 clamp(24px,2vw,34px)/1.4 "Songti SC",SimSun,serif;letter-spacing:.075em;margin:0}
+small{font-size:12px;color:var(--gold);letter-spacing:.14em}p,output{color:var(--dim)}a{color:var(--gold);text-decoration:none}
+button,select,.entry{background:#202b2d;color:inherit;border:1px solid #394647;padding:.5em .8em;border-radius:5px;cursor:pointer;font:inherit}
+.entry,button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#151a1e}
+button:hover,select:hover,a:hover{border-color:var(--gold);text-decoration:underline}
+nav{margin:1em 0}nav button{padding:.37em .75em;background:none;border-color:transparent}
+nav button[data-key]{border-bottom-color:#475353;border-radius:0}
+nav button[aria-current=true]{color:var(--gold);border-bottom-color:var(--gold)}
+main{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:.8em;background:#0b1012}
+main figure{margin:0;position:relative;min-width:0}
+img{width:100%;display:block}.label{padding:.45em .65em;background:#1b2526}
+main.wipe{width:min(100%,125vh);margin:auto;display:block;cursor:ew-resize;user-select:none;touch-action:pan-y}
+.wipe figure:nth-child(2){position:absolute;inset:0;clip-path:inset(0 0 0 var(--x))}
+.wipe .label{display:none}.wipe:after{content:"";position:absolute;top:0;bottom:0;left:var(--x);width:2px;background:var(--gold);pointer-events:none}
+#split{display:none}#split.on{display:flex;justify-content:center;margin:.7em 0;color:var(--dim)}
+input{width:min(55%,40rem);accent-color:var(--gold)}
+footer{padding:1em 0;border-bottom:1px solid #384446}p{margin:.75em 0}b{color:#f0eadd;font-weight:500}
+@media(max-width:900px){main{display:block}body{font-size:14px}.group{gap:.35em}.label{font-size:13px}button,select{padding:.4em .6em}}
+</style>
+<header><div><small>ASTRA　 /　 08　 ·　 町屋研究</small><h1>寺前町　雨后长街</h1></div>
+<div class="group"><a href="r8-metrics.json">逐图记录 ↗</a>　<a class="entry" href="LAUNCH">进入整街　↗</a></div></header>
+<nav>
+<button data-key="route/4-0-in">人物入店</button>
+<button data-key="survey/ridge">屋脊</button>
+<button data-key="survey/arcade">挑篷</button>
+<button data-key="survey/court">院界</button>
+<button data-key="trade/4-0-in">纸窗与布台</button>
+<button data-key="survey/wheel">陶轮</button>
+<button data-key="still/walk">南街</button>
+<button data-key="survey/pool">低洼积水</button>
+<button data-key="survey/sedge">路肩</button>
+<button data-key="route/1-2-in">一号店无路</button>
+</nav>
+<main id="pair" style="--x:50%">
+<figure><div class="label"><b id="prior"></b><a id="left">原图 ↗</a></div><img alt="对照版本" draggable="false"></figure>
+<figure><div class="label"><b>R8　町屋与街面 · 分页</b><a id="right">原图 ↗</a></div><img alt="新候选" draggable="false"></figure>
+</main>
+<div id="split" class="group"><a id="a"></a><input type="range" min="0" max="100" value="50" aria-label="分界线"><a id="b">R8 分页 ↗</a></div>
+<footer>
+<div class="group"><select id="series" aria-label="检查组"></select><button id="prev">←</button><select id="pose" aria-label="机位"></select><button id="next">→</button></div>
+<div class="group"><button id="both" aria-pressed="true">并排</button><button id="wipe" aria-pressed="false">滑动对比</button><a id="delta">差异图 ↗</a></div>
+<output id="value"></output>
+</footer>
+<p id="tip"></p>
+<p>前八组是 R7d 与 R8 的 171 对实测图，后四组是 R8 常驻与分页的 78 对。左右键切换机位。滑动模式可直接拖动图片。</p>
+<script>
+const data=DATA,$=id=>document.getElementById(id),pair=$('pair'),series=$('series'),pose=$('pose'),range=document.querySelector('input')
+const names={trade:'店内环视',route:'随行进出',cross:'人物与日照',still:'原机位',motion:'木桶运动',bay:'平视进出',run:'连续跑街',survey:'补充近景'}
+const groups={...data.sets}
+for(const [k,v] of Object.entries(data.full)){groups['full-'+k]=v;names['full-'+k]='常驻核对 · '+names[k]}
+for(const k of Object.keys(groups))series.add(new Option(names[k],k))
+const notes={
+ 'route/4-0-in':'看纸窗照到布料、肩甲和地面的颜色。人物、控制器与旧版相同，近处挂布仍会挡住部分镜头。',
+ 'survey/ridge':'保留原瓦屋面。核对屋脊通风窗两侧、下缘与瓦垄的接合。',
+ 'survey/arcade':'八号陶铺。挑篷后沿已移到灯笼之外，檐下光线随投影改变。',
+ 'survey/court':'院篱贴着侧巷转折，检查树影和通行口。仅局部调整，原街道轴线未变。',
+ 'trade/4-0-in':'纸窗透光随日照和外侧遮挡估算。看布样、木柜、桌脚和地板的明暗过渡。',
+ 'survey/wheel':'手轮、器皿和修坯工具均是实景静态陈设。',
+ 'survey/pool':'同一高度场决定角色踩踏位置、泥岸和水面。低视角倒影仍有锯齿。',
+ 'survey/sedge':'看草丛与落叶和地面是否贴合。近看叶片仍有折面。',
+ 'route/1-2-in':'保留失败。两版自动进店都找不到可达路径。',
+ 'survey/corner':'该角度被木桶遮挡，不能据此确认整片院落。'
+}
+function draw(){
+ const m=series.value,k=pose.value,g=groups[m],s=g.diff[k],full=m.startsWith('full-')
+ $('prior').textContent=full?'R8　全常驻':'R7d　布店与陶铺'
+ $('a').textContent=full?'R8 常驻 ↗':'R7d ↗'
+ const src=f=>f+'/'+k+'.png'
+ document.images[0].src=$('a').href=$('left').href=src(g.left)
+ document.images[1].src=$('b').href=$('right').href=src(g.right)
+ $('delta').href=src(g.delta)
+ $('value').textContent=(pose.selectedIndex+1)+' / '+pose.length+'　变化 '+s.changed.toLocaleString()+' 像素　最大通道差 '+s.peak
+ $('tip').textContent=full?'同一候选只改变模型驻留方式，检查分页有无漏件。':notes[m+'/'+k]||'两侧使用同一机位、时刻与姿势，原图保留完整视野。'
+ for(const b of document.querySelectorAll('[data-key]'))b.setAttribute('aria-current',b.dataset.key===m+'/'+k)
+}
+function show(m,k){series.value=m;pose.length=0;for(const t in groups[m].diff)pose.add(new Option(t,t));if(k)pose.value=k;draw()}
+series.onchange=()=>show(series.value);pose.onchange=draw
+for(const b of document.querySelectorAll('[data-key]'))b.onclick=()=>show(...b.dataset.key.split('/'))
+function next(n){pose.selectedIndex=(pose.selectedIndex+n+pose.length)%pose.length;draw()}
+$('prev').onclick=()=>next(-1);$('next').onclick=()=>next(1)
+onkeydown=e=>{if(!['SELECT','INPUT'].includes(e.target.tagName)&&['ArrowLeft','ArrowRight'].includes(e.key))next(e.key==='ArrowLeft'?-1:1)}
+function mode(on){pair.classList.toggle('wipe',on);$('split').classList.toggle('on',on);$('wipe').setAttribute('aria-pressed',on);$('both').setAttribute('aria-pressed',!on)}
+$('wipe').onclick=()=>mode(true);$('both').onclick=()=>mode(false)
+range.oninput=()=>pair.style.setProperty('--x',range.value+'%')
+function drag(e){const box=pair.getBoundingClientRect();range.value=(e.clientX-box.left)*100/box.width;range.oninput()}
+pair.onpointerdown=e=>{if(pair.classList.contains('wipe')){pair.setPointerCapture(e.pointerId);drag(e)}}
+pair.onpointermove=e=>{if(pair.hasPointerCapture(e.pointerId))drag(e)}
+show('route','4-0-in')
+</script></html>

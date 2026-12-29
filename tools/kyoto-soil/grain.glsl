@@ -1,0 +1,10 @@
+   float moss=loamMix*smoothstep(.18,.58,.51*scrubTint.g+.33*(micro.b-.38)+.41*mottle+.16*grainRoad);
+   float scree=gravelMix*smoothstep(.34,.61,.76*silicate.b+.52*small.b+.33*(microRock.b-.39));
+   float fineScale=(1.-smoothstep(2.8,12.,radius))*(1.-puddle);
+   float poresFine=clamp(.92*(silicate.x-.5)-.49*(silicate.y-.5)+.56*(microRock.a-.86),-.38,.38);
+   col*=mix(vec3(1.),vec3(.69,.78,.59),moss*soilCover);
+   col*=mix(vec3(1.),vec3(.87,.91,.99),soilCover*(scree+.46*streamSide));
+   col*=1.+soilCover*fineScale*(poresFine*(.52*verge+.12*trail)+.26*verge*(micro.a-.49));
+   col*=1.-.18*soilCover*streamSide*(.85+.3*small.b);
+   slopes+=fineScale*(.63*gravelMix+.37*loamMix+.086*trail)*vec2(.8*silicate.x-.6*silicate.y-.1,.6*silicate.x+.8*silicate.y-.7)*2.;
+   strength*=1.+.32*verge-.063*trail;

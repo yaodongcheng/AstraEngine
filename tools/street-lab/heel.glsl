@@ -1,0 +1,10 @@
+    float aa=clamp(grooveSize*8.,.025,.27);
+    float edge=min(toe,heel)+.046*sin(135.*p.y+f.x)*sin(211.*p.x+f.y);
+    float rim=1.-smoothstep(.03,.16+aa,abs(edge-1.045));
+    float heelBreak=smoothstep(.008,.027+aa*.01,abs(local.x+.032));
+    float straw=abs(fract((local.x+.29*abs(local.y))*43.)-.5);
+    float ridges=(1.-smoothstep(.14,.36,straw))*(1.-smoothstep(.002,.014,grooveSize));
+    float stamp=(1.-smoothstep(.76-aa,1.+aa,edge))*(.63+.37*heelBreak);
+    float mark=.89*stamp*(1.-.48*ridges)+.27*rim;
+    float press=smoothstep(.0,.085,age)*(1.-smoothstep(5.,25.,age));
+    scuff=max(scuff,mark*press);
