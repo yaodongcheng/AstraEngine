@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' file: 'self'; style-src 'unsafe-inline'">
+<title>衣装图鉴 · 京之町</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 "Microsoft YaHei",sans-serif;color:#292e2a;background:#f1efe8}
+header,.flex,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#183e40;color:#f7f1e5;padding:12px 3%;border-bottom:3px solid #bb8c4d}
+header b{font:600 25px SimSun,serif;letter-spacing:.12em}header small{color:#e8c699;letter-spacing:.11em}header span{flex:1}
+button,select,input{font:inherit;padding:6px 10px;color:inherit;border:1px solid #d3ccbc;background:#fffcf6;cursor:pointer;border-radius:3px}
+header button{background:transparent;color:inherit;border-color:#547677}
+button.on,button:hover,header button.on{color:white;background:#a34831;border-color:#a34831}
+main{max-width:1680px;margin:auto;padding:14px 2%}
+nav{margin-bottom:14px}article{display:grid;grid-template-columns:minmax(215px,23fr) minmax(370px,41fr) minmax(330px,36fr);gap:14px}
+section,aside,figure{margin:0;min-width:0;background:#fffdf7;border:1px solid #dbd5c9;padding:16px}
+aside,figure,#detail{height:calc(100vh - 145px);min-height:570px;overflow:auto}
+aside,figure{display:flex;flex-direction:column}
+aside{padding:12px}input{width:100%;cursor:text}small{font-size:12px;color:#706a60}
+code{font:12px/1.6 Consolas,monospace;overflow-wrap:anywhere}h2,h3,p{margin:0 0 7px}h2{font:600 23px SimSun,serif}h3{font-size:15px;color:#245659}
+#list{overflow:auto;flex:1;margin-top:10px}
+#list button{width:100%;text-align:left;display:flex;align-items:center;gap:9px;background:none;color:inherit;border:0;border-bottom:1px solid #e7e2da;border-left:3px solid transparent;border-radius:0;padding:7px 5px}
+#list button.on,#list button:hover{background:#eee5d6;border-left-color:#a34831}
+#list canvas{background:#f0eee5;flex-shrink:0;width:54px;height:60px}#list span{min-width:0;overflow-wrap:anywhere}#list small{display:block}
+#filters{display:flex;gap:5px;margin:9px 0}#filters select{min-width:0;width:50%;padding:4px}#range{margin-top:5px;color:#8b462a}
+#chart{flex:1;min-height:250px;position:relative;margin:8px 0;background-color:#f3f1e8;background-image:linear-gradient(#344d450a 1px,transparent 1px),linear-gradient(90deg,#344d450a 1px,transparent 1px);background-size:24px 24px}
+#plate{position:absolute;width:100%;height:100%;object-fit:contain;cursor:crosshair}
+#lod{display:flex;gap:6px;margin:6px 0}#lod div{flex:1;background:#f3efe8;padding:4px;text-align:center;font-size:12px}
+#lod i{display:block;margin-bottom:4px;background:#416c69;height:4px}
+#tree{border-left:1px solid #b3aca1;padding-left:13px;margin:12px 0}
+.node{position:relative;margin:10px 0}.node:before{position:absolute;top:12px;left:-14px;width:11px;border-top:1px solid #b3aca1;content:''}
+.node b{color:#893a27}.part{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:4px;margin:3px 0;border:1px solid transparent;background:#f4f1e9}
+.part i{width:12px;height:12px;border:1px solid #0002;flex-shrink:0}.part span{flex:1;font:12px Consolas;overflow-wrap:anywhere}
+.part code{font-size:11px}.part.on{background:#dfebea;border-color:#35756f;color:#183e40}
+#readout{padding:12px;background:#e8ede7;overflow-wrap:anywhere}#readout div{word-break:break-word;font-size:12px}
+#readout strong{color:#8b462a}#hint{margin-left:auto}
+table{font-size:13px;width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #d8d2c7;padding:8px;overflow-wrap:anywhere}th{background:#e4e7dc}
+details{margin:10px 0}summary{cursor:pointer;color:#865031}#library{padding:24px}#library p{max-width:94ch}
+[hidden]{display:none!important}.flow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:15px 0}.flow b{padding:10px 14px;background:#e7ece6;color:#24494a}
+@media(max-width:990px){article{grid-template-columns:29% 1fr}#detail{grid-column:1/-1;height:auto}aside,figure{height:630px}}
+@media(max-width:640px){article{display:block}aside{height:240px;min-height:0}figure{height:590px}header span{display:none}main{padding:8px}nav{gap:4px}button{padding:4px 6px}#library{padding:8px;overflow:auto}}
+</style>
+<header><b>衣装图鉴</b><small>ASTRA　京之町</small><span></span><button id="show" class="on">装配关系</button><button id="refs">来源与拆件</button></header>
+<main>
+<div id="study"><nav></nav>
+<article>
+<aside><input type="search" id="q" placeholder="查物品、网格或材质" aria-label="检索">
+<div id="filters"><select id="module" aria-label="模块"><option value="">两个模块</option><option>Shokuho</option><option>Taikou</option></select><select id="slot" aria-label="部位"><option value="">全部部位</option></select></div>
+<small id="range"></small><div id="list"></div></aside>
+<figure>
+<div class="flex"><h2 id="title"></h2><small id="hint"></small></div>
+<code id="key"></code>
+<div id="chart"><canvas id="plate" width="480" height="528"></canvas></div>
+<div class="flex"><button id="front" class="on">正面</button><button id="back">背面</button><button id="angle">斜侧</button><button id="reset">全部分件</button><small>点图定位材质分件</small></div>
+<div id="lod"></div><small>各级三角面合计，缺级显示 — 。按件或套取景，使用诊断配色，未载入人体和贴图。</small>
+</figure>
+<section id="detail"><h3>装备槽　→　网格　→　材质分件</h3><div id="tree"></div><div id="readout"></div><details id="styles"><summary>织丰成人发型与胡须引用</summary><div id="hair"></div></details></section>
+</article></div>
+<section hidden id="library"></section></main>
+<script>
+const db=/*DATA*/
+const $=id=>document.getElementById(id)
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const num=n=>n.toLocaleString('en-US')
+const slots={BodyArmor:'衣甲',HeadArmor:'帽兜',LegArmor:'足腿',HandArmor:'手甲',Cape:'肩背'}
+const groups={'Shokuho/townsman_default_saikai':'町人','Shokuho/peasant_farmer':'农兵','Shokuho/default_monk':'僧侣','Shokuho/npc_armed_wanderer_equipment_template_blacksmith_saikai':'铁匠模板','Shokuho/veteran_sword_ashigaru':'刀足轻','Shokuho/yari_ashigaru':'织丰枪足轻','Taikou/yari_ashigaru':'太阁枪足轻'}
+const byId=new Map(db.items.map(r=>[r.mod+'/'+r.id,r]))
+const rows=db.sets.map(s=>({...s,group:groups[s.mod+'/'+s.key],items:s.items.map(i=>byId.get(s.mod+'/'+i))}))
+const single=db.items.map(r=>({mod:r.mod,key:r.id,image:r.mod+'/'+r.mesh,group:r.label,items:[r]}))
+let side=0,selected=0,active,mode,parts=[],regions,epoch=0
+const palette=['79b1bb','e4a35b','ca7055','92b48b','b8a3d9','b0c9de','d4bf8c','b98d9d','6fa69b'].map(x=>x.match(/../g).map(v=>parseInt(v,16)))
+const color=i=>palette[i%palette.length]
+function paint(canvas,raw,index=0){
+ const c=canvas.getContext('2d'),im=c.createImageData(480,528)
+ for(let i=0;i<raw.length;i+=2){
+  const region=raw[i]
+  if(!region)continue
+  const tint=color(region-1),f=raw[i+1]/255
+  for(let k=0;k<3;k++) im.data[i*2+k]=tint[k]*(.22+.97*f)
+  im.data[2*i+3]=!index||index===region?255:54
+ }
+ c.putImageData(im,0,0)
+}
+const pending=new Map(),cache=new Map()
+function receive(seq,views){
+ cache.set(seq,views)
+ if(cache.size>18)cache.delete(cache.keys().next().value)
+ pending.get(seq)?.resolve(views)
+ pending.delete(seq)
+}
+function fetchPlate(seq){
+ if(cache.has(seq))return cache.get(seq)
+ if(pending.has(seq))return pending.get(seq).promise
+ const job=Promise.withResolvers()
+ pending.set(seq,job)
+ const script=document.createElement('script')
+ script.src=db.dir+'/'+seq+'.js'
+ script.onload=()=>script.remove()
+ script.onerror=()=>{
+  script.remove()
+  pending.delete(seq)
+  $('range').textContent='缺少本机投影文件 '+seq+'.js'
+  job.reject(Error(script.src))
+ }
+ document.head.append(script)
+ return job.promise
+}
+async function unpack(image,side){
+ if(!db.images[image])return null
+ const packed=(await fetchPlate(db.images[image].seq))[side]
+ const stream=new Blob([Uint8Array.fromBase64(packed)]).stream().pipeThrough(new DecompressionStream('deflate'))
+ const raw=new Uint8Array(await new Response(stream).arrayBuffer())
+ if(raw.length!==480*528*2)throw Error(image)
+ return raw
+}
+const observer=new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting){
+  observer.unobserve(e.target)
+  unpack(e.target.dataset.image,0).then(raw=>{if(raw&&e.target.isConnected)paint(e.target,raw)})
+ }
+},{root:$('list')})
+const bodyArea=r=>['躯干 '+(r.body??'未声明'),'腿 '+(r.legs??'未声明'),'遮发 '+(r.hair??'未声明')].join(' · ')
+function focusPart(i){
+ selected=i
+ if(regions)paint($('plate'),regions,i)
+ document.querySelectorAll('.part').forEach((b,j)=>b.classList.toggle('on',j===i-1))
+ const p=parts[i-1],r=p?.row
+ if(!p){
+  const n=new Set(parts.flatMap(p=>p.weights.map(w=>w[0]))).size
+  $('readout').innerHTML=parts.length?'<strong>'+parts.length+' 个分件　'+n+' 根正权重骨</strong><div>点选分件查看高度、材质、遮蔽与骨骼。颜色只用于区分分件。</div>':'当前模块未解析网格，保留 XML 原引用。'
+ }else{
+  const total=p.weights.reduce((n,w)=>n+w[1],0)
+  $('readout').innerHTML='<strong>'+esc(p.name)+'</strong><div>'+esc(r.file)+' · '+esc(r.material)+' · '+num(p.vertices)+' 顶点</div><div>'+esc(bodyArea(r))+'</div><div>包围盒 Z　'+p.start+' – '+p.end+' m</div><div>材质　'+esc(p.mat||p.guid)+'</div><div>正权重骨 '+p.weights.length+'　按原始权重总和排序</div><code>'+p.weights.map(([b,w])=>esc(db.names[b]||'#'+b)+' '+(w/total*100).toFixed(1)+'%').join('  ·  ')+'</code>'
+ }
+}
+async function draw(){
+ const id=++epoch
+ $('plate').dataset.ready='no'
+ $('front').classList.toggle('on',!side)
+ $('back').classList.toggle('on',side===1)
+ $('angle').classList.toggle('on',side===2)
+ regions=null
+ $('plate').getContext('2d').clearRect(0,0,480,528)
+ const raw=await unpack(active.image,side)
+ if(id!==epoch)return
+ regions=raw
+ if(raw)paint($('plate'),raw,selected)
+ $('plate').dataset.ready='yes'
+}
+function openEntry(entry,btn){
+ active=entry
+ $('list').querySelector('.on')?.classList.remove('on')
+ btn.classList.add('on')
+ $('detail').scrollTop=0
+ $('key').textContent=entry.key+(entry.civil==='true'?'　· 民用':'')
+ $('key').title=entry.source||entry.items[0].file
+ $('title').textContent=entry.group
+ $('hint').textContent=entry.mod+' · '+entry.items.length+' 件'
+ parts=[]
+ $('tree').innerHTML=entry.items.map(r=>{
+  const children=r.parts.map(p=>{
+   const i=parts.push({...p,row:r})-1
+   return '<button class="part" title="'+esc(p.name)+'"><i style="background:rgb('+color(i)+')"></i><span>'+esc(p.mat||'材质未解析')+'</span><code>'+num(p.faces)+'</code></button>'
+  }).join('')
+  return '<div class="node"><b>'+slots[r.type]+'</b>　<code>'+esc(r.mesh)+'</code><br><small>'+esc(bodyArea(r))+'</small>'+children+'</div>'
+ }).join('')
+ document.querySelectorAll('.part').forEach((b,i)=>b.onclick=()=>focusPart(selected===i+1?0:i+1))
+ const lod=Array.from({length:6},(_,level)=>{
+  const counts=entry.items.map(r=>r.lod[r.levels.indexOf(level)])
+  return counts.includes(undefined)?null:counts.reduce((a,b)=>a+b,0)
+ })
+ $('lod').innerHTML=lod.map((v,i)=>'<div><i style="width:'+(v?100*v/lod[0]:0)+'%"></i>L'+i+'<br>'+(v==null?'—':num(v))+'</div>').join('')
+ const hair=entry.items.find(r=>r.type==='HeadArmor')?.hair
+ $('hair').innerHTML=db.skins.map(sk=>'<p>'+esc(sk.name)+' · '+esc(sk.skeleton)+'</p>'+sk.hair.map(h=>{
+  const target=hair==='all'?'全部遮蔽':entry.mod!=='Shokuho'||!hair?'无织丰替换规则':h.covers[Number(hair.slice(-1))-1]||'无指定网格'
+  return '<div><code>'+esc(h.name||'未命名')+' → '+esc(target)+'</code></div>'
+ }).join('')+'<p>胡须记录 '+sk.beard.length+'</p><code>'+esc(sk.beard.filter(Boolean).join(' · '))+'</code>').join('<hr>')
+ focusPart(0)
+ draw()
+}
+function filter(){
+ const text=$('q').value.toLowerCase(),slot=$('slot').value,mod=$('module').value
+ const group=mode==='全部单件'?single:mode==='民用衣装'?single.filter(x=>x.items[0].type==='BodyArmor'&&x.items[0].civil==='true'&&x.mod==='Shokuho'):rows.filter(x=>x.group===mode)
+ const filtered=group.filter(e=>(!mod||mod===e.mod)&&e.items.some(r=>(!slot||r.type===slot)&&[r.id,r.mesh,r.label,...r.parts.map(p=>p.mat)].join(' ').toLowerCase().includes(text)))
+ $('range').textContent=filtered.length+' / '+group.length+'　'+(filtered.length?'按 XML 顺序':'没有匹配，请调整筛选')
+ observer.disconnect()
+ $('list').replaceChildren()
+ $('list').scrollTop=0
+ $('detail').hidden=document.querySelector('figure').hidden=!filtered.length
+ filtered.forEach((entry,i)=>{
+  const b=document.createElement('button'),canvas=document.createElement('canvas')
+  canvas.width=480;canvas.height=528;canvas.dataset.image=entry.image
+  const body=entry.items.find(r=>r.type==='BodyArmor')||entry.items[0]
+  b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'　'+esc(body.label)+'<small>'+esc(body.id)+(db.images[entry.image]?'':' · 未解析')+'</small></span>'
+  b.prepend(canvas)
+  b.onclick=()=>openEntry(entry,b)
+  $('list').append(b)
+  observer.observe(canvas)
+  if(!i)b.click()
+ })
+}
+$('plate').onclick=e=>{
+ if(!regions)return
+ const {width,height}=$('plate').getBoundingClientRect(),s=Math.min(width/480,height/528)
+ const x=Math.floor((e.offsetX-width/2)/s+240),y=Math.floor((e.offsetY-height/2)/s+264)
+ focusPart(x>=0&&x<480&&y>=0&&y<528?regions[2*(y*480+x)]:0)
+ if(selected)document.querySelector('.part.on').scrollIntoView({block:'nearest'})
+}
+$('back').onclick=()=>{side=1;draw()}
+$('angle').onclick=()=>{side=2;draw()}
+$('front').onclick=()=>{side=0;draw()}
+$('reset').onclick=()=>focusPart(0)
+$('slot').innerHTML+=Object.entries(slots).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
+for(const k of ['q','module','slot'])$(k).oninput=filter
+for(const name of [...Object.values(groups),'民用衣装','全部单件']){
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{
+  document.querySelector('nav .on')?.classList.remove('on')
+  b.classList.add('on')
+  mode=name
+  for(const k of ['q','module','slot'])$(k).value=''
+  side=0
+  filter()
+ }
+ document.querySelector('nav').append(b)
+}
+document.querySelector('nav button').click()
+function table(labels,rows){
+ return '<table><tr>'+labels.map(s=>'<th>'+esc(s)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>').join('')+'</table>'
+}
+function references(){
+ $('library').innerHTML='<h2>两种装配方式</h2><p>织丰町人第一套的三块衣料共用 Body 槽。独立的材质并不保证可以单独换装。Waraji 只占足部，Leg 槽不能直接当作下装。</p>'+
+ '<div class="flow"><b>町人模板</b> → <b>衣甲</b> → <b>上衣 ＋ 袴 ＋ 腰饰</b>　＋　<b>头笠</b>　＋　<b>草鞋</b></div>'+
+ '<p>太阁枪足轻的普通士兵转换路径。源模型 L250 的第 3 件还连着裙片。按连接片的主要骨骼拆出头部，再对照身体排除清单。成品 XML 没有独立手甲与鞋履槽引用。</p>'+
+ '<div class="flow"><b>SW2 部件表</b> → <b>连通片与骨权重</b> → <b>头盔 ／ 胴甲分流</b> → <b>目标骨架与蒙皮</b> → <b>六级 LOD</b> → <b>兵种装备表</b></div>'+
+ '<p>两个模块均包含 yari_ashigaru。按模块和编号共同检索。织丰三条物品编号重复，保留全部声明。太阁部分引用未在模块内解析。这里只核查 XML 和本机包，不假设游戏加载顺序。</p>'+
+ '<h3>仁王研究输入</h3><p>各文件按导出结果独立统计，含替代造型和原地动作版。相同骨数不能证明骨架兼容。动作文件各 46 段，不能累加为 92 段独立动作。</p>'+
+ table(['来源','文件','三角面','带权重分件 / 总数','各皮肤关节数','动画'],db.groups.map(g=>[g.title,g.file,num(g.triangles),g.weighted+' / '+g.parts,g.skins.join(' · ')||'—',g.animationCount]))+
+ '<details><summary>模块和工具依赖 · SHA-256</summary>'+table(['相对路径','字节','SHA-256'],db.inputs.map(f=>[f.path,num(f.bytes),f.sha256]))+'</details>'+
+ '<details><summary>人物研究文件及外部依赖 · SHA-256</summary>'+table(['相对路径','字节','SHA-256'],db.files.map(f=>[f.name,f.missing?'缺少':num(f.bytes),f.sha256]))+'</details>'
+}
+for(const id of ['refs','show'])$(id).onclick=()=>{
+ const refs=id==='refs'
+ if(refs&&!$('library').children.length)references()
+ $('library').hidden=!refs
+ $('study').hidden=refs
+ $('refs').classList.toggle('on',refs)
+ $('show').classList.toggle('on',!refs)
+}
+</script></html>

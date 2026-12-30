@@ -1,3 +1,4 @@
+import {humanoid} from '../kyoto-actor/humanoid.js'
 // Original wearable library for the R21 research scene. Tailoring dimensions are
 // millimetres in the N bind pose. Vertex streams leave this file in metres.
 // The compiler runs once per page, never per occupant or animation frame.
@@ -2530,7 +2531,7 @@ export function wardrobeTailor(v,pieces,quality=2){
 
 // region = 1 + panel index from actor-01/n/inputs.json. Indices never
 // cross panel boundaries. A discarded island has no mixed-visibility edges.
-export function wardrobeHideGLSL(){
+export function wardrobeHideGLSL(human=humanoid()){
  return `
   // The N body has no colour attribute. Reuse its otherwise idle varying
   // for a weave in sleeve bind space, stable while the shoulder rotates.
@@ -2548,7 +2549,7 @@ export function wardrobeHideGLSL(){
            (r==5||r==6)?256:0;
    if((int(size.w)&bit)!=0){gl_Position=vec4(0.,0.,2.,1.);return;}
   }
-  if((int(size.w)&512)!=0&&part>=33&&part<=35&&int(joint.y)==6){
+  if((int(size.w)&512)!=0&&part>=33&&part<=35&&int(joint.y)==${human.index.head}){
    gl_Position=vec4(0.,0.,2.,1.);return;
   }`
 }
@@ -2709,19 +2710,24 @@ export function wardrobeInkGLSL(){
 // Evaluate after skinning in the actor's local ground frame, before world
 // scale and heading. Resolve contact from the submitted palette itself.
 // This also covers partial rest, getting up and reused distant palettes.
-export function wardrobeDrapeGLSL(lap=false,affine=false){
+export function wardrobeDrapeGLSL(lap=false,affine=false,human=humanoid()){
+ const id=human.index,column=j=>7+(affine?3:4)*j
+ const pivot=column(id.pelvis),height=-human.bind[id.pelvis*16+14]
+ const leg=side=>{
+  const list=['thigh','calf','foot','ball'].map(name=>id[name+'_'+side])
+  if(list.every((j,i)=>j===list[0]+i))return '(legJoint>='+list[0]+'&&legJoint<='+list[3]+')'
+  return '('+list.map(j=>'legJoint=='+j).join('||')+')'
+ }
  return `
   float matLift=(int(size.w)&512)!=0?.013:0.;${lap?`
   // A single front panel spans both knees. Its bind pose has two influences
   // per vertex, so a deep bend otherwise jumps from shin to thigh in one row.
   if((int(size.w)&520)==8&&(part==39||part==30)&&pos.z<.842&&pos.y>-.108&&
-     (joint.y==28.||joint.y==29.||joint.y==55.||joint.y==56.)){
-   // The pelvis bind pivot is 887 mm above the floor. Row 233 contains
-   // the right shin's up direction and 125 the left. Compare them to
-   // follow either lead leg without a pose flag or a frame counter.
-   float height=.887*${affine?'readRow(12).z+readRow(12).w':'readRow(13).z+readRow(14).z'};
+     (joint.y==${id.thigh_l}.||joint.y==${id.calf_l}.||joint.y==${id.thigh_r}.||joint.y==${id.calf_r}.)){
+   // Use the named calf axes and the height of the N bind pivot.
+   float height=${height.toFixed(7)}*readRow(${pivot+2}).z+readRow(${affine?pivot+2:pivot+3}).${affine?'w':'z'};
    if(height<.516){
-    float shin=readRow(${affine?177:233}).x,leftShin=readRow(${affine?96:125}).x;
+    float shin=readRow(${column(id.calf_r)+2}).x,leftShin=readRow(${column(id.calf_l)+2}).x;
     float x=pos.x,y=pos.y,z=pos.z;
     float ox=p.x,oy=p.y,oz=p.z;
     // lap profile begin
@@ -2784,8 +2790,8 @@ export function wardrobeDrapeGLSL(lap=false,affine=false){
   }`:''}
   if(part>=30&&p.z<.02+matLift&&pos.z<.95){
    int legJoint=int(joint.y);
-   if((legJoint>=28&&legJoint<=31)||(legJoint>=55&&legJoint<=58)||legJoint==1){
-    bool hem=part==39||(part==30&&(legJoint==1||(pos.z>.12&&(int(size.w)&8)!=0)));
+   if(${leg('l')}||${leg('r')}||legJoint==${id.pelvis}){
+    bool hem=part==39||(part==30&&(legJoint==${id.pelvis}||(pos.z>.12&&(int(size.w)&8)!=0)));
     if(hem){
      float excess=.02+matLift-p.z;
      float settle=smoothstep(0.,.048,excess);
@@ -2799,7 +2805,7 @@ export function wardrobeDrapeGLSL(lap=false,affine=false){
     }else p.z=max(matLift,p.z);
    }
   }
-  if(matLift>0.&&joint.y!=0.){
+  if(matLift>0.&&joint.y!=${id.root}.){
    p.z=max(matLift,p.z);
    // Let the side of a wide knot flatten against the filled centre of
    // the cushion. Retain a soft indent and taper off before the seam.

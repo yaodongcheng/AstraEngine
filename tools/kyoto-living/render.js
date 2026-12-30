@@ -1,6 +1,7 @@
 // One row per submitted resident, also referenced by worn parts. No CPU skinning.
 async function livingRenderer(input,anim){
- const rig=livingRig(anim,humanoid()),ward=wardrobe(rig.human,paramsK.has('distinct'),paramsK.has('rites'),paramsK.has('yoke'),paramsK.has('locks'),paramsK.has('parasols'),paramsK.has('bundle'),paramsK.has('wares')?shopWares:null)
+ const {human,reindex}=cityRigOrder(humanoid())
+ const rig=livingRig(anim,human),ward=wardrobe(human,paramsK.has('distinct'),paramsK.has('rites'),paramsK.has('yoke'),paramsK.has('locks'),paramsK.has('parasols'),paramsK.has('bundle'),paramsK.has('wares')?shopWares:null)
  rig.enableStride?.(paramsK.has('stride'),paramsK.has('plant'))
  rig.enableFocus?.(paramsK.has('focusPose'))
  rig.bindTools?.(ward.parts)
@@ -10,6 +11,7 @@ async function livingRenderer(input,anim){
  const affine=paramsK.has('affine'),gpuWidth=affine?rig.n*3+7:width
  const data=new Float32Array(width*4*cap)
  const stat=stats.people={bones:rig.n,coarseBones,geometryBytes:0,textureBytes:0,shadowBytes:shadow.size**2*4,paletteBytes:gpuWidth*16*cap,paletteStagingBytes:data.byteLength}
+ stat.rigOrder='UE4';stat.reference='Astra-N';stat.remapped={}
  const textiles=paramsK.has('textiles'),damp=paramsK.has('damp'),splash=damp&&paramsK.has('splash')
  const faceRows=paramsK.has('headRanges')||paramsK.has('faceRows')
  const vertex=`
@@ -46,7 +48,7 @@ async function livingRenderer(input,anim){
   lookData.w=float(weatherBits&7);
   soak=vec4(vec3((weatherBits>>3)&127,(weatherBits>>10)&127,(weatherBits>>17)&127)/127.,part==49?5.:pos.z);`:''}dyed=tint;facialZone=vec3(0.);
   templeUV=vec3(0.);
-  ${wardrobeHideGLSL()}
+  ${wardrobeHideGLSL(human)}
   if((part>=10&&part<=12&&body.w>.5)||(part==13&&paint.w>.5)){
    gl_Position=vec4(0.,0.,2.,1.);return;
   }
@@ -109,7 +111,7 @@ async function livingRenderer(input,anim){
     moved.y+=nose*size.z*.82+arch*size.x*.066;
     moved.x+=sign(pos.x)*arch*size.y*.061;
    }
-  }else if(part>=30&&int(joint.y)==6)moved.x*=1.+size.x;
+  }else if(part>=30&&int(joint.y)==${human.index.head})moved.x*=1.+size.x;
   if(part==36&&pos.y>.045&&pos.z>1.566){
    float hairline=smoothstep(.045,.089,pos.y)*(1.-smoothstep(1.625,1.665,pos.z));
    if(${paramsK.has('roots')||paramsK.has('wisps')?'true':'false'}){
@@ -137,13 +139,13 @@ async function livingRenderer(input,anim){
   ${typeof wardrobeInkGLSL==='function'?wardrobeInkGLSL():''}
   ${paramsK.has('parasols')&&typeof wardrobeParasolGLSL==='function'?wardrobeParasolGLSL():''}
   vec3 p=(skin*vec4(moved,1.)).xyz;
-  ${typeof wardrobeDrapeGLSL==='function'?wardrobeDrapeGLSL(paramsK.has('lap'),affine):''}
+  ${typeof wardrobeDrapeGLSL==='function'?wardrobeDrapeGLSL(paramsK.has('lap'),affine,human):''}
   float c=cos(a.w),s=sin(a.w);
   mat3 frame=mat3(s,-c,0.,c,s,0.,0.,0.,1.);
   vec3 scale=vec3(body.y,body.y,body.x);
   P=a.xyz+frame*(p*scale);
   N=frame*((mat3(skin)*normal)/scale);
-  if((int(size.w)&512)!=0 && joint.y==0. && (part==30||part==31||part==44)){
+  if((int(size.w)&512)!=0 && joint.y==${human.index.root}. && (part==30||part==31||part==44)){
    float roll=1.-2.*fract(size.w);
    if(part==44){
     part=30;
@@ -319,6 +321,7 @@ async function livingRenderer(input,anim){
    bindNeck(vertices,faceStart)
    if(faceRows)stat.explicitRows=bindFaceRows(vertices,faceStart)
   }
+  stat.remapped[stride===18?'head':'body']=reindex(vertices,stride)
   const levels=panelLevels(vertices,indices,stride,input.pieces)
   if(stride===12&&typeof wardrobeElbows==='function')wardrobeElbows(vertices,input.pieces,rig.human)
   if(stride===12&&typeof wardrobeFingers==='function')wardrobeFingers(vertices,levels,input.pieces,rig.human)
@@ -327,7 +330,7 @@ async function livingRenderer(input,anim){
  stat.faces=body.map((b,j)=>(b.count+head[j].count)/3)
  const accessories=new Map(ward.parts.map(p=>[p.id,{p,levels:[]}]))
  if(paramsK.has('apronLap')&&paramsK.has('lap')){
-  const p=draperyApron(ward)
+  const p=draperyApron(ward,human)
   accessories.set(p.id,{p,levels:[]})
  }
  function part(id,lod,item){

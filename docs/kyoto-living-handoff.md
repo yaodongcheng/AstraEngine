@@ -1,6 +1,22 @@
 # 京之町 · 人物资产与千人场景整合交接
 
+**当前决定优先于以下历史交接。** `face-01/v5` 及其衍生外观已否决，旧构建默认中止。[退回范围、统一骨架与实测记录](kyoto-actor-audit.md) 以 Astra Engine 为唯一运行和验收环境，UE4 小白人只定义骨架标准。先查 `node tools/astra.js ledger 弃用`。
+
 2026-12-30　Astra 0.27.0，研究起点 `0382738`。用户已清除持续任务。下一会话使用普通模式，本次交接不启动开发，也不发布引擎或内容包。
+
+## 续接位置
+
+先读[本轮交接与经验](kyoto-actor-audit.md#本轮交接与经验)。r13 是单人肩部复测起点，r15 只做步频试验。下文的首轮调查已完成，当前缺口是指定的日式前走原轨重定向与实景对照。单人未签收前不扩展到居民全体。
+
+## 任务书第三节修订 · 仁王人物研究素材
+
+本节记录用户对原任务书第三节中素材使用范围的最新修订。原任务书中的研究对象、调查要求与其他章节继续有效。
+
+- **原件保护。** `D:\BrainMaker\仁王资产解包分析` 原始研究目录保持只读。不得覆盖、移动或删除原件。Taikou3d 原工程继续只读。
+- **项目授权。** 用户允许在本机制作独立工作副本，并在副本上修改、适配和验证。项目不再以文件是否通过会话上传来划定用户授权范围。
+- **使用范围。** 仅限本机研发。受限原件、副本、转换缓存和衍生成品不得进入 Git、npm 或公开发布。Astra 运行时不得依赖原始研究目录或 Taikou3d 工作树。
+
+以上记录的是用户授予的项目操作权限。素材自身的许可和使用工具的适用限制分别核对。实际完成情况以[专项记录](kyoto-actor-audit.md)为准。
 
 ## 先看什么
 
@@ -40,7 +56,7 @@
 晨间仅核对了源码、打包数据和本机研究清单，尚未完成下列跨场景运行验收。Taikou3d 只读。先对照本机实际成品，不从实验场目录建立运行时依赖。
 
 1. 从 Taikou3d 的 `labs/front/candidate/index.html` 复看野战和攻城，另看 `labs/emberfall/candidate/index.html`。沿 `labs/front/{prepare.py,actors.js,army.js}`、`labs/emberfall/{cast.js,company.js,footsteps.js,winch.js}` 与 `src/web/shared/character-render.mjs` 对照实际调用。两套战场共享 56 骨及两个装备挂点。主装配五档 55,344、9,475、5,001、2,190、963 三角面，烬关复用第 1、2、4 档。战场近景全模上限和动作降频不可直接充当城市预算。
-2. 本机仁王研究第 11、17、18 篇及 `export/nioh2/{heads,people}` 有一代足轻 `a10_0802` 的研究线索、二代 15 份静态头部样本和四份带蒙皮人物。12 为农民候选，14 匹配随从，34 与 36 的士兵匹配并列，48 身份未定。四份整身 GLB 未内嵌动作。区分静态几何、蒙皮、动作和已验证的角色身份。仅有本地路径的受保护素材只读研究。适配按用户实际提供的素材和许可范围执行，原件和衍生成品不入 Git。
+2. 本机仁王研究第 11、17、18 篇及 `export/nioh2/{heads,people}` 有一代足轻 `a10_0802` 的研究线索、二代 15 份静态头部样本和四份带蒙皮人物。12 为农民候选，14 匹配随从，34 与 36 的士兵匹配并列，48 身份未定。四份整身 GLB 未内嵌动作。区分静态几何、蒙皮、动作和已验证的角色身份。素材使用范围见本文的任务书第三节修订。
 3. 先比较 Three.js Y 向上与京之町 WebGL Z 向上、关节映射、权重、绑定姿势、脸部辅助骨和共享动画的取舍。给出实物对照、允许使用的资产清单与阻碍。建议先确认选型，再在原城做单人近景、运动和室内外对照，确认外观后再批量验证。暂不扩展玩法。
 
 ## 复核命令
@@ -60,7 +76,7 @@ node tools/kyoto-living/plant-verify.cjs rig=r59 clip=r59/plant --pair
 后续实机优先复跑 `letter-ledger` 的快速按键、`wares-view` 的回城与 `body-probe` 的矩阵对照。基于[日志中的复现起点](kyoto-living.md#复现起点)设置 `$pw`、`$t`、`$o`、`$run`，确认新目录名不存在后运行。
 
 ```powershell
-node "$t/build.cjs" $o $run both
+node "$t/build.cjs" $o $run both --legacy-head-test # 仅历史技术回归
 node "$t/inspect.cjs" $pw "$o/$run" orders 'light=0&quarter&bundle&hour=10.9&wander&errands&letter=fan&wares&fastKeys' letter-ledger
 node "$t/inspect.cjs" $pw "$o/$run" tray 'light=0&quarter&bundle&errands&wares&fit&motion=交接&suit=rice&tray=fanTray' wares-view
 node "$t/inspect.cjs" $pw "$o/$run" normal 'light=0&quarter&bundle&fit' body-probe

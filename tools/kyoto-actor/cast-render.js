@@ -1,0 +1,239 @@
+async function actorRenderer(input,anim){
+ const human=cityRigOrder(humanoid()).human
+ const rig=livingRig(anim,human,null,streetWalk(anim,human,input.walk)),shadow=gpu.shadowMap(gl,1536)
+ const statsB=stats.people={bones:rig.n,geometryBytes:0,shadowBytes:shadow.size**2*4,textureBytes:0,animationMs:0}
+ const passes=new Map()
+ for(const width of new Set(input.meshes.map(m=>m.width))){
+ const vertex=`
+ layout(location=0) in vec3 pos;
+ layout(location=1) in vec3 normal;
+ layout(location=2) in vec2 texcoord;
+ layout(location=3) in vec4 faceDelta;
+ out vec3 P,N;
+ out vec2 uv;
+ uniform vec4 expression;
+ uniform mat4 vp,transform;
+ uniform highp sampler2D poseMap;
+ mat4 bone(int i){
+  return mat4(texelFetch(poseMap,ivec2(0,i),0),texelFetch(poseMap,ivec2(1,i),0),
+              texelFetch(poseMap,ivec2(2,i),0),texelFetch(poseMap,ivec2(3,i),0));
+ }
+ ${skinGLSL(width)}
+ void main(){
+  vec3 q=pos;
+  q.z+=dot(faceDelta,expression);
+  q.y+=.23*faceDelta.y*expression.y;
+  mat4 T=transform*citySkin();
+  P=(T*vec4(q,1.)).xyz;
+  N=mat3(T)*normal;
+  uv=texcoord;
+  gl_Position=vp*vec4(P,1.);
+ }`
+ const material=`
+ in vec2 uv;
+ uniform int part;
+ uniform sampler2D albedo;
+ `
+ const pass=program(vertex,material+`
+ in vec3 P,N;
+ uniform int style;
+ uniform sampler2D weave,shine;
+ uniform vec3 sun,eye,sky;
+ uniform vec4 weather;
+ uniform mat4 detail,light,shade,roof;
+ uniform highp sampler2DShadow detailTex,lightTex,body,roofTex;
+ uniform float plane;
+ out vec4 pixel;
+ void main(){
+  if(P.z<plane)discard;
+  vec3 n=normalize(N),v=normalize(eye-P);
+  if(dot(n,v)<0.)n=-n;
+  vec4 tex=texture(albedo,uv);
+  float coverage=1.;
+  if(part==0||part==8){
+   if(tex.a<.08)discard;
+   coverage=smoothstep(.08,.91,tex.a);
+  }
+  vec3 c=tex.rgb;
+  if(part==4||part==6)c=pow(c,vec3(.80))*1.16;
+  float gloss=part==7?.062:part==1?.009:part==0?.015:.004;
+  float rough=.65;
+  if(part>=9){
+   vec3 dp=dFdx(P),dq=dFdy(P);
+   vec2 du=dFdx(uv),dv=dFdy(uv);
+   vec3 t=cross(dq,n)*du.x+cross(n,dp)*dv.x;
+   vec3 b=cross(dq,n)*du.y+cross(n,dp)*dv.y;
+   float scale=inversesqrt(max(1.e-13,max(dot(t,t),dot(b,b))));
+   vec2 xy=texture(weave,uv).rg*2.-1.;
+   n=normalize(n*sqrt(max(.08,1.-dot(xy,xy)))+(t*xy.x-b*xy.y)*scale);
+   vec3 response=texture(shine,uv).rgb;
+   rough=clamp(1.-response.g,.32,.93);
+   gloss=.008+.042*response.r;
+   c=pow(max(tex.rgb,vec3(.001)),vec3(.89))*1.12;
+  }
+  vec4 p=vec4(P+n*.006,1.);
+  vec3 d=(detail*p).xyz*.5+.5,f=(light*p).xyz*.5+.5,b=(shade*p).xyz*.5+.5;
+  float sh=texture(detailTex,d-vec3(0,0,.00017));
+  sh=mix(sh,texture(lightTex,f-vec3(0,0,.00009)),smoothstep(.42,.49,max(abs(d.x-.5),abs(d.y-.5))));
+  if(max(abs(b.x-.5),abs(b.y-.5))<.49)sh*=texture(body,b-vec3(0,0,.00042));
+  float open=texture(roofTex,(roof*p).xyz*.5+.5-vec3(0,0,.00022));
+  vec3 amb=mix(vec3(.34,.253,.195),vec3(.47,.545,.63),n.z*.5+.5)*mix(.49,.93,open);
+  amb*=mix(vec3(.078,.118,.221),vec3(.84+.16*weather.y),weather.x);
+  vec3 direct=mix(vec3(2.51,1.12,.49),vec3(3.24,2.62,1.86),smoothstep(.22,.56,sun.z))*sh*mix(.02,weather.y,weather.x);
+  float spec=pow(max(dot(n,normalize(sun+v)),0.),38.);
+  vec3 color=pow(max(c,vec3(.02)),vec3(2.16))*(amb+direct*max(dot(n,sun),0.))*(1.-.19*weather.w*open)+gloss*spec*direct;
+  if(part>=9){
+   float fuzz=pow(1.-abs(dot(v,n)),3.);
+   color+=amb*(c*.042+rough*(.092*fuzz+.015*max(n.z,0.)));
+  }
+  if(part==1||part==3){
+   color+=amb*c*.085;
+   float soft=max(0.,.23-.23*abs(dot(n,sun)));
+   color+=.12*amb*color+direct*c*vec3(.095,.048,.027)*soft;
+  }
+  if(part==7){
+   vec3 reflection=reflect(-v,n);
+   float catchlight=pow(max(0.,dot(reflection,normalize(v+vec3(-.33,.26,.61)))),170.);
+   color+=amb*(.018+1.14*catchlight);
+  }
+  color=mix(color*mix(.63,1.,weather.x),sky,(1.-exp(-length(eye-P)*weather.z))*.35);
+  color=color*(2.1*color+.155)/(color*(2.08*color+.84)+.28);
+  if(style==1)color=vec3(.12+.44*max(0.,dot(n,normalize(v+vec3(.65,-.56,.88)))));
+  if(style==2)color=pow(tex.rgb,vec3(2.2));
+  pixel=vec4(pow(max(color,vec3(0)),vec3(.45455)),coverage);
+ }`),depth=program(vertex,material+`
+ void main(){if((part==0||part==8)&&texture(albedo,uv).a<.44)discard;}`)
+ passes.set(width,{pass,depth})
+ }
+ const filter=gl.getExtension('EXT_texture_filter_anisotropic')
+ const textures=await Promise.all(input.maps.map(async (url)=>{
+  if(!url)return null
+  const tex=gl.createTexture(),img=new Image()
+  img.src=url;await img.decode()
+  bind(0,gl.TEXTURE_2D,tex)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  if(filter)gl.texParameterf(gl.TEXTURE_2D,filter.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  statsB.textureBytes+=Math.ceil(img.width*img.height*16/3)
+  return tex
+ }))
+ const fabric=[]
+ if(input.outfit){
+  const bc=gl.getExtension('WEBGL_compressed_texture_s3tc'),rg=gl.getExtension('EXT_texture_compression_rgtc')
+  if(!bc||!rg)throw Error('Shokuho requires S3TC and RGTC')
+  const formats={DXT1:bc.COMPRESSED_RGB_S3TC_DXT1_EXT,DXT5:bc.COMPRESSED_RGBA_S3TC_DXT5_EXT,BC5:rg.COMPRESSED_RED_GREEN_RGTC2_EXT}
+  function upload({width,height,levels,format,bytes}){
+   const texture=gl.createTexture(),data=Uint8Array.fromBase64(bytes)
+   bind(0,gl.TEXTURE_2D,texture)
+   let offset=0
+   for(let level=0;level<levels;level++){
+    const w=Math.max(1,width>>level),h=Math.max(1,height>>level)
+    const end=offset+Math.ceil(w/4)*Math.ceil(h/4)*(format==='DXT1'?8:16)
+    gl.compressedTexImage2D(gl.TEXTURE_2D,level,formats[format],w,h,0,data.subarray(offset,end))
+    offset=end
+   }
+   if(offset!==data.length)throw Error('Incorrect compressed texture size')
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,levels-1)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   if(filter)gl.texParameterf(gl.TEXTURE_2D,filter.TEXTURE_MAX_ANISOTROPY_EXT,4)
+   statsB.textureBytes+=offset
+   return texture
+  }
+  for(const layer of input.outfit){
+   const group=layer.maps.map(upload)
+   fabric.push(group);textures.push(group[0])
+  }
+ }
+ const decode=str=>new Response(new Blob([Uint8Array.fromBase64(str)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ const meshes=await Promise.all(input.meshes.map(async({v,i,j,w,width,count,part})=>{
+  const [verts,indices,joints,weights]=await Promise.all([v,i,j,w].map(decode))
+  const vao=gl.createVertexArray()
+  gl.bindVertexArray(vao)
+  for(const [target,data] of [[gl.ARRAY_BUFFER,verts],[gl.ELEMENT_ARRAY_BUFFER,indices]]){
+   gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,data,gl.STATIC_DRAW)
+   statsB.geometryBytes+=data.byteLength
+  }
+  for(const [a,n,k] of [[0,3,0],[1,3,3],[2,2,6],[3,4,8]]){
+
+   gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,48,k*4)
+  }
+  bindSkin(gl,{width,count,joints:new Uint8Array(joints),weights:new Float32Array(weights)})
+  statsB.geometryBytes+=joints.byteLength+weights.byteLength
+  gl.bindVertexArray(null)
+  return {vao,count:indices.byteLength/2,part,width}
+ }))
+ statsB.faces=meshes.map(m=>m.count/3)
+ const palette=gl.createTexture()
+ bind(5,gl.TEXTURE_2D,palette)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,4,rig.n)
+ for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
+ statsB.paletteBytes=rig.n*64
+ const expressions=expressionController()
+ let shade,lighting,pose,world,facial
+ function draw(kind,vp,from,plane){
+  if(!statsB.submitted)return
+  gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE)
+  for(const [layout,programs] of passes){
+   const shader=programs[kind],u=shader.loc
+   gl.useProgram(shader.id)
+  gl.uniformMatrix4fv(u.vp,false,vp);gl.uniformMatrix4fv(u.transform,false,world)
+  bind(5,gl.TEXTURE_2D,palette);gl.uniform1i(u.poseMap,5)
+  gl.uniform4f(u.expression,facial.blink,-.009*facial.jaw,.002*facial.weights[0],.002*facial.weights[1])
+  if(kind==='pass'){
+   gl.uniform1i(u.style,window.life.style||0)
+   const {conditions,localMatrix,lightMatrix,roof}=lighting
+   for(const [key,unit,texture] of [['body',9,shadow.texture],['lightTex',3,farMap.texture],['detailTex',4,nearMap.texture],['roofTex',10,overhead.texture]]){
+    bind(unit,gl.TEXTURE_2D,texture);gl.uniform1i(u[key],unit)
+   }
+   for(const [key,matrix] of Object.entries({detail:localMatrix,light:lightMatrix,shade,roof}))gl.uniformMatrix4fv(u[key],false,matrix)
+   gl.uniform1f(u.plane,plane);gl.uniform3fv(u.eye,from);gl.uniform3fv(u.sun,sun);gl.uniform3fv(u.sky,conditions.fogColor)
+   gl.uniform4f(u.weather,daylight,weather.preset.light,conditions.fog,weather.rain)
+  }
+  const alpha=kind==='pass'&&plane===-500
+  if(alpha)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+  for(const {vao,count,part,width} of meshes){
+   if(width!==layout)continue
+   bind(7,gl.TEXTURE_2D,textures[part])
+   if(kind==='pass'){
+    bind(6,gl.TEXTURE_2D,fabric[part-9]?.[1]||textures[1]);gl.uniform1i(u.weave,6)
+    bind(8,gl.TEXTURE_2D,fabric[part-9]?.[2]||textures[1]);gl.uniform1i(u.shine,8)
+   }
+   gl.uniform1i(u.albedo,7);gl.uniform1i(u.part,part)
+   gl.bindVertexArray(vao)
+   gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
+   statsB.draws++;statsB.triangles+=count/3
+  }
+  gl.bindVertexArray(null)
+  if(alpha)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+ }
+ }
+ function prepare(sim,fr,pixels,lights){
+  const a=sim.actor
+  lighting=lights
+  statsB.draws=statsB.triangles=0
+  statsB.visible=+visible(fr,{center:[a.x,a.y,a.z+.87],radius:1.14})
+  statsB.submitted=+(statsB.visible||hypot(a.x-eye[0],a.y-eye[1])<26)
+  const t=performance.now(),c=cos(a.angle),s=sin(a.angle)
+  a.slope=ground(a.x+.103*s,a.y-.103*c)-ground(a.x-.103*s,a.y+.103*c)
+  const startFace=performance.now()
+  const distance=hypot(a.x-eye[0],a.y-eye[1],a.z+1.55-eye[2])
+  const seen=sim.expressive&&statsB.visible&&distance<3.3&&visible(fr,{center:[a.x,a.y,a.z+1.55],radius:.27})
+    &&(eye[0]-a.x)*c+(eye[1]-a.y)*s>-.18*distance
+  facial=expressions.sample(sim.expression,sim.clock,distance,seen,a.eyeLead,a.greet,a.strength,sim.replyTime)
+  a.nod=facial.nod;a.tilt=facial.tilt
+  statsB.faceMs=performance.now()-startFace
+  statsB.faceActive=facial.near;statsB.jaw=facial.jaw;statsB.smile=facial.weights[0];statsB.blink=facial.blink
+  pose=rig.sample(a,sim.clock)
+  statsB.walk=a.streetWalk===false?'R5':input.walk.name
+  statsB.captureWeight=a.captureWeight
+  bind(5,gl.TEXTURE_2D,palette)
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,4,rig.n,gl.RGBA,gl.FLOAT,pose)
+  world=[s,-c,0,0,c,s,0,0,0,0,1,0,a.x,a.y,a.z,1]
+  statsB.animationMs=performance.now()-t
+  shade=sunShadowMatrix(sun,eye,23)
+  shadow.draw(()=>draw('depth',shade))
+ }
+ return {prepare,shadow,get shade(){return shade},show:(...args)=>draw('pass',...args)}
+}

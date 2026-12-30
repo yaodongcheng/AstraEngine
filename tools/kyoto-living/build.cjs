@@ -1,7 +1,8 @@
 // Extend the real R19e document in memory. No writes to source studies or releases.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
-const [folder,label,op]=process.argv.slice(2)
+const legacyHead=require('../kyoto-actor/legacy-head.cjs')
+const [folder,label,op]=legacyHead.regressionArgs(process.argv.slice(2))
 assert(/^[a-z0-9-]+$/.test(label))
 const root=path.resolve(folder),town=path.dirname(root),prev=path.join(town,'kyoto-life-r20')
 const out=path.join(root,label),n=path.join(prev,'actor-01/n')
@@ -13,16 +14,21 @@ function source(f){
  const digest=hash(str)
  if(Object.hasOwn(modules,f))assert.equal(modules[f],digest,'Changed while building the pair: '+f)
  modules[f]=digest
- return str.replaceAll('export function','function')
+ return str.replaceAll('export function','function').replace("import {humanoid} from '../kyoto-actor/humanoid.js'","")
 }
 const write=(file,data)=>fs.writeFileSync(path.join(out,file),data,{flag:'wx'})
 const csv=JSON.parse(read(path.join(n,'inputs.json')))
-require('../kyoto-actor/bind.cjs').verify(JSON.parse(read(path.join(n,'skeleton.json'))))
+const binding=require('../kyoto-actor/bind.cjs')
+const archived=JSON.parse(read(path.join(n,'skeleton.json')))
+binding.verify(archived)
+const ordered=require('./rig-order.js').cityRigOrder(require('../kyoto-actor/humanoid.js').humanoid()).human
+const rig={order:'UE4',reference:'Astra-N',source:archived.hash,hash:binding.manifest(ordered).hash}
 const profiles=['profiles.json','faces/profiles.json'].flatMap(f=>JSON.parse(read(path.join(root,f))))
 assert(profiles.length===8&&profiles.every(x=>x.length===468))
 const reports=[]
 function build(native){
  const ref=csv.reports[+native]
+ const headPolicy=legacyHead.record(ref.head,native)
  const previous=read(path.join(n,ref.file))
  assert.equal(hash(previous),ref.hash)
  // Decode only the payload, never execute an archived page at build time.
@@ -33,6 +39,7 @@ function build(native){
  let text=read(file)
  assert.equal(hash(text),ref.base)
  text=text.replaceAll('京之町　·　二条新御所','京之町　·　市井百景')
+ text=legacyHead.markPage(text)
  const atlas=fs.readFileSync(path.join(prev,native?'atlas.png':'atlas-81.webp'))
  const extra=fs.readFileSync(path.join(root,'faces',native?'atlas.png':'atlas-81.webp'))
  for(const map of [atlas,extra])payload.maps.push('data:image/'+(native?'png':'webp')+';base64,'+map.toString('base64'))
@@ -139,7 +146,7 @@ function build(native){
  assert(light.endsWith(' }'))
  const original=require('./complexion.cjs')(require('./material.cjs')(light))
  const cloth=require('./wardrobe-material.cjs')(original,2)
- const draw=source('affine.js')+'\n'+source('render.js').replace('`/* LIGHT */`',()=>'(paramsK.has("plainCloth")?'+JSON.stringify(original)+':'+JSON.stringify(cloth)+')')
+ const draw=source('rig-order.js')+'\n'+source('affine.js')+'\n'+source('render.js').replace('`/* LIGHT */`',()=>'(paramsK.has("plainCloth")?'+JSON.stringify(original)+':'+JSON.stringify(cloth)+')')
  change('if(air||free(a,eye[1]))eye[0]',`if(!air&&life.shoulder){
       const next=life.shoulder(eye,a,b,life.near,ground,free,(x,y)=>shutterClear(life.shutters,x,y))
       if(next){eye[0]=clamp(next[0],-3449,1747);eye[1]=clamp(next[1],-2118,2278);continue}
@@ -255,11 +262,11 @@ function build(native){
  const name=native?'原图全模.html':'京之町.html'
  pending.push([name,text])
  reports.push({name,sha:hash(text),bytes:Buffer.byteLength(text),base:ref.base,baseBytes:ref.town,actor:ref.hash,atlas:hash(atlas),atlasBytes:atlas.length,maps:payload.maps.map(m=>m.length),parts:payload.meshes.map(m=>m.i.length+m.v.length),inputs:{clothing:ref.clothingInput,head:ref.headInput}})
- Object.assign(reports.at(-1),{extra:hash(extra),extraBytes:extra.length,profiles:hash(JSON.stringify(profiles))})
+ Object.assign(reports.at(-1),{headPolicy,extra:hash(extra),extraBytes:extra.length,profiles:hash(JSON.stringify(profiles))})
 }
 build(false)
 if(op==='both')build(true)
 fs.mkdirSync(out)
 for(const [file,data] of pending)write(file,data)
-write('sources.json',JSON.stringify({reports,modules},null,2))
+write('sources.json',JSON.stringify({reports,modules,rig},null,2))
 console.log(label,reports.map(({name,sha,bytes})=>({name,sha,bytes})),Object.keys(modules))

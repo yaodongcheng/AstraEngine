@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四条町人 · 实景对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171c1c;color:#f3edda;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1770px;margin:auto;padding:24px 3vw}
+header,nav,footer,.tools,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #384140}
+h1{font:600 27px/1.35 "SimSun",serif;letter-spacing:3px;margin:0}
+h1 small{font:13px system-ui;color:#a1b2a6;letter-spacing:1px;margin-left:18px}
+a{color:#f5dba2;text-decoration:none}
+a:hover{color:white}
+button,select,a.main{border:1px solid #4a5652;border-radius:4px;font:inherit;background:#212828;color:#d7dfd9;cursor:pointer;padding:6px 13px}
+button:hover,select:hover{border-color:#edce8e}
+button[aria-pressed=true],a.main{background:#edd39d;color:#252623;border-color:#edd39d}
+.tools{margin:20px 0 14px;justify-content:space-between}
+#stage{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative;--cut:50%}
+figure{margin:0;overflow:hidden;position:relative;background:#101312;aspect-ratio:16/9}
+img{display:block;width:100%;height:100%;object-fit:contain}
+figcaption{position:absolute;left:12px;bottom:11px;font-size:13px;letter-spacing:1px;background:#111a;padding:3px 12px;border-radius:3px}
+#stage.wipe{display:block;max-width:min(100%,111vh);margin:auto;cursor:col-resize;touch-action:none}
+.wipe figure:first-child{position:absolute;inset:0;z-index:2;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.wipe figure+figure figcaption{left:auto;right:12px}
+.wipe:after{content:"";background:#fffbc9b8;position:absolute;top:0;bottom:0;left:var(--cut);width:2px;z-index:3}
+#frames{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px}
+#frames button{padding:4px 10px;font-size:14px}
+footer{justify-content:space-between;margin-top:20px;padding-top:12px;border-top:1px solid #384140;color:#b4c0b7;font-size:13px}
+@media(max-width:780px){main{padding:15px}#stage{grid-template-columns:1fr}h1 small{display:block;margin-left:0}.tools{margin-top:10px}}
+</style>
+<main>
+ <header><h1>京之町　四条町人<small>实景复看　·　单人候选 N</small></h1>
+ <nav><a href="motion.webm">连续录像 ↗</a>　<a href="町人原图.html">原图整城 ↗</a>　<a class="main" href="四条町人.html">进入街道 ↗</a></nav></header>
+ <div class="tools">
+ <select id="series" aria-label="比较内容"><option>上轮与本轮 · 近景</option><option>原图与压缩 · 近景</option><option>上轮与本轮 · 走访</option><option>原图与压缩 · 走访</option><option>R19e 原机位 · 加入人物</option></select>
+ <div class="bar"><button id="prev" aria-label="上一帧">←</button><strong id="title"></strong><button id="next" aria-label="下一帧">→</button>
+ <button id="wipe" aria-pressed="false">拖动对比</button></div>
+ </div>
+ <div id="stage">
+  <figure><img id="before" alt="参照实拍"><figcaption id="labelA"></figcaption></figure>
+  <figure><img id="after" alt="候选实拍"><figcaption id="labelB"></figcaption></figure>
+ </div>
+ <nav id="frames" aria-label="复看机位"></nav>
+ <footer><span>左右键换图　·　动态动作分次实录，时相有差异</span><span>入城后按 P 近看　N 表情　B 应答　X 行礼　C 往返</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const field='open/睁眼 partial/半闭 shut/闭眼 recover/睁开 smile/含笑 lift/疑惑 knit/凝神 return/自然 answer/应答 restored/复位 right/右移 rightLook/右转 left/左移 leftLook/左转 threequarter/斜侧 threequarterLook/回望 profile/正侧 profileLook/转身 distance/四米'
+const route='open/入场 front/正面 face/近看 neutral/放松 smile/含笑 brow/疑惑 focus/凝神 auto/自然 bow/行礼 side/侧身 back/背面 angle/斜侧 step/起步 run/跑步 run2/迎面 shop/米铺 evening/黄昏 night/夜间 return/回街 walk/迎近'
+const modes=[
+ ['../i/eye-baseline/','eyes/','上轮 I','本轮 N',field.replace(' answer/应答 restored/复位','')],
+ ['eyes-full/','eyes/','原图','压缩',field],
+ ['../i/review/','review/','上轮 I','本轮 N',route],
+ ['full/','review/','原图','压缩',route],
+ ['compare/base','compare/town','R19e','四条町人','/高清 Native/原图']
+]
+let at=0,rows=[]
+function show(i){
+ const m=modes[$('series').selectedIndex]
+ at=(i+rows.length)%rows.length
+ const [name,label]=rows[at]
+ $('title').textContent=label+'　'+(at+1)+' / '+rows.length
+ $('labelA').textContent=m[2];$('labelB').textContent=m[3]
+ $('before').src=m[0]+name+'.jpg';$('after').src=m[1]+name+'.jpg'
+ for(const [i,b] of [...$('frames').children].entries())b.setAttribute('aria-pressed',i===at)
+}
+function load(){
+ rows=modes[$('series').selectedIndex][4].split(' ').map(x=>x.split('/'))
+ $('frames').replaceChildren(...rows.map(([key,label],i)=>{
+  const b=document.createElement('button')
+  b.textContent=label;b.onclick=()=>show(i)
+  return b
+ }))
+ show(0)
+}
+$('series').onchange=load
+$('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1)
+onkeydown=e=>{if(e.target===$('series'))return;if(e.key==='ArrowLeft')show(at-1);if(e.key==='ArrowRight')show(at+1)}
+const stage=$('stage')
+$('wipe').onclick=()=>{const on=stage.classList.toggle('wipe');$('wipe').setAttribute('aria-pressed',on);stage.style.setProperty('--cut','50%')}
+function drag(e){
+ const r=stage.getBoundingClientRect()
+ stage.style.setProperty('--cut',Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*100+'%')
+}
+stage.onpointerdown=e=>{if(stage.classList.contains('wipe')){stage.setPointerCapture(e.pointerId);drag(e)}}
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))drag(e)}
+load()
+</script></html>

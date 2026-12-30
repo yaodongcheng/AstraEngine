@@ -1,5 +1,13 @@
 # 京之町活人城市 · R21 持续研发
 
+[人物专项最新交接](kyoto-actor-audit.md#本轮交接与经验) 已在完整 R19e 单人页验证 11/14 头脸、织丰衣装和统一骨架。复看从 r13 的 CMU 02_01 开始。r15 用 CMU 02_02 试验步频，日式前走原轨尚未接入。下方 R65b 及早期记录描述各自版本，整城居民外观尚未替换。
+
+2026-12-30　[R65b 完整京之町骨序实测](kyoto-actor-audit.md) 按用户最新纠正，只在 Astra Engine 中运行与验收。UE4 小白人用于定义骨架标准。新技术页在 `kyoto-living-r21/r65b-rig`，旧首页未动。已统一 68 根骨的名称、层级和顺序，仍用 N 参考姿势。R65 的正坐、盘坐缓存失效已修复，R65b 两页各 40 组工坊对照通过。旧头模已否决，保留作历史技术对照，新人物外观尚未接入。
+
+2026-12-30　[单骨架整合准备](kyoto-actor-audit.md) 完成 UE4.26 模板元数据核对、指定目标重定向及 GPU 读回试验。旧骨架与模板有 54 个序号不同。保留旧成品，未换绑、未在 UE 播放或开展千人性能验收。
+
+2026-12-30　[人物与千人技术审计及新候选](kyoto-actor-audit.md) 已复跑 R49、R60、R64 及两套战场。用户指定全员共用同一份 UE4 Mannequin 骨架。11/14 已在完整 R19e 独立单人页实跑，68 骨顺序与层级对齐，参考姿势仍待对齐。旧头模排除，R60 保留回归对照，R64 只通过本轮短程检查。外观确认前不切换居民系统。
+
 ## 2026-12-30 交接结论
 
 **旧头模已被用户否决。** 下文按时间保留原始实验记录。历史页面中的「待评审」不适用于旧头模。技术基线可以复用，人物外观替换仍未完成。原持续任务已结束，下轮使用普通会话。先看[人物与千人场景整合交接](kyoto-living-handoff.md)，再选资产和骨架。
@@ -123,7 +131,7 @@ $pw = $env:PLAYWRIGHT_PATH # 已安装的 Playwright 模块绝对路径，另需
 $t = 'tools/kyoto-living'
 $run = 'review-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 if (!(Test-Path "$o/profiles.json")) { python -B "$t/landmarks.py" $o }
-node "$t/build.cjs" $o $run both
+node "$t/build.cjs" $o $run both --legacy-head-test # 仅历史技术回归
 node "$t/inspect.cjs" $pw "$o/$run"
 node "$t/inspect.cjs" $pw "$o/$run" visits 'light=0&hour=10.5' visits
 node "$t/inspect.cjs" $pw "$o/$run" fit 'light=0&fit' fittings

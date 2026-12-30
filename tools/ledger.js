@@ -59,7 +59,8 @@ export function ledger(root,catalog,projects,projectRoot,terms=[]){
   const entries=projects.rows.map(r=>resolve(projectRoot,r.path))
   const consumers=projects.rows.map((row,i)=>({...row,refs:references(entries[i],{project:true,exclude:entries})}))
   const known=new Set(catalog.map(m=>m.file.split('/').at(-1).slice(0,-3)))
-  const direct=registry.filter(s=>s.id!=='town'&&matches([s.id,s.title,s.tags,...details(s)],terms))
+  const direct=registry.filter(s=>s.id!=='town'&&matches([s.id,s.title,s.tags,...details(s),
+    ...(s.rejected?['退回 弃用',s.rejected]:[])],terms))
   if(terms.length&&!direct.length&&matches([town.tags],terms))
     direct.push(...registry.filter(s=>['pc-contact','temple-barrel','kiyosu-speed'].includes(s.id)))
   const modules=[]

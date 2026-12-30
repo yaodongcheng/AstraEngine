@@ -10,7 +10,10 @@ test('Living Kyoto has an independent local portal, reproducible probes and pres
   assert.equal(s.entry,'docs/kyoto-living.md')
   assert.match(s.scope,/旧头模已否决/)
   assert.ok(s.files.includes('docs/kyoto-living-handoff.md'))
-  for(const path of ['/r50/night/report.json','/r57/orders/report.json','/r60/audit.json','/r60/night/report.json','/r64/sources.json']){
+  assert.ok(s.files.includes('docs/kyoto-actor-audit.md'))
+  for(const p of ['kyoto-actor/ue4-audit.cjs','kyoto-living/standard-rig.test.js','kyoto-living/pose-capacity.cjs','kyoto-living/rig-order.js','kyoto-living/rig-order.test.js'])
+    assert.ok(s.files.includes('tools/'+p))
+  for(const path of ['/r50/night/report.json','/r57/orders/report.json','/r60/audit.json','/r60/night/report.json','/r64/sources.json','/r65b-rig/sources.json']){
     assert.ok(s.missing.some(p=>p.endsWith(path)),path)
   }
   assert.equal(s.candidatePresent,false)

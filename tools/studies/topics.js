@@ -1,7 +1,15 @@
 import {area,town} from './town.js'
+import legacyHead from '../kyoto-actor/legacy-head.cjs'
 
 const pc=area+'pc-town/', actor='ResourceLibrary/characters/studies/hideyoshi-lossless/'
+const wardrobe=area+'kyoto-life-r20/wardrobe/',atlas=wardrobe+'catalog-02/'
+const resident=area+'kyoto-life-r20/actor-01/',portrait=area+'kyoto-life-r20/face-01/',solo=resident+'i/'
+const gaze=resident+'n/',indexed=resident+'o/'
 const living=area+'kyoto-living-r21/',laboratory='tools/kyoto-living/'
+const headChecks=['tools/kyoto-actor/legacy-head.cjs','tests/kyoto-head-policy.test.js']
+const facialShots='open partial shut recover smile lift knit return answer restored right rightLook left leftLook threequarter threequarterLook profile profileLook distance'
+const streetShots='open front face neutral smile brow focus auto bow side back angle step run run2 shop evening night return walk'
+const stills=(dir,shots)=>shots.split(' ').map(key=>dir+key+'.jpg')
 const temple=n=>area+'temple-street-v'+String(n).padStart(2,'0')+'/'
 const page=n=>temple(n)+(n===1?'README.md':n===14?'compile.py':n===13?'寺前町·藤吉郎.html':
   n===15?'寺前町·整街.html':n===16||n===17?'寺前町·横屏.html':n>=18?'Temple.html':'index.html')
@@ -15,10 +23,15 @@ const study=(id,title,tags,entry,scope,modules,options={})=>({
 // Keep each replay independent. Historical comparisons do not silently replace the selected input.
 export const topics=[
   study('kyoto-living','京之町活人城市 · 市井百景','活人城市 京之町 城市生活 町人录 NPC 店主 交货 过桥 分层人口 商业街 人物工坊 多人性能','docs/kyoto-living.md',
-    'R19e 整城生活研究。R49 首页，R60 昼夜火警实测，R64 构建待复验。旧头模已否决，仅供技术对照。选型先读 docs/kyoto-living-handoff.md。L 选居民，J 访店，X 招呼，V 跟随，H 净景。','animation navigation resources fire elements',{
-      candidate:living+'index.html',
+    'R19e 整城生活研究。R49 首页，R60 昼夜火警实测，R64 短程复看，R65b 仅在 Astra 验证 UE4 骨序，保留 N 绑定。旧头模已否决，仅供技术对照。仁王人物与千人战场选型见 docs/kyoto-actor-audit.md。L 选居民，J 访店，X 招呼，V 跟随，H 净景。','animation navigation resources fire elements',{
+      candidate:living+'index.html',rejected:legacyHead.rejected,
       views:list(living,'reviews/r49-film.html r49/京之町.html r49/原图全模.html r49/details.html r49/silkroad/silk107.jpg r49/silkroad/oldsave.jpg r48/details.html r47/cost.html r45/details.html r44/details.html r43/details.html r42/bridgefilm/京之町.webm r42/fabricfilm/京之町.webm r42/relayfilm/京之町.webm r42/walkfilm/京之町.webm r39/cameras.html r39/ranges.html reviews/r42-quarter.html r42/京之町.html r42/原图全模.html r42/details.html r42/journey/shop45.jpg r42/cloth/shift31.jpg r41/knees.html r41/details.html r41/silt/sole16.jpg r40/details.html r40/rice/shift30.jpg r39/full.html r39/compare.html reviews/r39-market.html r39/京之町.html r39/原图全模.html r39/details.html r39/repair.html r39/indigo/batch23.jpg r39/silk/after.jpg r38/bridge/road29.jpg r38/kin/merchant.jpg r38/journey/shop31.jpg r38/details.html r37/details.html r36/faces.html r36/details.html r36/submission.html reviews/r32-living.html r32/京之町.html r32/原图全模.html r32/details.html r32/cycle/start.jpg r32/friends/京之町.webm r32/closing/京之町.webm r34/details.html r24/full.html r24/compare.html r17/京之町.html r17/原图全模.html r17/details.html r16/road/京之町.webm r16/bed/rest17.jpg r14b/iron/strike1-1.jpg r16/silk/stage4.jpg r13/brigade/京之町.webm m/reel/京之町.webm n1/full.html r10/size.html q4/dynamic.html r3/split.html r6/route.html r7b/compare.html r8b/selection.html r9d/watch/start.jpg r7b/prayer/worship7.jpg r9d/portraits/q4.jpg r10/rice/hands10.jpg r10/greens/after.jpg n1/visits/counter9.jpg m/diary/bridge.jpg p1/labor/挑担-3.jpg r3/portraits/q4.jpg r2/shops/hands9.jpg q4/repose/sleep.jpg'),
-      files:['docs/kyoto-living-handoff.md',
+      files:[...headChecks,'docs/kyoto-living-handoff.md','docs/kyoto-actor-audit.md','tools/kyoto-actor/ue4-audit.cjs',
+        ...list(laboratory,'standard-rig.test.js pose-capacity.cjs rig-order.js rig-order.test.js skin-pack.cjs skin-stream.js skin-probe.cjs skin-stream.test.js'),
+        'tools/kyoto-actor/jaw-audit.cjs',
+        ...list('tools/kyoto-actor/','cast-build.cjs cast-render.js cast-views.js cast-transfer.py cast-check.py cast-review.html'),
+        ...list('tools/kyoto-actor/','cast-outfit.ps1 cast-outfit.py cast-walk.py cast-walk.js cast-walk-check.py cast-wardrobe.html'),
+        ...list(living,'r65b-rig/sources.json r65b-rig/京之町.html r65b-rig/原图全模.html'),
         ...list(living,'r49/home/report.json r49/reading/report.json r50/night/report.json r51/cost.html r51/cost.json r51/standard/report.json r51/spans/report.json r54/letters.html r54/greens/report.json r54/fan/report.json'),
         ...list(living,'r57/compare.html r57/steady/report.json r57/cloud/report.json r57/regular/report.json r57/orbit/report.json r57/orders/report.json r57/plant/report.json r58/sources.json r59/sources.json r59/night/report.json r59/plant/report.json r59/direct/report.json r59/buffered/report.json'),
         ...list(living,'r60/audit.json r60/day/report.json r60/night/report.json r60/nightfilm/report.json r60/nightfilm/京之町.webm r61/sources.json r62/sources.json r63/sources.json r64/sources.json r64/京之町.html r64/原图全模.html'),
@@ -56,6 +69,37 @@ export const topics=[
         ...list(area,'kyoto-life-r20/atlas-81.webp kyoto-life-r20/atlas.png kyoto-soil-r19e/京之町高清.html kyoto-soil-r19e-native/京之町高清.html kiyosu-pack/prepare.cjs'),
         ...list(area+'kyoto-life-r20/actor-01/n/','四条町人.html 町人原图.html skeleton.json inputs.json'),'tools/kyoto-life/tailor.js','tools/kyoto-life/timers.cjs',
         ...list('tools/kyoto-actor/','bind.cjs render.js columns.js humanoid.js expression.js eyes.js portrait-fit.js floors.js memory.cjs')],
+      compare:['kyoto-actor','costume-atlas','kyoto-ahead']}),
+  study('kyoto-actor','京之町四条町人 · 骨架、近景表情与实走','人物 町人 衣装 表情 皮肤 头部 眨眼 骨骼 GPU 蒙皮 行礼 角色','docs/kyoto-actor.md',
+    '单人历史技术对照。旧头模已否决，保留骨架、动画和绑定工具。P 近看，N 切表情，B 无声应答，X 行礼，C 往返米铺。六轮跟随有超预算样本。','animation navigation resources',{
+      candidate:gaze+'四条町人.html',rejected:legacyHead.rejected,stage:'历史技术对照',
+      views:[...list(gaze,'实景对照.html 町人原图.html motion.webm compare/base.jpg compare/town.jpg eyes/answer.jpg eyes/profile.jpg review/shop.jpg review/run.jpg'),
+        ...list(solo,'四条町人.html 町人原图.html')],
+      files:['docs/kyoto-gaze.md',...list('tools/kyoto-actor/','bind.cjs build.cjs check.cjs cloth.cjs columns.js compare.cjs expression.js humanoid.js maps.cjs movie.cjs path.cjs profile.cjs reference.py render.js report.cjs solo.js'),
+        ...headChecks,'docs/kyoto-actor-audit.md',...list('tools/kyoto-actor/','eyes.js eye-review.cjs portrait-fit.js route.cjs memory.cjs review.html review-check.cjs floors.js floor-check.cjs'),
+        ...list(resident,'cut-l.cjs cut-m.cjs'),
+        ...list(gaze,'skeleton.json inputs.json review/report.json full/report.json compare/view.json cost-1280.json cost-1920.json split-1280.json split-1920.json summary.json eyes/frames.json eyes-full/frames.json album/checks.json follow-1280.json follow-1920.json memory-1280.json memory-1920.json floor-check.json compare/baseNative.jpg compare/townNative.jpg'),
+        ...stills(solo+'eye-baseline/',facialShots.replace(' answer restored','')),
+        ...stills(solo+'review/',streetShots),
+        ...stills(gaze+'eyes/',facialShots).filter(p=>!p.endsWith('/answer.jpg')&&!p.endsWith('/profile.jpg')),
+        ...stills(gaze+'eyes-full/',facialShots),
+        ...stills(gaze+'review/',streetShots).filter(p=>!p.endsWith('/shop.jpg')&&!p.endsWith('/run.jpg')),
+        ...stills(gaze+'full/',streetShots),
+        ...list(indexed,'四条町人.html 町人原图.html inputs.json skeleton.json follow-1280.json follow-1920.json repeat-1920.json review/report.json full/report.json'),
+        ...stills(indexed+'review/',streetShots),...stills(indexed+'full/',streetShots),
+        ...list('tools/costume-atlas/','face-check.cjs refine-head.js head.cjs head.html head-review.cjs'),
+        'tools/portrait.py','tests/portrait_test.py','tests/kyoto-actor.test.js','tools/kyoto-life/timers.cjs',
+        area+'kyoto-life-r20/atlas.png',...list(portrait,'canonical_face_model.obj fit.json town.json fold/0/face.gltf v5/head.glb v5/view02/head-webp.glb v5/view02/bytes.json'),
+        ...list(resident,'workwear.png maps01/portrait.webp maps01/fabric.webp cut.cjs site.json skeleton.json refs.json'),
+        ...list(solo,'skeleton.json inputs.json review/report.json full/report.json compare/view.json cost-1280.json cost-1920.json split-1280.json split-1920.json summary.json motion.webm')],
+      compare:['kyoto-ahead','costume-atlas']}),
+  study('costume-atlas','京之町衣装图鉴与装配关系','织丰 太阁 仁王 町人 分件 骨架 蒙皮 头盔 遮发 LOD Shokuho Taikou LivingWorldNpcs','docs/costume-atlas.md',
+    '本机静态投影和装配清单。按模块核查套装、遮蔽与正权重骨。旧人物未获认可，分件检查不验证整城实玩。','animation resources pose-codec',{
+      candidate:atlas+'衣装图鉴.html',
+      views:[atlas+'review/town.jpg',atlas+'review/angle.jpg',atlas+'review/kit4.jpg',atlas+'review/kit6.jpg',wardrobe+'衣装核查.html'],
+      files:[...list('tools/costume-atlas/','read.ps1 Plate.cs index.cjs build.cjs viewer.html verify.cjs'),
+        ...list(wardrobe,'resolved.json sets.json'),...list(atlas,'records.json sources.json plates.json review/report.json'),
+        ...Array.from({length:688},(_,i)=>atlas+'衣装图鉴-plates/'+i+'.js'),'tests/costume-atlas.test.js'],
       compare:['kyoto-ahead']}),
   study('temple-barrel','寺前町 V21 木桶运动基线','竖缝 桶箍 闪烁 barrel','docs/stability.md',
     '选 PC 标准，确认 barrel，拖镜观察缝隙和上下绳圈。整街和高清等价未签收。','stability',{
@@ -312,6 +356,7 @@ export const topics=[
 
 // Keep a route even for superseded material. These are entry points, not additional approvals.
 export const history=Object.fromEntries([
+  atlas+'衣装图鉴.html',
   ...Array.from({length:22},(_,i)=>page(i+1)),
   ...['a','b','c','d'].map(v=>area+'kyoto-soil-'+v+'/京之町压缩.html'),
   ...['full','native'].map(v=>area+'kyoto-soil-'+v+'/京之町高清.html'),

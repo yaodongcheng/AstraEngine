@@ -459,6 +459,10 @@ motion-share.cjs 用 200 人、固定观察点、30 Hz 模拟先运行 115 帧�
 
 ## 离线重定向
 
+2026-12-30 单骨架整合准备。下方两参数命令仍为旧绑定回归。对新的同一份目标绑定，先用 `node tools/kyoto-actor/ue4-audit.cjs $mesh target.json` 核查已提供的目标，记录独立核准的 targetHash。该检查读取本机模板元数据，不生成目标文件。随后用 `node tools/kyoto-living/motion-retarget.cjs source.json fresh-output.json target.json $pinnedHash`。批处理通过 `importBatch(spec, pinnedHash)` 创建一次转换函数，所有输入共享一个目标。不要把待测动作自报的 hash 当作已确认目标。
+
+目标 JSON 包含 names、parents、rest、bind、up、forward、unit 和 ueBasis。目标需已归一到米、Z 向上、+Y 向前，unit 为 1，bind 为列主序逆绑定数组。ueBasis 仅用于和母版核对，按带符号的源轴序号声明 UE 局部向量到目标坐标的转换，四元数虚部同时处理手性。源动作的 basis 另行声明。未通过参考轴、父级、指纹或逆绑定检查时停止使用该输入。当前进度见[整合审计](../../docs/kyoto-actor-audit.md)。
+
 ```powershell
 node tools/kyoto-living/motion-retarget.cjs source.json fresh-output.json
 ```

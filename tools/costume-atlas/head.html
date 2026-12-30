@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>京之町 · 町人头部复看</title>
+<!--LICENSE-->
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#68706b,#212c2d 76%);color:#eee9db;font:14px/1.65 "Microsoft YaHei",sans-serif}
+header,footer{position:fixed;left:0;right:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:18px 3%;pointer-events:none}
+header{top:0;background:linear-gradient(#132423bb,transparent)}footer{bottom:0;background:linear-gradient(transparent,#0e191bf0)}
+button,a{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;padding:5px 13px;background:#1b292be0;border:1px solid #ffffff45;text-decoration:none;border-radius:4px}
+button:hover,a:hover,button[aria-pressed=true]{background:#e6cda3;color:#192928}strong{font:600 22px SimSun,serif;letter-spacing:.12em}
+small{color:#eacda3;font-size:13px}canvas{display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}#hint{flex:1}#info{margin-left:auto}
+@media(max-width:730px){button,a{font-size:12px;padding:5px 8px}header,footer{gap:6px;padding:9px}#hint{display:none}#info{width:100%}}
+</style>
+<header><strong>京之町　町人</strong><small>头部研究　/　/*LABEL*/</small><span id="hint"></span><a href="原图.html">原图</a><a href="压缩.html">压缩</a><a href="../../../wardrobe/catalog-02/衣装图鉴.html">衣装图鉴</a></header>
+<footer><button id="front">正面</button><button id="turn">转头</button><button id="side">侧面</button><button id="rear">发髻</button><button id="motion">播放动作</button><button id="blink">闭眼</button><button id="light">逆光</button><span id="info">载入本机模型…</span></footer>
+<script type="importmap">/*IMPORTS*/</script>
+<script type="module">
+import * as T from 'three'
+import {GLTFLoader} from 'loader'
+const id=s=>document.getElementById(s)
+const glb=Uint8Array.fromBase64('/*GLB*/')
+const {scene,animations}=await new GLTFLoader().parseAsync(glb.buffer,'')
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+document.body.prepend(renderer.domElement)
+const cam=new T.PerspectiveCamera(24,1,.01,3)
+const fill=new T.HemisphereLight(0xf1f7ff,0xd4afa1,1.28),key=new T.DirectionalLight(0xffebd4,2.15)
+const rim=new T.DirectionalLight(0xc9e4ff,.78)
+rim.position.set(-1,1,-2)
+const world=new T.Scene()
+world.add(scene,fill,key,rim)
+const mixer=new T.AnimationMixer(scene)
+mixer.clipAction(animations[0]).play()
+const head=scene.getObjectByName('Head_and_neck')
+const surface=renderer.domElement
+let yaw=0,pitch=0,dist=.84,playing=false,closed=false,backlit=false,last=0,time=0,dirty=true,clipBlink=0
+function resize(){
+ renderer.setSize(innerWidth,innerHeight)
+ cam.aspect=innerWidth/innerHeight
+ cam.updateProjectionMatrix()
+ dirty=true
+}
+window.onresize=resize
+resize()
+const view=a=>{yaw=a;pitch=0;dist=.84;dirty=true}
+for(const [k,v] of Object.entries({front:0,turn:.76,side:-1.54,rear:3.14}))id(k).onclick=()=>view(v)
+function change(k,on){id(k).setAttribute('aria-pressed',on);dirty=true;return on}
+id('motion').onclick=()=>{playing=change('motion',!playing);id('motion').textContent=playing?'暂停动作':'播放动作'}
+id('light').onclick=()=>{backlit=change('light',!backlit)}
+id('blink').onclick=()=>{closed=change('blink',!closed)}
+surface.onpointerdown=e=>surface.setPointerCapture(e.pointerId)
+surface.onpointermove=e=>{
+ if(!surface.hasPointerCapture(e.pointerId))return
+ yaw+=e.movementX*.01;pitch=T.MathUtils.clamp(pitch+e.movementY*.008,-1,1);dirty=true
+}
+surface.onwheel=e=>{dist=T.MathUtils.clamp(dist+e.deltaY*.0006,.4,1.42);dirty=true}
+surface.ondblclick=()=>view(0)
+function render(ms){
+ const dt=Math.min(.08,(ms-last)/1000)
+ last=ms
+ if(playing||dirty){
+  if(playing)time+=dt
+  head.morphTargetInfluences[0]=clipBlink
+  mixer.setTime(time)
+  clipBlink=head.morphTargetInfluences[0]
+  if(closed)head.morphTargetInfluences[0]=1
+  scene.rotation.set(pitch,yaw,0,'YXZ')
+  key.position.set(2,2,backlit?-3:3)
+  fill.intensity=backlit?.66:1.28
+  cam.position.set(0,.012,dist/Math.min(1,cam.aspect*1.16))
+  renderer.render(world,cam)
+  id('info').textContent='拖动旋转　滚轮缩放　·　提交 '+renderer.info.render.triangles.toLocaleString('en-US')+' 面　'+renderer.info.render.calls+' 次绘制'
+  dirty=false
+  window.inspection={yaw,pitch,time,closed,backlit,dist,playing,blink:head.morphTargetInfluences[0],faces:renderer.info.render.triangles}
+ }
+ requestAnimationFrame(render)
+}
+requestAnimationFrame(render)
+</script></html>

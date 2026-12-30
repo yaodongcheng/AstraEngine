@@ -39,7 +39,17 @@ export function livingRig(anim,human,emit){
  }
  const limbs=['l','r'].map((suffix,i)=>{
   const j=name=>id[name+'_'+suffix]
-  return {j,s:i?1:-1,arm:anim.createLimbIK(parents,j('hand')),pole:[i?.414:-.414,.002,.824],legIK:anim.createLimbIK(parents,j('foot'))}
+  // The calf twist can sit between calf and foot in the palette.
+  const legSlots=['thigh','calf','foot'].map(name=>7*j(name))
+  function saveLeg(){
+   const saved=new Float32Array(21)
+   for(let b=0;b<3;b++)for(let k=0;k<7;k++)saved[b*7+k]=pose[legSlots[b]+k]
+   return saved
+  }
+  function restoreLeg(saved){
+   for(let b=0;b<3;b++)for(let k=0;k<7;k++)pose[legSlots[b]+k]=saved[b*7+k]
+  }
+  return {j,s:i?1:-1,saveLeg,restoreLeg,arm:anim.createLimbIK(parents,j('hand')),pole:[i?.414:-.414,.002,.824],legIK:anim.createLimbIK(parents,j('foot'))}
  })
  const bound=x=>min(1,max(0,x))
  const tau=PI*2
@@ -1043,7 +1053,8 @@ export function livingRig(anim,human,emit){
  // IK retains twist from the incoming leg pose. Seed it with the same small
  // knee bend on every attempt, independent of a previous actor's breath.
  for(const {j,s} of limbs)leg(j,s,0,1,0,0,.006,0,0,0,0,0,0)
- const kneeSeed=pose.slice(),entering=rest.slice(),legRest=[]
+ for(const limb of limbs)limb.kneeSeed=limb.saveLeg()
+ const entering=rest.slice(),legRest=[]
  function seated(a,w,cross,sleep,local,left,right){
   if(w<.075)entering.set(pose)
   const side=(a.id||0)%2?1:-1
@@ -1062,7 +1073,7 @@ export function livingRig(anim,human,emit){
   const look=(a.look||0)*(1-sleep)+.068*sin(local*1.09)*(1-sleep)
   turn(id.neck_01,-.088*q-.152*nod,.34*look,.061*nod*side)
   turn(id.head,-.023-.147*transition-.223*nod+.024*sin(local*1.39),.66*look,.097*nod*side)
-  for(const {j,s,legIK,arm} of limbs){
+  for(const {j,s,legIK,arm,saveLeg,restoreLeg} of limbs){
    const lead=s===side
    const fold=cross?ease((w-(lead?.52:.09))/.41):ease((w-(lead?.24:.05))/.69)
    const floor=s>0?right:left
@@ -1072,9 +1083,8 @@ export function livingRig(anim,human,emit){
    // Cache only this exact lower-body end pose, never a whole character.
    const key=(side>0?4:0)+(cross?2:0)+(s>0?1:0)
    const fixed=w===1&&left===0&&right===0
-   const start=j('thigh')*7
    if(fixed&&legRest[key]){
-    pose.set(legRest[key],start)
+    restoreLeg(legRest[key])
    }else if(cross){
     const pitch=lead?.45*sin(PI*fold)**2:0,c=cos(.5*pitch),d=sin(.5*pitch)
     const open=ease((w-.14)/.86),yaw=s*(lead?1.68:1.90)*fold
@@ -1089,7 +1099,7 @@ export function livingRig(anim,human,emit){
     const z=floor+foldedHeight(pitch)+.002*sin(PI*fold)
     legIK(pose,[x,y,z],[s*(.103+.04*q),.78,.44-.39*q],{orientation:[sin(pitch*.5),0,0,cos(pitch*.5)]})
    }
-   if(fixed&&!legRest[key])legRest[key]=pose.slice(start,start+21)
+   if(fixed&&!legRest[key])legRest[key]=saveLeg()
    turn(j('ball'),0)
    const contact=ease(w*2.08)
    turn(j('upperarm'),-.02,s*.048,-s*(.087+.182*sin(PI*ease(w/.47))))
@@ -1163,10 +1173,10 @@ export function livingRig(anim,human,emit){
   // the toes through the mat. Solve ankle support in the turning frame
   // and use the intended knee position to keep both knees flexed.
   const az=yaw*PI*.5,roll=side*PI*.5,U=cos(az),V=sin(az),R=cos(roll),S=sin(roll)
-  for(const {s,j,legIK} of limbs){
-   const lower=s>0,start=j('thigh')*7,fixed=q===1&&floor===0,key=+lower
+  for(const {s,j,legIK,saveLeg,restoreLeg} of limbs){
+   const lower=s>0,fixed=q===1&&floor===0,key=+lower
    if(fixed&&bedLegs[key]){
-    pose.set(bedLegs[key],start)
+    restoreLeg(bedLegs[key])
     continue
    }
    const x=s*.103*R-.014*S,z=pose[hip+2]-s*.103*S-.014*R
@@ -1187,7 +1197,7 @@ export function livingRig(anim,human,emit){
    legIK(pose,[pose[hip]+U*fx-V*fy,pose[hip+1]+U*fy+V*fx,zf],
     [pose[hip]+U*kx-V*ky,pose[hip+1]+U*ky+V*kx,zk],
     {orientation:[X*d+W*p,Y*d+Z*p,Z*d-Y*p,W*d-X*p]})
-   if(fixed)bedLegs[key]=pose.slice(start,start+21)
+   if(fixed)bedLegs[key]=saveLeg()
   }
  }
  // A full mat cannot roll under planted knees. Keep a flat middle
@@ -1479,12 +1489,11 @@ export function livingRig(anim,human,emit){
    (desk?.empty?desk.reach*(.334-.11*desk.high-.067*sin(desk.phase)):0)-(shutter?shutter.reach*(.403-.22*shutter.hold):0)
   turn(id.neck_01,-.09*bow+.42*incline+(unload?.171*unload.low:0),.34*look-(unload?.27*unload.side:0),.28*(a.tilt||0))
   turn(id.head,-.023+.024*sin(local*1.47)-.061*bow+.076*m+.126*hurry+.58*incline,.66*look+(focus?focus.idle:1)*.041*sin(local*.91)-.048*m*sin(r),.72*(a.tilt||0))
-  for(const {j,s,arm,pole,legIK} of limbs){
+  for(const {j,s,arm,pole,legIK,kneeSeed,restoreLeg} of limbs){
    const tilt=demo||a.lod?0:(s<0?a.pitchL:a.pitchR)||0
    const lock=!folding&&lockFeet&&(s>0?feet.right:feet.left)
    if(folding){
-    const offset=j('thigh')*7
-    for(let k=offset;k<offset+21;k++)pose[k]=kneeSeed[k]
+    restoreLeg(kneeSeed)
    }else leg(j,s,phase,stride,m,hurry,drop,min(.33,max(-.33,s<0?left:right)),sit,squat,.055*twist*cos(step)+shift,.063*Math.abs(twist)*max(0,s*sin(step))**2,tilt,lock?.swing)
    if(lock&&lock.push+Math.abs(lock.X)+Math.abs(lock.Y)+Math.abs(lock.turn)+lock.lift>.00001){
     const swing=lock.swing

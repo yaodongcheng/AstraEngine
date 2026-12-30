@@ -1,5 +1,7 @@
 # Astra 成果复用与视觉回归
 
+先运行 `node tools/astra.js ledger 弃用` 查看专题退回记录。可用 `node tools/astra.js ledger face-01/v5` 追查旧头模影响的单人和整城入口。文件齐全、技术测试通过和旧页可运行都不改变退回结论。[退回记录维护方法](governance.md#退回与弃用)
+
 京之町人物先读[人物与千人场景整合交接](kyoto-living-handoff.md)。用户已否决 `face-01/v5` 头模，R49 首页及 R64 实验页只供技术联调和历史对照。核对实际加载的头部、身体、服装和动作来源。选型时对照《阵前》《烬关》成品与共享渲染代码，先查分件与骨架，再判断可复用范围。
 
 京之町多人与店铺交互先用 `node tools/astra.js study --id kyoto-living --strict` 找到[市井百景](kyoto-living.md)。从完整街道进入、跟人、交易、离区后重访，再在工坊排查动作和遮蔽。优先从本机 index.html 进入，核对页面底部版本号和实际查询参数。R32 的 living 包括三扇活动门所在的铺面、扩充工作台、装束和参拜。R34 另开 yoke、deskLens，R35 另开 showers、locks、complexion。R39 使用 market 组合，包含随身伞、按货名配色、显式面部索引、隐藏原发分段及主动提交命令。R38 单独打开 headRanges 会破坏脸部显示。对照入口和原始测量的查询参数须一起保留。这些试验均非发行功能。单人 N、O 仍由 kyoto-actor 单独管理。多人的短测不替代室内、夜间或长时连续跨区验证。

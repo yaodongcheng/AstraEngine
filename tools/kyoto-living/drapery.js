@@ -1,3 +1,4 @@
+import {humanoid} from '../kyoto-actor/humanoid.js'
 // One pass over the existing, already tailored N body before panelLevels.
 // Cut-m maps the front and back of the same rounded shoulder onto two
 // orthographic views. At the side the derivative of sin(theta) vanishes.
@@ -92,7 +93,8 @@ export function draperyTailor(v,pieces){
 // A second skin for the SAME front apron when worn over a continuous
 // skirt. The fixture and equipment id stay "apron"; the rendering alias
 // is private. No new shader, uniforms, materials or controls.
-export function draperyApron(ward){
+export function draperyApron(ward,human=humanoid()){
+ const id=human.index
  const src=ward.parts.find(p=>p.id==='apron')
  const {min,max,hypot}=Math
  const sat=x=>min(1,max(0,x))
@@ -123,7 +125,7 @@ export function draperyApron(ward){
    v[k+3]=nx/r;v[k+4]=ny/r;v[k+5]=nz/r
   }
   for(let k=0;k<18*w*(h+4);k+=18){
-   const x=v[k],thigh=x<0?28:55
+   const x=v[k],thigh=x<0?id.thigh_l:id.thigh_r
    // Take a little length out at the centre. A broad curved hem keeps
    // both tapes clear of the cloth compressed under the palms. Apply the
    // inverse transpose of the same warp to the existing cloth normals.
@@ -139,13 +141,13 @@ export function draperyApron(ward){
    }
    const z=v[k+2]
    if(z>=.94){
-    v[k+9]=1;v[k+10]=2;v[k+11]=sat((z-.94)/.21)
+    v[k+9]=id.pelvis;v[k+10]=id.spine_01;v[k+11]=sat((z-.94)/.21)
    }else if(z>=.820){
     // A little give at the waist. An exact copy of the skirt's weights
     // makes the apron fold into the obi halfway through kneeling.
-    v[k+9]=1;v[k+10]=thigh;v[k+11]=sat((.94-z)/.147)
+    v[k+9]=id.pelvis;v[k+10]=thigh;v[k+11]=sat((.94-z)/.147)
    }else{
-    v[k+9]=28;v[k+10]=55;v[k+11]=sat(.5+x/.216)
+    v[k+9]=id.thigh_l;v[k+10]=id.thigh_r;v[k+11]=sat(.5+x/.216)
    }
   }
   for(let j=0;j<4;j++)for(let c=0;c<w;c++){
