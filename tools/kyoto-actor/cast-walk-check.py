@@ -18,7 +18,11 @@ for i,name in enumerate(rig['names']):
  q[name]=q[par]*r if i else r
  p[name]=q[par].apply(m[:,i,:3])+p[par] if i else m[:,i,:3]
 def diff(a):return np.roll(a,-1,axis=0)-a
-if data.get('cadenceOnly'):
+if data.get('clip'):
+ assert data['clip']=='行走' and data['strides']==2
+ assert len(m)==data['frames']==252 and data['stride']==1.235
+ assert np.isclose(len(m)/data['hz'],2*1.235/1.18)
+elif data.get('cadenceOnly'):
  assert data['name']=='CMU Graphics Lab 02_02'
  assert len(m)==data['frames']==142 and data['stride']==1.21*71/60
  assert data['hz']==120 and data['cadenceOnly']['frames']==71
@@ -31,7 +35,7 @@ for k in ['pelvis','head','foot_l','foot_r','hand_l','hand_r']:
  assert speed[-1]<1.8
 for i,s in enumerate('rl'):
  foot=p['foot_'+s]
- phase=(np.arange(len(foot))/len(foot)-.5*i)%1
+ phase=(np.arange(len(foot))*data.get('strides',1)/len(foot)-.5*i)%1
  plant=(phase>=.12)&(phase<.40)
  drift=np.ptp(foot[plant,:2]+phase[plant,None]*[0,data['stride']],axis=0)
  assert drift.max()<.0001 and np.allclose(foot[plant,2],.095,atol=.0001)

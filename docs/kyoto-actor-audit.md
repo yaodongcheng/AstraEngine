@@ -4,7 +4,163 @@
 
 ## 本轮交接与经验
 
-**继续从 r13 复看。用户指定的日式前走原轨尚未接入。** 人物改善得到过正面反馈，单人外观、动作与批量扩展仍未签收。实景全部使用自研 AstraEngine。保留 R19e 和原城市入口，单人试验没有替换 1,705 名逻辑居民。
+### 四条市多人实景 · r47
+
+用户要求把单人扩展成一群人。保留 [r45 单人版](../ResourceLibrary/characters/studies/kyoto-cast-local/r45/京之町.html)，新增 [多人实景](../ResourceLibrary/characters/studies/kyoto-cast-local/r47/京之町.html) 和 [固定时步实录](../ResourceLibrary/characters/studies/kyoto-cast-local/r47/市井人群实录.mp4)。默认 36 人，可选 18、54。按 1–4 切换街口、铺前、俯看、跟拍，J 换人，空格暂停人群，H 隐藏或恢复控制条。WASD 和拖动可离开预设机位。
+
+- 沿用 R19e、11/14 头身与下颌、织丰农衣和市井 1.0.0。保留 r45 的离线接触求解，不另画骨骼动作。默认 24 人在四条市往返、12 人在路边，调度选用 11 段库动作。通过路程驱动步相，配对交谈者轮流说话和点头。身高、衣裤染色、斗笠与头巾有变化，所有人仍共用一套脸和衣型。没有采用已否决的 face-01/v5。
+- 复看了旧版人群，核对 Taikou3d 的 front、emberfall 与 shared/character-render.mjs。后者 58 骨架和当前 68 骨顺序不同。复用 Astra 的 affine.js、wardrobe.js 和单人材质，每人一行浮点矩阵，按部件与道具实例化，保留 4/8 权重、投影和水面反射。未引入游戏依赖，未改公开包。r46 初版的连续空手队列、跟拍换人索引和铺前相机挡路已调整。
+- 用新目录名执行 `node tools/kyoto-actor/cast-build.cjs rNN --shokuho --crowd`。复测命令为 `python -B tools/kyoto-actor/cast-check.py r47`、`node tools/kyoto-actor/town-library-check.cjs r47`、`node tools/kyoto-actor/street-check.cjs r47`。本机回读 49 段共 5830 帧，三档各四机位的 WebGL 上传快照中，386 份稳定姿势与逐人采样一致。跨动作混合时只核对实例位置和索引。三档分别在页面里加速推进 240 秒，最小中心距 1.105 米。另测临时挡路后恢复通行。
+- 本机 Chrome / RTX 4060 Ti，1280×720，默认街口，预热后各采 120 个帧间隔。18、36、54 人平均 60.2、60.1、59.9 FPS，帧间隔 P95 分别 21.1、18.4、19.9 ms。街口视锥内分别 14、27–28、37–39 人。54 人俯看另一次抽查有 46 人在视锥内。录像用固定时步，性能另测。
+- 仅覆盖一段街道的循环路线和固定店前站位。跟拍和铺前视线会被经过的行人遮挡。距离测试没有覆盖手指、衣摆及道具之间的全部碰撞。人物差异、全城生活调度、长时间性能与美术仍待验证。原件及衍生成品均留本机研究。
+
+### 按接触几何求解手部 · r45 可选试验
+
+用户要求停止逐动作调参。本轮保留 11/14、织丰农衣、京之町 R19e 和市井 1.0.0 原始轨道，在相同基础手模上关闭旧版 12 套专用手型和两段手臂特调。[11 段同帧三栏录像](../ResourceLibrary/characters/studies/kyoto-cast-local/r45/review/手与道具对照.html) · [实机场景](../ResourceLibrary/characters/studies/kyoto-cast-local/r45/京之町.html) · [未适配](../ResourceLibrary/characters/studies/kyoto-cast-local/r45/review/raw.json) · [适配后](../ResourceLibrary/characters/studies/kyoto-cast-local/r45/review/hands.json)。左栏是同一基础手模，原道具与原轨道，中栏为 r42，右栏为 r45。此处对照的是手部接触，视频按同一实景机位、时间和裁切播放。保持旧版入口和原始库不变。尚未美术验收或切换默认版本。
+
+1. [离线求解器](../tools/kyoto-actor/town-contact.cjs)先在手掌局部坐标跟踪杆轴，或在刚体坐标跟踪两腕。只处理整段稳定的抓握。旋转桶身不改变提梁轴线，三个用桶动作可以共享一套判断。原始手指姿态变化、接触不稳定、解不可达或腕部方向偏折过大时跳过。按资产标签关联道具，按轨道哈希存旋转，求解过程无动作名、编号、道具名分支。
+2. 对侧夹持从表面射线估计支撑点，握杆从现有网格环恢复轴线、半径和锥度。用蒙皮顶点拟合掌面和手指，补查网格边与凸起相交，再逐指闭合。r44 初版绢布只有一个区域靠近道具，r45 复测两手均有五区近接。整段选择统一的绕杆角与肘部摆角。参考 Taikou3d 烬关 winch 的离线双臂求解方式，直接复用 Astra 的 twoBoneIK、createLimbIK、createPoseWriter 和 createMeshQuery。夹具和角色骨序均使用本项目数据，无跨项目运行依赖。对挂在腕骨的道具反算挂接变换，避免校正手时带走道具。
+3. 实测 49 段、5,830 帧。自动接受 11 段共 17 个单手接触，1,837 个单手帧。按目标手和目标道具计，手边与道具表面相交从 1,837 降至 0。每手每帧六区中至少五区存在 3 毫米以内的表面见证点。烘焙帧及相邻帧中点道具顶点的最大轨迹差小于 0.009 毫米。单段 49% 位置的 49 份浏览器蒙皮矩阵与独立重算最大差 0。将所有动作名、查找键和道具 ID 匿名化后重算，关节旋转与道具顶点逐项一致。提桶右腕表面折角从 77.13° 降至 53.13°，记账右腕从 48.46° 升至 58.28°。监测值与求解中的前臂到手部朝向夹角定义不同。
+4. **局限**。全库手与道具相交提示由 20 段降至 12 段。已求解的 11 段中，泼水、研药、记账的左手仍分别有 25、110、121 帧相交。其余 38 段未应用旋转适配，含无需持物的动作。锻打候选腕角 77.3° 超过试验上限 65°，已拒绝。未做全身、衣物或所有连续时间碰撞证明。称米自动得到双手侧夹，未复现 r42 托底。当前依赖城市骨序、道具局部横轴及导出器环拓扑，尚未证明不同骨架通用。
+
+后续按接触开始、持续、释放分段，联合判断两手、支撑面法向与重力方向，区分下托、侧夹、捏持、环握。先排除会造成腕角恶化、掌背接触、跨帧跳变、工具离轨的解。用同一校验集加入不同手型和旋转过的道具再评估提炼。首轮仍属研究工具，无引擎接口或依赖变更。
+
+复测时以空闲版本目录运行 `node tools/kyoto-actor/cast-build.cjs <版本> --shokuho --contacts`。用该版本运行 cast-check.py 和 town-library-check.cjs。分别将 `node tools/kyoto-actor/town-hands.cjs <版本> --digits --unfitted` 与去掉 `--unfitted` 的输出存为对应 review/raw.json 和 review/hands.json。已录制的 r45 可直接运行 `node tools/kyoto-actor/town-contact-check.cjs r45 ResourceLibrary/characters/studies/kyoto-cast-local/r45/review/palette.json --audit`，新构建须另采浏览器矩阵。
+
+### 原播放器与换手隔离复测 · r21 / r42
+
+用户要求停止按动作名逐一调参，定位原始素材与重定向的共用问题。本轮只查因，保留现有页面和对照，不追加逐段修正。范围仅为实际加载的 [市井动作 1.0.0](../ResourceLibrary/animation/jp-sengoku/packages/town-1.0.0/index.html)，不外推到通用动作 1.1.3 或更早的制作源文件。[原包称米](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/原包核查/称米.mp4) · [原包锻打](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/原包核查/锻打.mp4) · [原包盘坐](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/原包核查/盘坐.mp4) · [49 段三组数据](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/原包核查/原包与换手对照.json)
+
+- 已核对 index.html 指纹和内嵌 GLB 与独立文件的一致性。原播放器的临时副本仅增加定时采样和近景机位。按原动画每个采样时刻读取 Three.js 的 68 骨蒙皮矩阵，按名称和 (x,−z,y) 转到城市坐标。与 r21、r42 未叠加适配的原始动画缓存各比对 5,830 帧，平移分量最大差 0.000243 毫米，旋转矩阵元素最大差约 2.38×10⁻⁷。没有发现整体轴向、骨序或绑定矩阵转换错误。
+- 固定原播放器矩阵和 HTML 配套道具，依次用 GLB 原手、r21 基础手、r42 基础手，均不叠加专用握姿。按手部主权重区域的网格边与对侧三角面检测。诵念双手相交分别为 0、227、0 帧，共 301 帧。研药分别为 0、54、0 帧。只换手模就会改变接触结果。原包称米 121 帧均检出双手相交及两手与米斗相交。原包盘坐左侧前臂与腕至中指根方向最大夹角 105.26°，与 r42 表面截面角口径不同。原包的接触不能直接作为正确目标。旧 hands.json 的 source_* 使用当版道具和当版播放矩阵，仅用于换手对比。
+- r21 和 r34 米斗均全权重绑定右手，r34 相对原包将 944 个顶点在城市绑定空间统一移动 (−44,+41,−10) 毫米。此处人为偏移未约束双掌托底，加重了脱手。r42 现有逐段修正仍是技术对照。后续通用方案应先统一掌心与指根基准，依据接触面、握柄轴和支撑关系约束双手与刚体，以原始动作作参考，并分别验证失去接触与穿入。不可把相交为零直接判为握持正确。
+
+### 称米双手托底与全部市井动作复查 · r42
+
+用户在图录第 41 段指出米斗悬空，要求修改并复查其余动作。旧版米斗按右腕固定偏移，两手仍握空，原有手与道具互穿检查无法发现托空。保留 11/14、织丰衣装、京之町实景和本机市井 1.0.0 源包。图录按类别排序，称米在原包中为第 38 段。[同机位半速对比](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/称米托底对比.mp4) · [原速近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/motion/close/38.mp4) · [手部复查](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/手部复查.html) · [动态图录](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/市井动作图录.html) · [原始统计](../ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/hands.json)
+
+- [构建时适配](../tools/kyoto-actor/cast-grips.py)按原动作 121 个时刻，将盒底中心沿原右腕局部竖轴下移 20 毫米。由同一盒底和两个掌托位置反求左右上臂、前臂和手腕旋转，保持原骨长、抬落节奏和刚性米斗。仅在该段播放副本应用六个旋转适配。未替换源动作、增加程序化动作或改引擎接口。
+- 以蒙皮后的盒底、左右侧壁分别检查掌面、指腹、拇指。每侧每帧有 20 个点在盒底 0.5 毫米内，三类最近间隙均约 0.02 毫米，未检出手穿盒。盒底板中心轨迹相对校准目标最大误差小于 0.001 毫米。
+- r37 暴露其余 48 段的指间交叉。调整共用手模的指根间距，另调撑伞右拇指。r41 记账中指进入笔杆约 0.11 毫米，r42 校准后最近余量约 0.34 毫米。49 段共 5,830 帧未检出双手互穿或同手不同指间相交。混合指缝、单指自身、采样之间和伞布未覆盖。锻打右腕表面最大 21.70°，两个落点保留。诵念持珠段接触复测通过。
+- **17 段几何提示，另有 2 段缺交互物**。14 段检出手与道具表面相交，包括搬箱、搬运米袋、推车、取水、泼水、研药、记账左手、展扇、展开绢布、交接、开门、关门、侧卧和撑伞左手。盘坐、提桶、泼水、扫地、侧卧共 5 段腕部表面折角超过 60°，其中两段重叠。优先查盘坐 6.63 秒、侧卧 5.87 秒及搬运类接触。相交次数不能说明深度，腕角仅作筛查。抽帧发现单人图录「整理货物」「拿取 / 放置」只有动作，缺交互物，单列待复查。合计 19 段，余下 30 段未检出所列问题，仍不能据此认定所有握向、悬空和美术表现均通过。
+- 复测用 `python -B tools/kyoto-actor/cast-check.py r42`、`node tools/kyoto-actor/town-library-check.cjs r42`、`node tools/kyoto-actor/town-strike-check.cjs r42 ResourceLibrary/characters/studies/kyoto-cast-local/r42/review/palette.json`。核对原包 2,624 个通道和浏览器各段采样矩阵，最大差 0。将 `node tools/kyoto-actor/town-hands.cjs r42 --verify-grips --digits` 输出以 UTF-8 存到该版 `review/hands.json`，用对应版本实录及 `motion/viewer.json` 运行 `node tools/kyoto-actor/town-gallery.cjs r42 --hands`。保留旧图录，素材与候选演示仅供本机复查。
+
+### 锻打握向与右臂重定向 · r34
+
+用户指出 r30 抬锤时掌心外翻。复查近景发现 r30 为贴合锤柄叠加了固定 −122° 前臂旋转，柄尾逼近额头，旧检查只看折角与互穿，未检查握向。该做法已撤下。复用市井 1.0.0、11/14、织丰农衣和京之町原机位。[同机位半速对比](../ResourceLibrary/characters/studies/kyoto-cast-local/r34/review/锻打手腕对比.mp4) · [原速近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r34/motion/close/35.mp4) · [动态图录](../ResourceLibrary/characters/studies/kyoto-cast-local/r34/市井动作图录.html) · [逐段检查](../ResourceLibrary/characters/studies/kyoto-cast-local/r34/review/hands.json)
+
+仅「锻打」改变。保留原包和所有采样时刻，[构建脚本](../tools/kyoto-actor/cast-grips.py)按原腕高、腕部俯仰和肩位离线重定向右上臂、前臂和手腕三个局部旋转，使用固定骨长向外侧解肘。玩家看到的抬手位置和挥锤弧线有调整。手指沿斜握的木柄收紧，木柄与锤头以同一个握持坐标系绑定。播放时只对这一段的内存副本应用重定向数据。原始素材、其他 48 段和引擎公开接口不变。
+
+- r31 校准时发现柄轴方向取反，r32 小指穿柄，r33 拇指与食指以及中指与无名指相交。r34 以统一柄轴校准五指，保留指节厚度。对全部 105 个源采样做手指分区边面测试，五指之间、双手之间、手与锤和铁砧之间均未检出相交。头部图元 0 的顶点到半径 15 毫米柄轴胶囊最小估计间隙约 221 毫米，手背轴在人体右向的投影始终为正。右腕截面最大折角约 21.71°。同手检查只统计主权重属于不同指头的边和面，未覆盖单指自身、指根过渡三角面或采样之间的所有瞬间。
+- 第 26、78 帧（从 0 计）锤头中心最低，约 0.87 和 2.61 秒，与源轨迹两个落点偏差都小于 0.01 毫米。保留原锤头中心高度，锤面与砧面约有 2 毫米间隙。未新增工件和碰撞模拟。性能、美术仍待评估，其他动作已知道具问题另查。
+- 复测依次用 `python -B tools/kyoto-actor/cast-check.py r34`、`node tools/kyoto-actor/town-hands.cjs r34 --verify-grips`、`node tools/kyoto-actor/town-library-check.cjs r34`。源包检查覆盖 2,624 个通道、5,830 帧。实际播放矩阵包含右臂适配，用 `node tools/kyoto-actor/town-strike-check.cjs r34 ResourceLibrary/characters/studies/kyoto-cast-local/r34/review/palette.json` 独立复核落点与浏览器每段进度 49% 处的矩阵，最大差 0。旧版未适配的原始矩阵不可充当新版实机证据。
+
+### 锻打右腕 · r30
+
+用户在 r26 图录第 38 张圈出抬锤时的折腕。r26 的双手互穿和杆距检查漏掉了手腕外形。原版把手沿斜柄转了约 58°，以掌心握点为中心拉动腕和前臂，导致手腕离开骨骼枢轴。保留市井库 1.0.0、11/14、农衣、铁锤头网格和轨迹。仅修改「锻打」的右手、前臂和木柄适配。
+
+[同机位半速对比](../ResourceLibrary/characters/studies/kyoto-cast-local/r30/review/锻打手腕对比.mp4) · [手腕近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r30/motion/close/35.mp4) · [49 段动态图录](../ResourceLibrary/characters/studies/kyoto-cast-local/r30/市井动作图录.html) · [京之町](../ResourceLibrary/characters/studies/kyoto-cast-local/r30/京之町.html)
+
+在腕关节建立固定握持坐标系，握点和锤头上的装柄位置确定柄轴。渲染时将该固定变换施加在右腕和五指的蒙皮矩阵上，前臂沿皮肤截面中心转动。原动画、源骨骼矩阵与铁锤头均保留。r27 的前臂在正面穿出袖口，r28–r30 调整了转轴和腕部衔接。记录见 [r26 复测](../ResourceLibrary/characters/studies/kyoto-cast-local/r30/review/r26-comparison.json) 与 [r30 复测](../ResourceLibrary/characters/studies/kyoto-cast-local/r30/review/hands.json)。
+
+- 同一批前臂、腕和掌部顶点在蒙皮后的截面中心连线，用来近似外形折角。105 帧最大值从 79.73° 降至 36.23°，腕部截面中心距关节最大值从 24.37 降至 7.09 毫米。源骨骼角度仍为 41.92°–72.35°。两种指标不可混用。双手之间以及手与锤、砧之间均未检出边面交叉。侧面抬锤时柄尾贴近额前，头部顶点到柄轴胶囊的最小估计余量约 3 毫米，未做子帧及头部全三角面净距保证。
+- 复测用 `python -B tools/kyoto-actor/cast-check.py r30` 和 `node tools/kyoto-actor/town-hands.cjs r30 --verify-grips`。另核对 49 段、5,830 采样、2,624 通道，浏览器每段取进度 49% 一帧，对照上传的原始骨骼矩阵与手型缓冲。单靠这项检查无法证明最终蒙皮正确。保留了正面、侧面、腰部近景与图录原机位的画面，第 38 张可切换手部近景。
+- 本机研究样段，未签收美术和性能。其他动作沿用 r26 的适配，已知道具相交另行评估。
+
+### 手部修复 · r26
+
+用户要求修复图录第 19 张「诵念」的手部重定向，沿用市井原动作，不生成新动作。保留 11/14 原网格、纹理、指甲和织丰农衣，保留 r22a 作对照。仅替换本机研究样段的手部适配。未改动作包、引擎公开接口和其他项目。
+
+[新版动态图录](../ResourceLibrary/characters/studies/kyoto-cast-local/r26/市井动作图录.html) · [诵念近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r26/motion/close/47.mp4) · [场景](../ResourceLibrary/characters/studies/kyoto-cast-local/r26/京之町.html) · [逐帧统计](../ResourceLibrary/characters/studies/kyoto-cast-local/r26/review/hands.json)
+
+原转换将手部随整条手臂摆到中立位，两个骨架的掌宽、指长和指节方向不同。即使骨骼矩阵正确，皮肤也会相交或捏空。[转换](../tools/kyoto-actor/cast-transfer.py)改为按腕掌和五指逐节建立源与目标局部坐标，按原权重混合并衔接袖口。[握持](../tools/kyoto-actor/cast-grips.py)在构建时用 12 段动作各自的 49% 帧把局部修正反求回绑定空间。米斗与木槌柄另校准握点，保留铁槌头轨迹。播放器只在切换手型时更新同一个顶点缓冲，退出时恢复基础手型。未增添逐帧 IK 或覆盖原始曲线。
+
+- 以 r22a 同一检查方法重跑，诵念、研药、撑伞、锻打、称米的左右手相交从 227、54、14、4、121 帧分别降至 0。其余 44 段也未检出。持珠时段双侧拇指与食指距目标包围球约 0.07–0.32 毫米。右手到桶柄、扫帚或锄柄、笔、伞柄轴的最小距离分别为 12.35、13.35、6.84、11.61 毫米。
+- 49 段共 5,830 个源采样，2,624 条通道。浏览器各取进度 49% 一帧，上传的手部顶点字节与打包数据一致，骨骼矩阵最大差 0。视频循环省略重复尾帧，49 段正片 5,781 帧。近景用同场景衣纹机位录制，原包第 47 段对应图录第 19 张。49 张卡片实播无报错，停在 5 秒切换近景与全身可保持进度。
+- 尚未验收美术和性能。双手检测未覆盖同手指间、衣袖和子帧。仍检出手与箱、米袋、推车、药钵或杵、账本等道具表面相交，部分承托和握持需按近景另判。盘坐等动作的腕部折角仍沿用原轨迹。静态手型切换未做跨动作渐变。
+
+复测使用 `python -B tools/kyoto-actor/cast-check.py r26`、`node tools/kyoto-actor/town-hands.cjs r26 --verify-grips`、`node tools/kyoto-actor/town-library-check.cjs r26 ResourceLibrary/characters/studies/kyoto-cast-local/r26/review/palette.json`。从已校验视频重建图录用 `node tools/kyoto-actor/town-gallery.cjs r26`。新构建需另取未使用的版本目录，按片名匹配视频并重新采集证据。
+
+### 手部重定向排查 · 11/14 与市井库原手模
+
+用户在第 19 张「诵念」卡片圈出双手，要求排查其他动作。保留 town-1.0.0、原始角色、r22a 实景与图录，未改姿势和道具。[动态复看](../ResourceLibrary/characters/studies/kyoto-cast-local/r22a/手部排查.html) · [逐段记录](../ResourceLibrary/characters/studies/kyoto-cast-local/r22a/review/hands.json) · [检查源码](../tools/kyoto-actor/town-hands.cjs)。
+
+给原 GLB 的手部图元与 11/14 双手应用同一套骨骼矩阵、同一批京之町道具。每帧检查左右手相互的边与三角面相交。用主权重划分掌指，按首次命中标注邻近指节。49 段、5,830 个源采样含尾帧。r22a 与 GLB 的 2,624 条通道对照通过，49 段各在进度 49% 的浏览器矩阵最大差为 0。两项证据分开解读。
+
+| 动作 | 11/14 相交帧 | 原库手模相交帧 | 11/14 复看时刻（秒） |
+|---|---:|---:|---|
+| 诵念 | 227 / 301 | 0 | 1.23–8.77，双拇指 |
+| 研药 | 54 / 110 | 0 | 0.30–0.40、0.50–0.94、1.54–1.64、1.71–2.14、2.74–2.84、2.91–3.34 |
+| 撑伞 | 14 / 241 | 2 | 1.10–1.33、6.67–6.83 |
+| 锻打 | 4 / 105 | 2 | 0.87–0.90、2.61–2.64 |
+| 称米 | 121 / 121 | 121 | 0–4，左掌与右中指 |
+
+诵念是持珠、拨珠。沿用原测试的两粒目标珠包围球，半径 6.72 毫米。在 1.45–8.55 秒内，11/14 食指三角面到包围球间隙 6.90–7.17 毫米，拇指 11.47–12.44 毫米，原库相应范围约 −0.01 至 0.34 毫米。前次临时测量的边投影符号有误，已用修正后的独立 NumPy 计算交叉核对 71 个时点。重查时用线段参数 clamp(−a·d / d·d, 0, 1)，a 是珠心到边起点的向量。
+
+握持另查手部顶点到杆轴线段的最短距离。挑担、提桶、取水、泼水、扫地、锄地在两套手上均有顶点进入杆体，最近约 1–2 毫米。记账的右手离笔轴最近 1.20 毫米，原库 6.60 毫米，撑伞的右手离柄轴 1.15 毫米，原库 9.98 毫米。轴距用于筛查，不能直接作为穿透深度。道具交叉仅测手部边对道具三角面，伞排除折叠伞面与活动伞骨。支撑面相交、单手自身穿插、手与身体衣袖、子帧及缺失互动对象都需另验，腕部折角只作提示。
+
+复测用 `node tools/kyoto-actor/town-hands.cjs r22a --review`，去掉 `--review` 仅向标准输出写测量结果。优先检查转换脚本中按整体手臂、手掌和拇指偏移适配中性姿态的部分，按真实关节轴和指长复核。两套手模共有的异常另查握点与动作配合。未修改原始资源，未签收手部外观。
+
+### 49 段市井动作动态图录
+
+用户指出图录只有静帧。原 [r21 图录地址](../ResourceLibrary/characters/studies/kyoto-cast-local/r21/市井动作图录.html) 与 [r22a 动态版](../ResourceLibrary/characters/studies/kyoto-cast-local/r22a/市井动作图录.html) 现在使用同一页面。[静态原版](../ResourceLibrary/characters/studies/kyoto-cast-local/r21/市井动作图录-静态原版.html) 保留。两版京之町实景和原始动作库未改动。
+
+在 r22a 净景下固定光照，按各段原时长在浏览器逐帧采样，核对角色片名和时间。每段取约 30 帧/秒，循环不重复尾帧，共 5,781 帧。首屏展示行走、小跑、奔跑和侧移。可见卡片自动循环，点开可调速、拖动、切换和进入对应实景。保留原地动作与单人道具，未补作交互对象。
+
+原 VP9 视频在本机多路解码出错，改用 VP8 小预览和 H.264 放大播放。两档共 98 个视频逐帧解码通过。Chrome 按原链接逐卡验证 49 段连续出帧，检查分类、暂停恢复、放大切换、半速和窄屏。用 `node tools/kyoto-actor/town-gallery.cjs` 核对本机 r22a/motion/viewer.json、两档视频摘要及源片段并生成 r22a 图录。旧网址为此版的独立副本。视频仅本机使用。
+
+### 11/14 说话时下唇绑定修复 · r22a
+
+跨角色复用见 [角色张口与下颌绑定](jaw-binding.md)。`node tools/astra.js ledger 张口` 可查通用离线工具、无素材回归和本机实景对照。
+
+2026-12-30 用户截图反馈「角色说话时嘴巴骨骼在动 但是嘴没张开」。保留 r21 町人、织丰服装、R19e 街景和全部市井身体轨道。沿用 11/14 原件的上下唇、口腔、牙和舌，未换头，未使用已否决的旧头模。
+
+[打开 r22a](../ResourceLibrary/characters/studies/kyoto-cast-local/r22a/京之町.html) 后点「应答」，或按 1 再按 B。也可手选「交谈」后按 1 近看并拖动进度。[同机位视频](../ResourceLibrary/characters/studies/kyoto-cast-local/r22a/review/应答对照.mp4) 左 r21、右 r22a，固定光照和时间步，同一应答的 49 帧各播三次。
+
+- r21 将面骨并入 68 骨身体时，下颌通道只保留 416 和 437–439，漏掉下唇及下巴的 417–436。新版沿原骨架汇总 416 整个分支，按逆绑定矩阵求转轴，在头部蒙皮前旋转顶点和法线。r22a 另按口腔深度减弱内部受光，并在切换手动动作时清除上一次应答。
+- 口型沿用已有无声应答曲线。手动「交谈」的 5.2 秒按三次短句预览。市井库没有面部轨道，尚未做音素同步。Chrome 复看近景、正面和下颌，验证按钮、B、手动交谈、暂停、拖回起点、切换静立与恢复自动。内唇中线在中性姿态重叠 0.67 毫米，按绑定数据计算应答峰值分离 9.86 毫米。单人技术验证，未扩展至历史整城页，外观与口型待用户评审。
+- 用未占用的版本号运行 `node tools/kyoto-actor/cast-build.cjs <版本> --shokuho`。本次 `python -B tools/kyoto-actor/cast-check.py r22a` 回读权重、唇缝与中性几何通过。`node tools/kyoto-actor/town-library-check.cjs r22a ResourceLibrary/characters/studies/kyoto-cast-local/r22a/review/palette.json` 核对 5,830 帧源数据，49 段各在 49% 进度读回浏览器身体矩阵，与库采样最大差为 0。`npm run check` 通过。未变更引擎接口和内容包。
+
+### 市井全动作 · 仅播放库轨道
+
+2026-12-30 用户接续要求「那你把其他的都接入 先别用程序化生成的」。保留 r18 的 11/14、织丰衣装、R19e 与控制器，替换运行时程序姿态、行走叠加和原步态开关。使用 town-1.0.0 实有轨道，包括原行走，不补造新姿态。已烘焙动画的历史来源不变。排除旧头模作为美术成果，整城旧人物仍只用于技术联调。
+
+[r21 实景图录](../ResourceLibrary/characters/studies/kyoto-cast-local/r21/市井动作图录.html) · [京之町 11/14](../ResourceLibrary/characters/studies/kyoto-cast-local/r21/京之町.html)。左上选择动作、暂停、拖动时间，选「随行为」恢复控制。C 往返米铺，Z 切跑步，X 行礼，B 应答。原有单行走构建显式加 `--walk-only`，历史 r18 保留。
+
+- `node tools/kyoto-actor/cast-build.cjs 新编号 --shokuho` 默认导入 [市井动作 1.0.0](../ResourceLibrary/animation/jp-sengoku/packages/town-1.0.0/README.md)。[导入器](../tools/kyoto-actor/town-library.cjs) 校验原 GLB、动作表和绑定，按骨名与坐标变换复制 49 段、2,624 条通道、5,830 帧。交谈与招呼、惊讶与恐惧、拿取与放置共用片段。成品轨道解压后 SHA-256 为 `64b8a9ed413044787756108e4694bf241edf377c30d964e8e4ee65186d2740e3`。
+- [播放器](../tools/kyoto-actor/town-player.js) 依据状态、工作位和道具选择片段。自动模式按路程推进移动轨，衔接时混合已有片段，移动交谈等保留库内行走下身。门口去掉控制器已执行的横移。无专属片段的行为按运动或静立选择。单人页不内嵌 livingRig，整城替换其骨骼采样器，保留表情、衣装与场景道具逻辑。程序足底锁定已停用，斜坡、门槛、急停及多人交接对位仍需目检。原 GLB 为早期程序动作烘焙，本轮未制作新动作。
+- Chrome 实测 r21 逐段切换、暂停在 49% 位置，读回 4 × 68 矩阵，每段与离线采样最大差为 0。复查 `python -B tools/kyoto-actor/cast-check.py r21` 和 `node tools/kyoto-actor/town-library-check.cjs r21 ResourceLibrary/characters/studies/kyoto-cast-local/r21/review/palette.json`。后者也逐键核对源通道。往返米铺 47 步、两次到达、无阻塞，观察到起步、行走、转身、小跑、奔跑、静立，X/B 分别触发行礼和交谈。r19 着色器精度冲突，r20 交接木箱遮脸、侧卧和伞构图不全、全身机位应答距离不足，已修复并复测。独立演示不包含所有交互对象。
+- 整城 `town-library` 选项仅作历史技术回归，仍受旧头模保护。实测 [town-library-2](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-living-r21/town-library-2/京之町.html?clean&quarter&plant&light=0&follow=R10038) 有 1,705 名逻辑人物。跟拍抽样出现 15 段，另在工坊切换 52 个名称，得到 49 个不同片段，矩阵有限。证据为 r21/review/crowd.json。没有逐一触发所有自然事件或验收整城外观。未替换历史首页，未发布引擎或素材。项目检查 240 项 Node 测试、Python 自测和离线消费均通过。
+
+### 自有市井动作 · 京之町路人（r18 历史）
+
+2026-12-30 用户指定「D:\Astra\ResourceLibrary\animation 用我自己的动作库资源 来给京之町的路人来替换行走动作」。使用自有 `jp-sengoku/packages/town-1.0.0/市井动作.glb` 的「行走」，替换 r17 的 CMU 02_01。保留 R19e、11/14、织丰农衣、城市 68 骨、路线和转身落脚。排除只改步频、战场持刀、外部索引和 face-01/v5 衍生人物。阵前、烬关与共享 character-render 采用另一套 58 槽布局，不能直接套用。人物外观仍待评审。
+
+[r18 实景](../ResourceLibrary/characters/studies/kyoto-cast-local/r18/京之町.html) 按 C 往返米铺，U 切换原程序步态。[同机位原速及半速对照](../ResourceLibrary/characters/studies/kyoto-cast-local/r18/walk-ab.mp4) 左 r17，右 r18，各录 6 秒。单人构建默认用市井动作，旧 CMU 对照显式加 `--cmu`。未修改源库、旧页面、引擎包或游戏锁包。仅本机研究，未做发布和全体居民替换。
+
+- **源轨**　[town-walk.py](../tools/kyoto-actor/town-walk.py) 核对文件及动作表，按骨名、父子关系、局部位移检查绑定。Y 向上变换为 Z 向上，米制。读取 56 条通道，64 个含终点采样重采样为 252 帧。保留两轮左右脚循环，按每轮 1.235 m 推进。接缝取首尾均值，对上身旋转平滑。抬头、手指、挂点及转身接地仍由城市控制。源 GLB SHA-256 为 `e52ada03f6147639483f5255560745be2fc183cc5bee12143e0449673022bf06`，两页共用轨道 SHA-256 为 `abd1d669f8e9ae0ff1084e7d7dcc06bba4fc2a0abfdceef86ea190855736a72d`。
+- **实机**　沿用下文 r17 的 Chrome 固定 60 Hz 设置，去程 915 帧，回程 1080 帧，两版时间、XY、朝向和速度一致，47 步，两次到达，无阻塞。看 r18 目录的四份 ankles.json。取每帧双踝中较小的平面位移，单位 mm。去程低速均值 0.98 → 0.69，峰值 15.33 → 7.67。去程直行均值 0.42 → 0.23，回程直行均值 0.36 → 0.18。去程 [150,600) 稳定段均值均约 0.09，峰值 1.19 → 1.94。该指标不证明整只鞋底全程贴地。
+- **未通过项**　两脚离线支撑中段漂移各小于 0.03 mm。农衣肩部 6 Hz 以上均方根 0.045 mm，峰值二阶差分 0.34 mm。左右肩高差变化范围 12.11 mm，源轨约 12.09 mm，低于旧动捕严格检查的 24–40 mm，保留失败结果和源动作幅度。过槛时镜头转为上身，无法逐帧确认鞋底和衣摆。
+- **多人技术回归**　[walk-town-1 跟拍](../ResourceLibrary/architecture/jp-sengoku/studies/kyoto-living-r21/walk-town-1/京之町.html?clean&quarter&plant&light=0&follow=R10038) 仍含退回头模，仅作技术回归。使用 `town-walk` 构建选项，沿用旧头模显式测试限制。仅外出且空手的流动路人选用，店主、常住、推车、持物、工作及交接沿用原动作。按身宽和路程推进，转向、低速、地形高差交回落脚解算。将跟拍参数换为 `shop=0`，8 次采样中 10 名不同路人的 legWeight 曾超过 0.8，追加 `&legacyWalk` 后为零。另跟拍 R10038，直行上下身权重均到 1。未逐个验收 1,705 名逻辑人物。
+- **复测**　`node tools/kyoto-actor/cast-build.cjs 新编号 --shokuho`，选择未用的 r 加数字。对 r18 运行 `python -B tools/kyoto-actor/cast-check.py r18`、`python -B tools/kyoto-actor/cast-walk-check.py r18`。追加 `--stable-shoulders` 复核上述幅度差异。路人筛选与相位见 [测试](../tests/kyoto-town-walk.test.js)。
+
+### 路人行走 · r17 历史复查
+
+用户本轮要求「用这个日式动作库里面的行走资源来改善京之町的路人行走效果」，并说明已获授权。保留 r13 的 R19e 实景、11/14、织丰农衣、68 骨绑定与米铺路线。目标为日式库前走 3661 / 30，目录是本机解包路径引用，等待用户上传对应 GLB。排除已退回的 face-01/v5、战场持刀动作和仅换周期的方案。战场两套 candidate 和共享 character-render.mjs 仍用 56 骨加双挂点，沿用城市骨架的 contacts 与 plantStep。先单独复测原地转脚，原轨重定向和全城接入未完成。
+
+**转身复看 [r17 原速与半速对照](../ResourceLibrary/characters/studies/kyoto-cast-local/r17/pivot-ab.mp4) 和 [单人页](../ResourceLibrary/characters/studies/kyoto-cast-local/r17/京之町.html)，按 C 去米铺。日式前走原轨尚未接入。** 两侧仍为 CMU 02_01，r13 为对照。单人外观、动作与批量扩展仍未签收。实景全部使用自研 AstraEngine。保留 R19e 和原城市入口，单人试验没有替换 1,705 名逻辑居民。
+
+单人控制器原先没有传转速、时间和步幅，渲染器没有调整城落脚。r17 使用 livingRig.contacts、enableStride 和 plantStep。转身、跨门槛及低速时保留城市下身解算，左右腿各自在摆动时接回直行轨道。双脚平均混合权重看 templeStats.people.legWeight，上身看 captureWeight。对照 r13 的人物、场景、绑定和步行轨道哈希相同。未更改 npm 包、游戏锁包或旧页面。
+
+在离线 Chrome 159 的 960 × 540 窗口用 `?clean&light=0&shot=walk` 和 pc-town/fixed-clock.cjs 固定 60 Hz，预热 10 帧再按 C。三次均 915 帧，时间、XY、朝向、速度与相位一致，24 步到店，无阻塞。r17 目录内保留 r13、r16、r17 各自的 *-ankles.json。截取 WebGL 上传的 4 × 68 矩阵，按第 58、52 骨还原左右脚踝世界位置。每帧取两踝平面位移中较小者，单位毫米。此指标能发现两脚同时滑动，不能证明鞋底全程贴地。
+
+| 条件 | 帧间隔数 | r13 均值 / 峰值 | r16 均值 / 峰值 | r17 均值 / 峰值 |
+| --- | ---: | ---: | ---: | ---: |
+| 速度为零且转角超过 0.01 弧度 | 67 | 8.68 / 34.06 | 0.004 / 0.104 | 均小于 0.001 |
+| 速度大于零且小于 1.2 m/s | 236 | 2.47 / 36.65 | 3.18 / 28.28 | 0.98 / 15.33 |
+| 速度 1.21 m/s 且转角小于 0.001 弧度 | 588 | 0.09 / 1.19 | 0.36 / 23.73 | 0.42 / 8.07 |
+
+r16 双腿同时切回导致滑移峰值。r17 保留了主要转身收益，直走衔接仍劣于原版。稳定直走区间 [150,600) 两版均值 0.09 mm，峰值 1.19 mm。接入日式轨道后要再测衔接、过槛、衣摆及回程。复查命令为 `node tools/kyoto-actor/cast-build.cjs 新编号 --shokuho`（未占用的 r 加数字）、`python -B tools/kyoto-actor/cast-check.py r17`、`python -B tools/kyoto-actor/cast-walk-check.py r17 --stable-shoulders`。人物 11 项和整城动作 54 项测试通过，npm run check 通过。未作发行验收。
 
 | 版本或目标 | 实际姿态来源 | 判断 |
 | --- | --- | --- |

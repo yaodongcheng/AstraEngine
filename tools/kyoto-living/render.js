@@ -1,10 +1,14 @@
 // One row per submitted resident, also referenced by worn parts. No CPU skinning.
 async function livingRenderer(input,anim){
  const {human,reindex}=cityRigOrder(humanoid())
- const rig=livingRig(anim,human),ward=wardrobe(human,paramsK.has('distinct'),paramsK.has('rites'),paramsK.has('yoke'),paramsK.has('locks'),paramsK.has('parasols'),paramsK.has('bundle'),paramsK.has('wares')?shopWares:null)
+ const walk=input.walk&&!paramsK.has('legacyWalk')?passerWalk(anim,human,input.walk):null
+ const rig=livingRig(anim,human,null,walk?.pose),ward=wardrobe(human,paramsK.has('distinct'),paramsK.has('rites'),paramsK.has('yoke'),paramsK.has('locks'),paramsK.has('parasols'),paramsK.has('bundle'),paramsK.has('wares')?shopWares:null)
  rig.enableStride?.(paramsK.has('stride'),paramsK.has('plant'))
  rig.enableFocus?.(paramsK.has('focusPose'))
  rig.bindTools?.(ward.parts)
+ // Retain the wardrobe and scenery helpers. In library builds replace
+ // the entire body sampler before the first frame, including LOD poses.
+ if(input.library)Object.assign(rig,await townPlayer(anim,human,input.library))
  const coarseBones=rig.compactLOD(!paramsK.has('fullRig'))
  const shadow=gpu.shadowMap(gl,1536),tex=gl.TEXTURE_2D
  const width=rig.n*4+7,cap=1024
@@ -422,6 +426,8 @@ async function livingRenderer(input,anim){
   const mirrorTest=(x,y,z,w,v)=>visible(lights.mf,{center:[x,y,z],radius:hypot(w,w,v)})&&
     lights.mask.intersects({center:[x,y,z],half:[w,w,v]},lights.mirrored)
   const still=sim.mode==='still'
+  if(walk){stat.walk=input.walk.name;stat.walkers=0}
+  if(input.library)stat.clips={}
   function prop(a,stock,x,y,w,seen,casts,wet){
    if(!seen&&!casts&&!wet)return
    const idx=take(),base=at(idx)
@@ -629,6 +635,8 @@ async function livingRenderer(input,anim){
     a.palette.set(xfer?.player?duringTrade(a,xfer,()=>rig.sample(a,sim.clock,still)):rig.sample(a,sim.clock,still));a.lodPrev=level
     stat.updated++
    }
+   if(walk&&a.captureWeight>0)stat.walkers++
+   if(input.library&&a.libraryClip)stat.clips[a.libraryClip]=(stat.clips[a.libraryClip]||0)+1
    if(suit.prop==='ledger'&&!suit.bedding&&Number.isFinite(a.ledgerOpen)&&Number.isFinite(a.ledgerProgress)){
     data[o+27]+=(Math.round(clamp(a.ledgerOpen,0,1)*63)*512+Math.round(clamp(a.ledgerProgress,0,1)*511))/32768
    }
@@ -702,5 +710,5 @@ async function livingRenderer(input,anim){
   shade=sunShadowMatrix(sun,eye,23)
   shadow.draw(()=>draw(depth,shade))
  }
- return {prepare,ward,rig,shadow,soles,get shade(){return shade},show:(...args)=>draw(pass,...args)}
+ return {prepare,ward,rig,shadow,soles,walkStride:rig.stride??walk?.stride,get shade(){return shade},show:(...args)=>draw(pass,...args)}
 }

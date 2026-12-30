@@ -100,6 +100,8 @@ function resident(nav,site){
   const attend=!target&&!stop&&near
   const turn=attend?Math.sign(delta)*max(0,abs(delta)-.38):delta
   const step=max(-dt*3.5,min(dt*3.5,turn))
+  a.turnRate=dt>0?step/dt:0
+  a.lastTick=sim.clock
   a.angle+=step
   const ahead=attend?delta-step:delta*.5
   a.look+=(min(.5,max(-.5,ahead))-a.look)*(1-exp(-dt*6))
@@ -117,7 +119,8 @@ function resident(nav,site){
    const high=ground(x,y),left=ground(x-.11*cos(a.angle),y-.11*sin(a.angle)),right=ground(x+.11*cos(a.angle),y+.11*sin(a.angle))
    const desired=.55*high+.225*(left+right)
    a.z+=min(2.35*dt,max(-2.35*dt,desired-a.z))
-   a.phase+=dist/(1.24+max(0,a.speed-1.25)*.34)
+   a.stride=1.24+max(0,a.speed-1.25)*.34
+   a.phase+=dist/a.stride
   }else if(dist>0){a.speed=0;info.blocked++;sim.path.length=0}
   a.strength+=(min(1,a.speed/1.12)-a.strength)*(1-exp(-dt*9))
   a.greetTime=stop?2.3-respond:0

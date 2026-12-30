@@ -6,6 +6,7 @@ const wardrobe=area+'kyoto-life-r20/wardrobe/',atlas=wardrobe+'catalog-02/'
 const resident=area+'kyoto-life-r20/actor-01/',portrait=area+'kyoto-life-r20/face-01/',solo=resident+'i/'
 const gaze=resident+'n/',indexed=resident+'o/'
 const living=area+'kyoto-living-r21/',laboratory='tools/kyoto-living/'
+const cast='ResourceLibrary/characters/studies/kyoto-cast-local/'
 const headChecks=['tools/kyoto-actor/legacy-head.cjs','tests/kyoto-head-policy.test.js']
 const facialShots='open partial shut recover smile lift knit return answer restored right rightLook left leftLook threequarter threequarterLook profile profileLook distance'
 const streetShots='open front face neutral smile brow focus auto bow side back angle step run run2 shop evening night return walk'
@@ -22,11 +23,16 @@ const study=(id,title,tags,entry,scope,modules,options={})=>({
 
 // Keep each replay independent. Historical comparisons do not silently replace the selected input.
 export const topics=[
-  study('kyoto-living','京之町活人城市 · 市井百景','活人城市 京之町 城市生活 町人录 NPC 店主 交货 过桥 分层人口 商业街 人物工坊 多人性能','docs/kyoto-living.md',
+  study('kyoto-living','京之町活人城市 · 市井百景','活人城市 京之町 城市生活 町人录 NPC 店主 交货 过桥 分层人口 商业街 人物工坊 多人性能 路人行走 市井动作 转身 落脚 手部重定向 抓握 诵念 念珠 手指穿插','docs/kyoto-living.md',
     'R19e 整城生活研究。R49 首页，R60 昼夜火警实测，R64 短程复看，R65b 仅在 Astra 验证 UE4 骨序，保留 N 绑定。旧头模已否决，仅供技术对照。仁王人物与千人战场选型见 docs/kyoto-actor-audit.md。L 选居民，J 访店，X 招呼，V 跟随，H 净景。','animation navigation resources fire elements',{
       candidate:living+'index.html',rejected:legacyHead.rejected,
       views:list(living,'reviews/r49-film.html r49/京之町.html r49/原图全模.html r49/details.html r49/silkroad/silk107.jpg r49/silkroad/oldsave.jpg r48/details.html r47/cost.html r45/details.html r44/details.html r43/details.html r42/bridgefilm/京之町.webm r42/fabricfilm/京之町.webm r42/relayfilm/京之町.webm r42/walkfilm/京之町.webm r39/cameras.html r39/ranges.html reviews/r42-quarter.html r42/京之町.html r42/原图全模.html r42/details.html r42/journey/shop45.jpg r42/cloth/shift31.jpg r41/knees.html r41/details.html r41/silt/sole16.jpg r40/details.html r40/rice/shift30.jpg r39/full.html r39/compare.html reviews/r39-market.html r39/京之町.html r39/原图全模.html r39/details.html r39/repair.html r39/indigo/batch23.jpg r39/silk/after.jpg r38/bridge/road29.jpg r38/kin/merchant.jpg r38/journey/shop31.jpg r38/details.html r37/details.html r36/faces.html r36/details.html r36/submission.html reviews/r32-living.html r32/京之町.html r32/原图全模.html r32/details.html r32/cycle/start.jpg r32/friends/京之町.webm r32/closing/京之町.webm r34/details.html r24/full.html r24/compare.html r17/京之町.html r17/原图全模.html r17/details.html r16/road/京之町.webm r16/bed/rest17.jpg r14b/iron/strike1-1.jpg r16/silk/stage4.jpg r13/brigade/京之町.webm m/reel/京之町.webm n1/full.html r10/size.html q4/dynamic.html r3/split.html r6/route.html r7b/compare.html r8b/selection.html r9d/watch/start.jpg r7b/prayer/worship7.jpg r9d/portraits/q4.jpg r10/rice/hands10.jpg r10/greens/after.jpg n1/visits/counter9.jpg m/diary/bridge.jpg p1/labor/挑担-3.jpg r3/portraits/q4.jpg r2/shops/hands9.jpg q4/repose/sleep.jpg'),
       files:[...headChecks,'docs/kyoto-living-handoff.md','docs/kyoto-actor-audit.md','tools/kyoto-actor/ue4-audit.cjs',
+        'tools/kyoto-actor/solo.js','tests/kyoto-actor.test.js',
+        'tools/kyoto-actor/town-walk.cjs','tools/kyoto-actor/town-walk.py','tests/kyoto-town-walk.test.js',
+        ...list('tools/kyoto-actor/','town-library.cjs town-library-check.cjs town-player.js town-controls.js town-props.cjs town-gallery.cjs town-gallery.html'),
+        ...list('tools/kyoto-actor/','town-hands.cjs town-hands.html'),
+        'tests/kyoto-town-library.test.js',
         ...list(laboratory,'standard-rig.test.js pose-capacity.cjs rig-order.js rig-order.test.js skin-pack.cjs skin-stream.js skin-probe.cjs skin-stream.test.js'),
         'tools/kyoto-actor/jaw-audit.cjs',
         ...list('tools/kyoto-actor/','cast-build.cjs cast-render.js cast-views.js cast-transfer.py cast-check.py cast-review.html'),
@@ -93,6 +99,23 @@ export const topics=[
         ...list(resident,'workwear.png maps01/portrait.webp maps01/fabric.webp cut.cjs site.json skeleton.json refs.json'),
         ...list(solo,'skeleton.json inputs.json review/report.json full/report.json compare/view.json cost-1280.json cost-1920.json split-1280.json split-1920.json summary.json motion.webm')],
       compare:['kyoto-ahead','costume-atlas']}),
+  study('kyoto-street-crowd','京之町 · 四条市多人实景','四条市 市井人群 男女老少 人物情绪 有说有笑 多人跟拍 街景人群','docs/kyoto-living-handoff.md',
+    'r47 用 11/14 同一头身测试 18、36、54 人。1–4 切机位，J 换人，空格暂停，H 净景。仅一段街道，人物差异与情绪表现未验收。','animation',{
+      stage:'本机多人技术样段',candidate:cast+'r47/京之町.html',
+      views:[cast+'r47/市井人群实录.mp4'],compare:['kyoto-living','jaw-binding'],
+      files:[cast+'r47/manifest.json','docs/kyoto-actor-audit.md','tests/kyoto-town-library.test.js',
+        ...list('tools/kyoto-actor/','street.js street-people.js street-render.js street-check.cjs cast-build.cjs cast-render.js town-player.js town-props.cjs town-contact.cjs town-contact-check.cjs town-grip-review.html'),
+        ...list(laboratory,'affine.js wardrobe.js')]
+    }),
+  study('jaw-binding','角色张口 · 下颌绑定与唇缝检查','张嘴 开口 嘴巴没张开 说话 口型 嘴型 下巴 嘴唇 下唇 面部 表情 蒙皮 权重 骨骼 交谈 jaw lip mouth speech','docs/jaw-binding.md',
+    '简化骨架前保留下颌分支，按绑定姿态转轴变形并测上下唇间距。京之町 11/14 r22a 近景按 B，手选交谈可拖动。无声应答，未做音素同步。换模型重查权重、转轴与唇缝。','animation',{
+      stage:'离线工具与本机样段',candidate:cast+'r22a/京之町.html',
+      views:[cast+'r22a/review/应答对照.mp4',...stills(cast+'r22a/review/','r22aclose r22afront r22achin r22aend')],
+      compare:['kyoto-living'],
+      files:['tools/jaw_binding.py','tools/test_jaw_binding.py','docs/kyoto-actor-audit.md',
+        ...list('tools/kyoto-actor/','cast-transfer.py cast-render.js cast-build.cjs cast-check.py expression.js town-controls.js'),
+        ...list(cast,'source/npc_11_14.glb r21/京之町.html r22a/manifest.json r22a/review/palette.json')]
+    }),
   study('costume-atlas','京之町衣装图鉴与装配关系','织丰 太阁 仁王 町人 分件 骨架 蒙皮 头盔 遮发 LOD Shokuho Taikou LivingWorldNpcs','docs/costume-atlas.md',
     '本机静态投影和装配清单。按模块核查套装、遮蔽与正权重骨。旧人物未获认可，分件检查不验证整城实玩。','animation resources pose-codec',{
       candidate:atlas+'衣装图鉴.html',

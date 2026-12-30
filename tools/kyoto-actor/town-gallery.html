@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 市井动作实景图录</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f2eddf;--gold:#e9c58c;--line:#36413d;--dim:#abb7af}
+body{margin:0 auto;width:min(94%,1520px);background:#101614;color:var(--ink);font:15px/1.5 "Microsoft YaHei",sans-serif;padding-bottom:6vh}
+button,a,select{color:inherit;background:none;border:0;cursor:pointer;font:inherit;text-decoration:none}
+button{padding:0}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+header,nav,footer,.title,.tools,.caption,.bar{display:flex;align-items:center;gap:14px}
+header,footer,.caption,.bar{justify-content:space-between}
+header{padding:28px 0 19px;flex-wrap:wrap;gap:12px}
+.title{gap:16px}
+h1,h2{margin:0;font:normal 32px/1.35 "Noto Serif SC","Songti SC",SimSun,serif;letter-spacing:.08em}
+.seal{font:18px/1.2 SimSun,serif;letter-spacing:.14em;color:#ffe1c5;background:#873e2c;border:1px solid #ca8164;outline:1px solid #873e2c;padding:7px 10px}
+small,footer,.meta{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.tools{gap:20px}.tools a,.bar a{color:var(--gold)}
+.tools button,.bar button,select{padding:7px 13px;border:1px solid #526059;border-radius:5px}
+.tools button:hover,.bar button:hover,select:hover{background:#354039}
+nav{position:sticky;top:0;z-index:2;background:#101614fa;border-block:1px solid var(--line);gap:clamp(16px,2.8vw,48px);overflow:auto;scrollbar-width:none;margin-bottom:21px}
+nav button{display:flex;gap:7px;align-items:center;white-space:nowrap;padding:14px 1px 12px;border-bottom:2px solid transparent;color:var(--dim)}
+nav button[aria-pressed=true]{color:var(--gold);border-color:currentColor}
+nav button:hover,a:hover{color:#fff}
+nav button:focus-visible{outline-offset:-2px}
+nav small{font-size:12px;color:inherit;opacity:.8}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,305px),1fr));gap:22px 18px}
+.card{display:block;min-width:0;background:#1d2622;border-radius:7px;overflow:hidden;text-align:left;box-shadow:0 0 0 1px #ffffff0a}
+.card:hover{box-shadow:0 0 0 1px var(--gold)}
+.card[hidden]{display:none}
+.stage{display:block;position:relative;aspect-ratio:4/3;background:#252e29}
+video{display:block;width:100%;height:100%;object-fit:contain}
+.expand{position:absolute;top:10px;right:10px;font:18px/30px sans-serif;width:30px;text-align:center;background:#101614af;color:white;border-radius:4px;opacity:0}
+.card:hover .expand,.card:focus-visible .expand{opacity:1}
+.caption{padding:12px 15px;gap:8px;font-size:16px}
+.caption small{margin-left:auto}
+.category{color:var(--dim);font-size:12px;padding-left:10px;border-left:1px solid #48534a}
+.warning{position:absolute;inset:0;display:grid;place-items:center;background:#101614b0}
+footer{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}
+dialog{background:#18201d;color:var(--ink);width:min(97vw,1020px,calc((100dvh - 157px)*1.3334));max-width:97vw;min-width:min(94vw,440px);border:1px solid #49524d;border-radius:9px;padding:0;overflow:auto;box-shadow:0 25px 90px #0009}
+dialog::backdrop{background:#030705da}
+body:has(dialog[open]){overflow:hidden}
+dialog video{height:auto;aspect-ratio:4/3;background:#0b0e0c;max-height:calc(100dvh - 150px)}
+.bar{padding:12px 18px;flex-wrap:wrap;gap:8px}
+h2{font-size:22px}
+.bar .meta{margin-right:auto}
+.bar a{margin-left:auto}
+select{background:#18201d}
+#close{font:25px/1 sans-serif;padding:3px 8px;border:0}
+@media(max-width:730px){
+ header{padding:16px 0 13px}.title{gap:10px}h1{font-size:25px}.seal{font-size:15px}
+ .tools{justify-content:space-between;width:100%;font-size:14px}.bar{font-size:13px;padding:10px;gap:6px}
+ nav{margin-bottom:13px;font-size:14px}nav button{padding:10px 0;gap:4px}
+ .bar button,select{padding:6px 8px}.bar .meta{font-size:12px}
+ main{gap:15px;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr))}
+}
+</style>
+<header>
+ <div class="title"><span class="seal">京之町</span><h1>市井动作</h1><small id="count"></small></div>
+ <div class="tools"><button id="pause">Ⅱ　全部暂停</button><a href="GALLERY_ROOT京之町.html">进入京之町 ↗</a></div>
+</header>
+<nav aria-label="动作分类"></nav>
+<main></main>
+<footer><span>11/14 町人　·　织丰农衣　/　市井动作 1.0.0</span><span>点击画面放大　·　← → 切换　·　空格暂停</span></footer>
+<dialog aria-labelledby="name">
+ <div class="bar"><h2 id="name"></h2><span class="meta" id="position"></span><button id="close" aria-label="关闭">×</button></div>
+ <video id="large" playsinline muted loop controls></video>
+ <div class="bar"><button id="prev">← 上一段</button><button id="next">下一段 →</button>
+ <select aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+ <button id="detail" hidden>手部近景</button><a id="scene" target="_blank" rel="noopener">实景操控 ↗</a></div>
+</dialog>
+<script>
+const clips=GALLERY_CLIPS
+const $=selector=>document.querySelector(selector)
+const groups=[...new Set(clips.map(c=>c.category))]
+const dialog=$('dialog'),large=$('#large'),speed=$('select')
+let paused=false,shown=[],current,playingBeforeHide=false
+const visible=new Set()
+function play(v){
+ v.muted=true
+ v.play().catch(e=>{
+  if(e.name==='AbortError'||v===large)return
+  const stage=v.parentElement
+  if(stage.querySelector('.warning'))return
+  const msg=document.createElement('span')
+  msg.className='warning'
+  msg.textContent=v.error?'视频无法载入 · 点击进入实景':'▶ 点击播放'
+  stage.append(msg)
+ })
+}
+function sync(card){
+ const v=card.querySelector('video')
+ if(!visible.has(card)||card.hidden||paused||dialog.open||document.hidden){v.pause();return}
+ if(!v.hasAttribute('src'))v.src=card.clip.url
+ if(v.paused)play(v)
+}
+function update(){cards.forEach(sync)}
+const observer=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(isIntersecting)visible.add(target)
+  else visible.delete(target)
+  sync(target)
+ }
+})
+const cards=clips.map(clip=>{
+ const b=document.createElement('button')
+ b.className='card'
+ b.clip=clip
+ b.innerHTML='<span class="stage"><video loop muted playsinline preload="none"></video><span class="expand" aria-hidden="true">⤢</span></span><span class="caption"><span></span><small></small><span class="category"></span></span>'
+ b.querySelector('.caption span').textContent=clip.title
+ b.querySelector('small').textContent=clip.duration.toFixed(2)+' 秒'
+ b.querySelector('.category').textContent=clip.category
+ const v=b.querySelector('video')
+ v.poster=clip.poster
+ v.onplaying=()=>b.querySelector('.warning')?.remove()
+ b.onclick=()=>{if(v.error)location.href=clip.scene;else show(b)}
+ $('main').append(b)
+ observer.observe(b)
+ return b
+})
+const filters=['全部',...groups].map((group,i)=>{
+ const b=document.createElement('button')
+ b.textContent=group
+ const n=document.createElement('small')
+ n.textContent=clips.filter(c=>!i||c.category===group).length
+ b.append(n)
+ b.onclick=()=>{
+  history.replaceState(null,'',i?'#g'+(i-1):'#all')
+  filter(i)
+ }
+ $('nav').append(b)
+ return b
+})
+function filter(i){
+ filters.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
+ for(const b of cards)b.hidden=i!==0&&b.clip.category!==groups[i-1]
+ shown=cards.filter(b=>!b.hidden)
+ $('#count').textContent=shown.length+' 段'
+ scrollTo(0,0)
+ update()
+}
+function fromHash(){filter(/^#g[0-4]$/.test(location.hash)?Number(location.hash.slice(2))+1:0)}
+fromHash()
+addEventListener('hashchange',fromHash)
+function toggle(){
+ paused=!paused
+ $('#pause').textContent=paused?'▶　全部播放':'Ⅱ　全部暂停'
+ update()
+}
+$('#pause').onclick=toggle
+function show(b){
+ current=b
+ const c=b.clip
+ $('#name').textContent=c.title
+ $('#position').textContent=c.category+'　'+(shown.indexOf(b)+1)+' / '+shown.length
+ $('#scene').href=c.scene
+ const detail=$('#detail')
+ detail.hidden=!c.close
+ detail.textContent='手部近景'
+ detail.onclick=()=>{
+  const time=large.currentTime,playing=!large.paused
+  const close=large.getAttribute('src')!==c.close
+  large.src=close?c.close:c.full
+  large.currentTime=time
+  large.defaultPlaybackRate=large.playbackRate=Number(speed.value)
+  detail.textContent=close?'全身视角':'手部近景'
+  if(playing)play(large)
+ }
+ if(!dialog.open)dialog.showModal()
+ update()
+ large.poster=c.poster
+ large.src=large.canPlayType('video/mp4; codecs="avc1.42E01E"')?c.full:c.url
+ large.defaultPlaybackRate=large.playbackRate=Number(speed.value)
+ play(large)
+}
+large.onerror=()=>{
+ if(!dialog.open||!large.hasAttribute('src'))return
+ if(large.src.endsWith('.mp4')){large.src=current.clip.url;play(large)}
+}
+function step(d){show(shown[(shown.indexOf(current)+d+shown.length)%shown.length])}
+$('#prev').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+speed.onchange=()=>large.playbackRate=Number(speed.value)
+$('#close').onclick=()=>dialog.close()
+dialog.onclose=()=>{large.pause();large.removeAttribute('src');large.load();update()}
+dialog.onclick=e=>{
+ const r=dialog.getBoundingClientRect()
+ if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){playingBeforeHide=!large.paused;large.pause()}
+ else if(dialog.open&&playingBeforeHide)play(large)
+ update()
+})
+document.addEventListener('keydown',e=>{
+ if(e.target===speed||e.target===large||e.altKey||e.ctrlKey||e.metaKey)return
+ if(dialog.open&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+ if(e.code==='Space'&&!e.repeat){
+  e.preventDefault()
+  if(dialog.open){if(large.paused)play(large);else large.pause()}
+  else toggle()
+ }
+})
+</script>
+</html>

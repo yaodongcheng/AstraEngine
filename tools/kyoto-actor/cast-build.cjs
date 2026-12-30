@@ -22,7 +22,9 @@ const maps=glb.materials.map(m=>{
  const img=glb.images[t.source],v=glb.bufferViews[img.bufferView],offset=size+28+(v.byteOffset||0)
  return 'data:'+img.mimeType+';base64,'+model.subarray(offset,offset+v.byteLength).toString('base64')
 })
-const parts=JSON.parse(require('node:child_process').execFileSync('python',['-B',path.join(__dirname,'cast-transfer.py'),path.join(root,input),process.argv[3]||''],{input:JSON.stringify(rig.names),maxBuffer:16<<20}))
+const restJoints=rig.names.map((_,i)=>[0,1,2].map(k=>-rig.bind[i*16+12+k]))
+const {parts,jawPivot}=JSON.parse(require('node:child_process').execFileSync('python',['-B',path.join(__dirname,'cast-transfer.py'),path.join(root,input),process.argv[3]||''],{input:JSON.stringify({names:rig.names,restJoints}),maxBuffer:16<<20}))
+assert(jawPivot.length===2&&jawPivot.every(Number.isFinite))
 let outfit
 if(process.argv[3]==='--shokuho'){
  const folder='sho_peasant_outfit_a',file=path.join(root,folder,'parts.json')
@@ -54,34 +56,77 @@ const meshes=parts.map(({v,i,joints,weights,part,count})=>{
  return {part,count,width:s.width,v:zip(verts),i:zip(indices),j:zip(s.joints),w:zip(s.weights)}
 })
 assert.equal(report.reduce((sum,m)=>sum+m.triangles,0),outfit?52862:64961)
-// Independent timing study. No external animation file is opened or embedded.
 const timing=process.argv[4]==='--cadence'
-assert(!process.argv[4]||timing)
-const take=timing?'02_02':'02_01'
-const track={name:'CMU Graphics Lab '+take,frames:133,hz:120,stride:1.24}
-if(timing){
- const folder=path.resolve(__dirname,'../../ResourceLibrary/animation/jp-sengoku')
- const raw=fs.readFileSync(path.join(folder,'catalog.json'))
- const lock=JSON.parse(fs.readFileSync(path.join(folder,'pedestrians.lock.json')))
- assert.equal(sha(raw),lock.resources.find(x=>x.id.endsWith('/index/pedestrians')).sha256)
- const {fps,nioh1}=JSON.parse(raw)
- const {id,frames}=nioh1.clips.find(x=>x.id==='animation/jp-sengoku/nioh1/walk_f')
- track.frames=track.hz*frames/fps
- assert(Number.isInteger(track.frames))
- track.cadenceOnly={id,frames,fps,catalog:sha(raw)}
- track.stride=1.21*frames/fps
+const crowd=process.argv[4]==='--crowd'
+const contacts=crowd||process.argv[4]==='--contacts'
+if(crowd)assert(outfit,'Street company needs the Shokuho outfit')
+assert(!process.argv[4]||timing||contacts||['--cmu','--walk-only'].includes(process.argv[4]))
+function referenceWalk(){
+ const take=timing?'02_02':'02_01'
+ const track={name:'CMU Graphics Lab '+take,frames:133,hz:120,stride:1.24}
+ if(timing){
+  const folder=path.resolve(__dirname,'../../ResourceLibrary/animation/jp-sengoku')
+  const raw=fs.readFileSync(path.join(folder,'catalog.json'))
+  const lock=JSON.parse(fs.readFileSync(path.join(folder,'pedestrians.lock.json')))
+  assert.equal(sha(raw),lock.resources.find(x=>x.id.endsWith('/index/pedestrians')).sha256)
+  const {fps,nioh1}=JSON.parse(raw)
+  const {id,frames}=nioh1.clips.find(x=>x.id==='animation/jp-sengoku/nioh1/walk_f')
+  track.frames=track.hz*frames/fps
+  assert(Number.isInteger(track.frames))
+  track.cadenceOnly={id,frames,fps,catalog:sha(raw)}
+  track.stride=1.21*frames/fps
+ }
+ const cycle=require('node:child_process').execFileSync('python',['-B',path.join(__dirname,'cast-walk.py'),path.join(root,'source/'+take+'.bvh')],{input:JSON.stringify({names:rig.names,rest:Array.from(rig.rest),frames:track.frames,stride:track.stride})})
+ assert.equal(cycle.length,track.frames*rig.n*7*4)
+ track.hash=sha(cycle)
+ return {track,cycle}
 }
-const cycle=require('node:child_process').execFileSync('python',['-B',path.join(__dirname,'cast-walk.py'),path.join(root,'source/'+take+'.bvh')],{input:JSON.stringify({names:rig.names,rest:Array.from(rig.rest),frames:track.frames,stride:track.stride})})
-assert.equal(cycle.length,track.frames*rig.n*7*4)
-track.hash=sha(cycle)
-const data={meshes,maps,outfit,walk:{...track,data:cycle.toString('base64')}}
+const library=contacts||!process.argv[4]?require('./town-library.cjs')(rig):null
+const {track,cycle}=library?{}:process.argv[4]==='--walk-only'?require('./town-walk.cjs')(rig):referenceWalk()
+const data={meshes,maps,outfit,jawPivot,jawAngle:-.105}
+if(library){
+ data.library=library
+ if(crowd)data.crowd=true
+ data.props=require('./town-props.cjs')(rig,library.manifest,zip,crowd)
+ if(contacts){
+  library.contacts=require('./town-contact.cjs').bake(rig,data)
+ }else{
+ // Fit the skin and export arm adaptations separately from the original keys.
+ const anim=require('../../src/animation.js'),writer=anim.createPoseWriter(rig.parents,rig.bind)
+ const raw=require('node:zlib').gunzipSync(Buffer.from(library.data,'base64'))
+ const pose=rig.rest.slice(),palette=new Float32Array(rig.bind.length),poses={},strike=[],rice=[]
+ let offset=0
+ for(const c of library.manifest.clips){
+  const keys=new Float32Array(raw.buffer,raw.byteOffset+offset,c.frames*pose.length)
+  offset+=keys.byteLength
+  anim.samplePose(pose,keys,c.frames,.49*(c.frames-1))
+  writer.write(palette,0,pose)
+  poses[c.name]=Array.from(palette)
+  if(c.name==='锻打')for(let f=0;f<c.frames;f++){
+   writer.write(palette,0,keys.subarray(f*pose.length,(f+1)*pose.length))
+   strike.push(Array.from(palette.slice(16*rig.index.clavicle_r,16*(rig.index.hand_r+1))))
+  }
+  if(c.name==='称米')for(let f=0;f<c.frames;f++){
+   writer.write(palette,0,keys.subarray(f*pose.length,(f+1)*pose.length))
+   rice.push(['l','r'].map(s=>Array.from(palette.slice(16*rig.index['clavicle_'+s],16*(rig.index['hand_'+s]+1)))))
+  }
+ }
+ assert.equal(offset,raw.length)
+ const mesh=meshes.find(m=>m.part===3)
+ const hammer=data.props.find(p=>p.id==='hammer')
+ const masu=data.props.find(p=>p.id==='masu')
+ const fit=JSON.parse(require('node:child_process').execFileSync('python',['-B',path.join(__dirname,'cast-grips.py')],{
+  input:JSON.stringify({mesh,names:rig.names,poses,hammer:hammer.v,masu:masu.v,restJoints,strike,rice}),maxBuffer:16<<20
+ }))
+ mesh.grips=fit.grips
+ hammer.v=fit.hammer
+ library.strike=fit.strike
+ masu.v=fit.masu
+ library.rice=fit.rice
+ }
+}else data.walk={...track,data:cycle.toString('base64')}
 function livingModule(name){
- const code=source('../kyoto-living/'+name+'.js')
- if(name!=='motion')return code
- const mark='  if(compactWriter&&a.lod>=2'
- assert.equal(code.split(mark).length,2)
- return code.replace('function livingRig(anim,human,emit){','function livingRig(anim,human,emit,postPose){')
-            .replace(mark,'  postPose?.(a,pose)\n'+mark)
+ return source('../kyoto-living/'+name+'.js')
 }
 function build(native){
  const src=path.join(city,'kyoto-soil-r19e'+(native?'-native':''),'京之町高清.html')
@@ -90,7 +135,7 @@ function build(native){
  let text=raw.toString('utf8')
  const change=(a,b)=>{assert.equal(text.split(a).length,2,a);text=text.replace(a,()=>b)}
  const before=(a,b)=>change(a,b+'\n'+a)
- change('京之町　·　二条新御所 · Astra 实时街景',outfit?'京之町 · 织丰町人 11/14 | Astra':'京之町 · 蓝衣町人 11/14 | Astra')
+ change('京之町　·　二条新御所 · Astra 实时街景',crowd?'京之町 · 四条市人群 | Astra':outfit?'京之町 · 织丰町人 11/14 | Astra':'京之町 · 蓝衣町人 11/14 | Astra')
  change("if(/^[1-9]$/.test(e.key))go(+e.key-1)","if(e.altKey&&/^[1-9]$/.test(e.key))go(+e.key-1)")
  before(" let solar=params.has('light')?Number(params.get('light')):1", " params.set('clean','');if(!params.has('light'))params.set('light','0')")
  // Reuse the measured clearance correction only at the tested counter.
@@ -103,16 +148,27 @@ function build(native){
    if(+item===228&&q<2.2)u=-2.76
  }`)
  const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {mixPose,samplePose,createPoseWriter,createLimbIK,animationGraph}})()'
- const solo=source('solo.js').replace('near=d<2.1','near=!sim.inspect&&d<2.1').replace('near||stop?', 'near||(stop&&!sim.inspect)?').replace('ACTOR_DATA',()=>JSON.stringify(data)).replace('ACTOR_SITE',()=>read(path.join(city,'kyoto-life-r20/actor-01/site.json')).toString())
+ const solo=source(crowd?'street.js':'solo.js').replace('near=d<2.1','near=!sim.inspect&&d<2.1').replace('near||stop?', 'near||(stop&&!sim.inspect)?').replace('ACTOR_DATA',()=>JSON.stringify(data)).replace('ACTOR_SITE',()=>read(path.join(city,'kyoto-life-r20/actor-01/site.json')).toString())
  before(' window.review={views,go,move,walking:',[lib,source('humanoid.js').split('function townRig')[0],
   source('expression.js').slice(source('expression.js').indexOf('function expressionController')),
-  ...['rig-order','plant-step','plant-cart','motion','skin-stream'].map(livingModule),source('cast-walk.js'),
-  source('cast-render.js'),solo,source('cast-views.js')].join('\n'))
- if(timing){
-  change('a.phase+=dist/(1.24+max(0,a.speed-1.25)*.34)',`a.phase+=dist/(1.24+max(0,a.speed-1.25)*.34+(a.streetWalk===false?0:${track.stride-1.24})*max(0,min(1,(2.02-a.speed)/.75)))`)
-  text=text.replaceAll("'真人步行'","'CMU 02_02 · 步频试验'")
+  ...['rig-order','skin-stream'].map(livingModule),
+  ...(library?[source('town-player.js').replace('export async function','async function'),source('town-controls.js'),
+    require('../kyoto-living/wardrobe.js').wardrobeParasolGLSL.toString()]:
+    [livingModule('plant-step'),livingModule('plant-cart'),livingModule('motion'),source('cast-walk.js')]),
+  ...(crowd?[livingModule('affine'),source('street-render.js'),source('street-people.js')]:[]),
+  source('cast-render.js'),solo,crowd?'':source('cast-views.js')].join('\n'))
+ if(track)text=text.replaceAll("'真人步行'",JSON.stringify(track.clip?track.name:timing?'CMU 02_02 · 步频试验':'CMU 02_01'))
+ if(crowd){
+  before(" setTimeout(()=>$('help').hidden=true,7000)"," life.open()")
+ }else if(library){
+  change('a.stride=1.24+max(0,a.speed-1.25)*.34','a.stride=1.235')
+  change('if(hypot(a.x-eye[0],a.y-eye[1])>3.3||!clear','if(!sim.inspect&&hypot(a.x-eye[0],a.y-eye[1])>3.3||!sim.inspect&&!clear')
  }
- before(" setTimeout(()=>$('help').hidden=true,7000)"," if(!paramsK.has('view')&&!paramsK.has('entry'))life.frame(paramsK.get('shot')||'portrait')")
+ else if(track.stride!==1.24){
+  change('a.phase+=dist/a.stride',`a.stride+=(a.streetWalk===false?0:${track.stride-1.24})*max(0,min(1,(2.02-a.speed)/.75))
+   a.phase+=dist/a.stride`)
+ }
+ if(!crowd)before(" setTimeout(()=>$('help').hidden=true,7000)"," if(!life.actor.motion&&!paramsK.has('view')&&!paramsK.has('entry'))life.frame(paramsK.get('shot')||"+(library?"'body'":"'portrait'")+")")
  change('  gl.uniform1i(u.personDepth,3)\n  gl.uniformMatrix4fv(u.personVP,false,[0,0,0,0,0,0,0,0,0,0,0,0,8,8,8,1])',
  '  bind(9,tex2,people.shadow.texture);gl.uniform1i(u.personDepth,9)\n  gl.uniformMatrix4fv(u.personVP,false,people.shade)')
  before('   contact(Math.min(.08,dt*.001))','   life.tick(Math.min(.08,dt*.001));life.updateFrame()')
@@ -125,7 +181,9 @@ function build(native){
  for(const m of text.matchAll(/<script>([\s\S]*?)<\/script>/g))new (require('node:vm').Script)(m[1])
  fs.mkdirSync(out)
  fs.writeFileSync(path.join(out,'京之町.html'),text)
- const result={version,input,digest,base:hash,binding,track,outfit:outfit?.map(x=>x.mat),report,bytes:Buffer.byteLength(text),html:sha(text)}
+ const result={version,input,digest,base:hash,binding,track,library:library?.manifest,outfit:outfit?.map(x=>x.mat),
+  ...(crowd?{crowd:{default:36,sizes:[18,36,54],views:['street','shop','high','follow']}}:{}),
+  report,bytes:Buffer.byteLength(text),html:sha(text)}
  fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(result,null,2))
  console.log(result)
 }

@@ -3450,7 +3450,8 @@ export function marketLife(lots,nav,free,ground,stamp,water,world={}){
    if(a.cart&&length){a.cartDistance+=length;if(range<21)sim.track?.(a)}
    const phase=a.phase
    const turningStride=a.cart?1:1-.42*clamp((abs(a.turnRate)-1.12)/2.63,0,1)
-   a.phase+=sim.mode==='pose'?delta:length/((a.stride||1.235)*a.width*clamp(a.speed/1.02,.45,1)*turningStride)
+   if(sim.walkStride)a.clipStride=walking?sim.walkStride(a):undefined
+   a.phase+=sim.mode==='pose'?delta:length/((a.clipStride||a.stride||1.235)*a.width*clamp(a.speed/1.02,.45,1)*turningStride)
    a.strength+=(min(1,sim.mode==='pose'?1:a.speed/1.02)-a.strength)*min(1,delta*10)
    a.greetTime=greet||nod?a.greetTime+delta:0
    a.greet+=((nod?.27*sin(PI*(a.nodUntil-current)/.86):+greet)-a.greet)*min(1,delta*5)

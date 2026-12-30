@@ -2,7 +2,7 @@ import {plantStep} from './plant-step.js'
 import {plantCart} from './plant-cart.js'
 // R21. Root translation and distance belong to the controller. One normalized
 // phase covers a full stride. Right foot strike = integer, left = half integer.
-export function livingRig(anim,human,emit){
+export function livingRig(anim,human,emit,postPose){
  const {sin,cos,PI,hypot,max,min,acos,atan2}=Math
  const {index:id,n,rest,bind,parents}=human
  if(n!==68||human.up!=='Z'||human.forward!=='+Y'||human.unit!==1)throw Error('R21 human bind required')
@@ -391,7 +391,8 @@ export function livingRig(anim,human,emit){
  function walkStride(a){
   // Keep the pace denominator in sync with marketLife. Existing captures
   // without a personal stride still use the original 1.235 m cycle.
-  return a.stride?a.stride*(a.cart?1:1-.42*bound((Math.abs(a.turnRate||0)-1.12)/2.63)):1.235
+  const stride=a.clipStride||a.stride
+  return stride?stride*(a.cart?1:1-.42*bound((Math.abs(a.turnRate||0)-1.12)/2.63)):1.235
  }
  // Stance anchors are per resident and only retained over consecutive near
  // samples. Release the endpoint during the *next* swing, not at toe-off.
@@ -1879,6 +1880,7 @@ export function livingRig(anim,human,emit){
    aimJoint(id.neck_01,.34*neck);aimJoint(id.head,.66*neck)
   }
   if(shutter?.offset)pose[id.pelvis*7]+=shutter.offset
+  postPose?.(a,pose)
   if(compactWriter&&a.lod>=2&&!book&&!shutter&&!beads&&!strap&&!store)compactWriter.write()
   else writer.write(skin,0,pose)
   // A second shared grip takes cargo off the torso at handover. The IK

@@ -4,6 +4,62 @@ import * as anim from '@astra/engine/animation'
 import {humanoid,townRig} from '../tools/kyoto-actor/humanoid.js'
 import adapter from '../tools/kyoto-actor/bind.cjs'
 import cloth from '../tools/kyoto-actor/cloth.cjs'
+import {streetWalk} from '../tools/kyoto-actor/cast-walk.js'
+import {livingRig} from '../tools/kyoto-living/motion.js'
+import {cityRigOrder} from '../tools/kyoto-living/rig-order.js'
+
+test('street walk keeps the supporting leg through toe-off and releases the clip on steps',()=>{
+ const h=cityRigOrder(humanoid()).human
+ const data=h.rest.slice(),x=name=>h.index[name]*7
+ for(const joint of ['foot_r','foot_l','spine_01'])data[x(joint)]+=.1
+ const apply=streetWalk(anim,h,{frames:1,data:Buffer.from(data.buffer).toString('base64')})
+ const a={phase:.2,speed:1.21,strength:1,greet:0,turnRate:3.5,lastTick:0}
+ function sample(phase){
+  const pose=h.rest.slice()
+  a.phase=phase;a.lastTick+=1/60
+  apply(a,pose)
+  return name=>pose[x(name)]-h.rest[x(name)]
+ }
+ assert.equal(sample(.2)('foot_r'),0)
+ a.turnRate=0
+ sample(.21)
+ for(let i=22;i<=85;i++)sample(i/100)
+ const mid=sample(.86)
+ assert(mid('foot_r')>.099&&mid('spine_01')>.099)
+ assert.equal(mid('foot_l'),0)
+ for(let i=87;i<=135;i++)sample(i/100)
+ assert.equal(a.legWeight,1)
+ a.contactL=.12
+ for(let i=0;i<12;i++)sample(1.35+i/100)
+ assert.equal(a.legWeight,0)
+ assert.equal(a.captureWeight,1)
+ a.streetWalk=false
+ assert.equal(sample(1.47)('spine_01'),0)
+ assert.equal(a.captureWeight,0)
+})
+
+test('stationary Kyoto pivot alternates the lifted foot while keeping one ankle planted',()=>{
+ const h=cityRigOrder(humanoid()).human,flat=()=>0
+ const a={id:1,x:0,y:0,z:0,phase:0,speed:0,strength:0,angle:0,greet:0,lod:0,turnRate:0}
+ const rig=livingRig(anim,h,null,streetWalk(anim,h,{frames:1,data:Buffer.from(h.rest.buffer).toString('base64')}))
+ rig.enableStride(true,true)
+ let last
+ const lifts=new Set()
+ for(let i=0;i<=32;i++){
+  a.lastTick=i/60;a.turnRate=i?-3.5:0;a.angle=-3.5*a.lastTick
+  rig.contacts(a,flat)
+  const m=rig.sample(a,a.lastTick),c=Math.cos(a.angle),s=Math.sin(a.angle)
+  const feet=['r','l'].map((side,k)=>{
+   const p=16*h.index['foot_'+side]
+   const [x,y,z]=[0,1,2].map(n=>m[p+n+12]+m[p+n]*(k?-.103:.103)+m[p+n+8]*.095)
+   if(z>.119)lifts.add(side)
+   return [x*s+y*c,y*s-x*c]
+  })
+  if(last)assert(Math.min(...feet.map(([x,y],k)=>Math.hypot(x-last[k][0],y-last[k][1])))<.0002)
+  last=feet
+ }
+ assert.equal(lifts.size,2)
+})
 
 test('shared human hierarchy survives JSON, rejects differing names, parents, axes, inverse bind or units',()=>{
  const rig=humanoid(),original=adapter.manifest(rig)

@@ -4,6 +4,15 @@ import { inspectStudies } from '../tools/studies.js'
 import { fileURLToPath } from 'node:url'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
+test('Mouth binding is searchable without local character assets',()=>{
+  for(const term of ['张口','口型','jaw']){
+    const topic=inspectStudies(root,[term],undefined,{shared:true}).find(s=>s.id==='jaw-binding')
+    assert.equal(topic.entry,'docs/jaw-binding.md')
+    assert.ok(topic.ok)
+    assert.ok(topic.files.includes('tools/jaw_binding.py'))
+    assert.ok(topic.unchecked.includes(topic.candidate))
+  }
+})
 test('Living Kyoto has an independent local portal, reproducible probes and preserved route failures',()=>{
   const [s]=inspectStudies(root+'absent-local-studies',['活人城市'])
   assert.equal(s.id,'kyoto-living')

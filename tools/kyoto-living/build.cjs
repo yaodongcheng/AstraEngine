@@ -26,6 +26,8 @@ const rig={order:'UE4',reference:'Astra-N',source:archived.hash,hash:binding.man
 const profiles=['profiles.json','faces/profiles.json'].flatMap(f=>JSON.parse(read(path.join(root,f))))
 assert(profiles.length===8&&profiles.every(x=>x.length===468))
 const reports=[]
+const walk=op==='town-walk'?require('../kyoto-actor/town-walk.cjs')(ordered):null
+const library=op==='town-library'?require('../kyoto-actor/town-library.cjs')(ordered):null
 function build(native){
  const ref=csv.reports[+native]
  const headPolicy=legacyHead.record(ref.head,native)
@@ -46,6 +48,8 @@ function build(native){
  payload.profiles=profiles
  payload.pieces=csv.pieces
  payload.native=native
+ if(walk)payload.walk={...walk.track,data:walk.cycle.toString('base64')}
+ if(library)payload.library=library
  const change=(a,b)=>{assert.equal(text.split(a).length,2,a);text=text.replace(a,()=>b)}
  const before=(a,b)=>change(a,b+'\n'+a)
  // Keep every sky consumer on the same interpolated sample, including NPCs,
@@ -140,7 +144,7 @@ function build(native){
    blockKy(x-s*(u*c+q*v),y+s*(q*c-u*v),a-b,w*s*f,d*s*f)
  }`)
  before(' if(isShop)key=plan.fronts[set][1][0]',` if(isShop&&!market&&['铁匠铺','南路马店'].includes(n))shopSites.push({x:x-211,y:260-y,c,v,s,n,type:null,set,floorZ:base+.49*s-.045,lamp:fitStore(n,null,set,x,y,a,s,base,put)})`)
- const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {animationLOD,animationGraph,mixPose,createPoseWriter,createLimbIK}})()'
+ const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {animationLOD,animationGraph,mixPose,samplePose,createPoseWriter,createLimbIK}})()'
  const skin=source('../kyoto-actor/render.js')
  const light=skin.slice(skin.indexOf('in vec3 P,N,dyed;'),skin.indexOf('`),depth=program'))
  assert(light.endsWith(' }'))
@@ -200,6 +204,8 @@ function build(native){
  const sequence=[lib,...['columns','humanoid','expression','eyes','portrait-fit'].map(f=>source('../kyoto-actor/'+f+'.js')),utility,source('waybill.js'),
   source('levels.js'),source('head-ranges.js'),source('underdress.js'),source('textiles.js'),source('weathering.js'),source('drapery.js'),source('plant-step.js'),source('plant-cart.js'),source('motion.js').replace(/^import \{plant(?:Step|Cart)\} from '\.\/plant-(?:step|cart)\.js'$/gm,''),source('wares.js'),source('wardrobe.js'),source('collar.js'),source('shutters.js'),source('prayer-follow.js'),source('desk-lens.js').replace(/^import .*$/m,()=>`const createMeshQuery=(()=>{${source('../../src/mesh-query.js')};return createMeshQuery})()`),source('shift-lens.js'),source('sole-occlusion.js'),draw,source('district.js'),source('follow.js'),source('pair-follow.js'),source('inside-follow.js'),source('wander.js'),source('bundle-follow.js'),source('trunk-camera.js'),source('passage.js'),source('walk.js'),source('fitting.js'),source('tracks.js'),incident,
   source('errand-book.js'),source('counter.js'),source('expression-life.js'),source('visitors.js'),source('register.js'),source('metrics.js'),source('passers.js'),source('berth.js'),source('street.js').replace('ACTOR_DATA',()=>JSON.stringify(payload))]
+ if(walk)sequence.unshift(source('../kyoto-actor/cast-walk.js'))
+ if(library)sequence.unshift(source('../kyoto-actor/town-player.js').replace('export async function','async function'))
  before(' window.review={views,go,move,walking:',sequence.join('\n'))
  require('./district-wake.cjs')(change,before)
  before(" setTimeout(()=>$('help').hidden=true,7000)"," launchReview()")
@@ -268,5 +274,5 @@ build(false)
 if(op==='both')build(true)
 fs.mkdirSync(out)
 for(const [file,data] of pending)write(file,data)
-write('sources.json',JSON.stringify({reports,modules,rig},null,2))
+write('sources.json',JSON.stringify({reports,modules,rig,walk:walk?.track,library:library?.manifest},null,2))
 console.log(label,reports.map(({name,sha,bytes})=>({name,sha,bytes})),Object.keys(modules))

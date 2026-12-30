@@ -1,8 +1,11 @@
 async function actorRenderer(input,anim){
  const human=cityRigOrder(humanoid()).human
- const rig=livingRig(anim,human,null,streetWalk(anim,human,input.walk)),shadow=gpu.shadowMap(gl,1536)
+ const rig=input.library?await townPlayer(anim,human,input.library):livingRig(anim,human,null,streetWalk(anim,human,input.walk))
+ const shadow=gpu.shadowMap(gl,1536)
+ rig.enableStride?.(true,true)
  const statsB=stats.people={bones:rig.n,geometryBytes:0,shadowBytes:shadow.size**2*4,textureBytes:0,animationMs:0}
  const passes=new Map()
+ const crowd=input.crowd===true
  for(const width of new Set(input.meshes.map(m=>m.width))){
  const vertex=`
  layout(location=0) in vec3 pos;
@@ -10,32 +13,72 @@ async function actorRenderer(input,anim){
  layout(location=2) in vec2 texcoord;
  layout(location=3) in vec4 faceDelta;
  out vec3 P,N;
+ out vec3 propColor;
+ out float oralLight;
  out vec2 uv;
- uniform vec4 expression;
- uniform mat4 vp,transform;
+ uniform float itemState;
+ uniform highp int part;
+ uniform mat4 vp;
  uniform highp sampler2D poseMap;
+ ${crowd?`
+ layout(location=6) in uint instance;
+ flat out vec4 clothDye;
+ vec4 readRow(int i){return texelFetch(poseMap,ivec2(i,int(instance)),0);}
+ ${affineBones()}`:`
+ uniform vec3 expression;
+ uniform vec2 jawTurn;
+ uniform mat4 transform;
  mat4 bone(int i){
   return mat4(texelFetch(poseMap,ivec2(0,i),0),texelFetch(poseMap,ivec2(1,i),0),
               texelFetch(poseMap,ivec2(2,i),0),texelFetch(poseMap,ivec2(3,i),0));
- }
+ }`}
  ${skinGLSL(width)}
  void main(){
-  vec3 q=pos;
-  q.z+=dot(faceDelta,expression);
-  q.y+=.23*faceDelta.y*expression.y;
-  mat4 T=transform*citySkin();
+  ${crowd?`mat4 transform=mat4(readRow(0),readRow(1),readRow(2),readRow(3));
+  vec4 face=readRow(4);
+  vec3 expression=vec3(face.xy,0.);
+  vec2 jawTurn=face.zw;
+  clothDye=readRow(part==10?6:5);`:''}
+  vec3 q=pos,localNormal=normal;
+  mat4 skin=citySkin();
+  propColor=faceDelta.xyz;
+  // Reduce skylight behind the incisors, in the mouth's rest space.
+  oralLight=.13+.65*smoothstep(.097,.121,pos.y);
+  if(part==12){
+   q.x+=min(itemState,0.);
+   // The exchange clip's grip helper coincides with the right wrist.
+   // Place the parcel between the two recorded hands without bending them.
+   if(itemState==2.){
+    vec3 l=(bone(${human.index.hand_l})*vec4(-.275,.055,.808,1.)).xyz;
+    vec3 r=(bone(${human.index.hand_r})*vec4(.275,.055,.808,1.)).xyz;
+    skin=mat4(1.);
+    q=(pos-vec3(0.,.37,1.022))*.76+(l+r)*.5+vec3(0.,.092,.012);
+   }
+   ${input.library?`int part=int(faceDelta.w);vec3 moved=q,dyed=propColor;vec4 size=vec4(0.,0.,0.,itemState);vec4 lookData=vec4(0.);
+   ${wardrobeParasolGLSL()}
+   propColor=dyed;q=moved;`:''}
+  }else{
+   // Apply the source jaw hinge in bind space, before the city head pose.
+   mat2 delta=faceDelta.y*mat2(jawTurn.x,jawTurn.y,-jawTurn.y,jawTurn.x);
+   q.yz+=delta*(q.yz-vec2(${input.jawPivot.join(',')}));
+   localNormal.yz+=delta*normal.yz;
+   q.z+=dot(faceDelta.xzw,expression);
+  }
+  mat4 T=transform*skin;
   P=(T*vec4(q,1.)).xyz;
-  N=mat3(T)*normal;
+  N=mat3(T)*localNormal;
   uv=texcoord;
   gl_Position=vp*vec4(P,1.);
  }`
  const material=`
  in vec2 uv;
- uniform int part;
+ uniform highp int part;
  uniform sampler2D albedo;
  `
  const pass=program(vertex,material+`
- in vec3 P,N;
+ ${crowd?'flat in vec4 clothDye;':''}
+ in vec3 P,N,propColor;
+ in float oralLight;
  uniform int style;
  uniform sampler2D weave,shine;
  uniform vec3 sun,eye,sky;
@@ -54,11 +97,11 @@ async function actorRenderer(input,anim){
    if(tex.a<.08)discard;
    coverage=smoothstep(.08,.91,tex.a);
   }
-  vec3 c=tex.rgb;
+  vec3 c=part==12?propColor:tex.rgb;
   if(part==4||part==6)c=pow(c,vec3(.80))*1.16;
   float gloss=part==7?.062:part==1?.009:part==0?.015:.004;
   float rough=.65;
-  if(part>=9){
+  if(part>=9&&part<12){
    vec3 dp=dFdx(P),dq=dFdy(P);
    vec2 du=dFdx(uv),dv=dFdy(uv);
    vec3 t=cross(dq,n)*du.x+cross(n,dp)*dv.x;
@@ -70,6 +113,10 @@ async function actorRenderer(input,anim){
    rough=clamp(1.-response.g,.32,.93);
    gloss=.008+.042*response.r;
    c=pow(max(tex.rgb,vec3(.001)),vec3(.89))*1.12;
+   ${crowd?`if(part!=11){
+    float tone=dot(c,vec3(.24,.62,.14));
+    c=mix(c,clothDye.rgb*tone,clothDye.a);
+   }`:''}
   }
   vec4 p=vec4(P+n*.006,1.);
   vec3 d=(detail*p).xyz*.5+.5,f=(light*p).xyz*.5+.5,b=(shade*p).xyz*.5+.5;
@@ -82,7 +129,8 @@ async function actorRenderer(input,anim){
   vec3 direct=mix(vec3(2.51,1.12,.49),vec3(3.24,2.62,1.86),smoothstep(.22,.56,sun.z))*sh*mix(.02,weather.y,weather.x);
   float spec=pow(max(dot(n,normalize(sun+v)),0.),38.);
   vec3 color=pow(max(c,vec3(.02)),vec3(2.16))*(amb+direct*max(dot(n,sun),0.))*(1.-.19*weather.w*open)+gloss*spec*direct;
-  if(part>=9){
+  if(part==2)color*=oralLight;
+  if(part>=9&&part<12){
    float fuzz=pow(1.-abs(dot(v,n)),3.);
    color+=amb*(c*.042+rough*(.092*fuzz+.015*max(n.z,0.)));
   }
@@ -147,12 +195,25 @@ async function actorRenderer(input,anim){
   }
  }
  const decode=str=>new Response(new Blob([Uint8Array.fromBase64(str)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
- const meshes=await Promise.all(input.meshes.map(async({v,i,j,w,width,count,part})=>{
+ let updateGrip
+ const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,width,count,part,id,labels,grips})=>{
   const [verts,indices,joints,weights]=await Promise.all([v,i,j,w].map(decode))
+  const variants=grips?new Map(await Promise.all(Object.entries(grips).map(async([name,raw])=>[name,await decode(raw)]))):null
   const vao=gl.createVertexArray()
   gl.bindVertexArray(vao)
   for(const [target,data] of [[gl.ARRAY_BUFFER,verts],[gl.ELEMENT_ARRAY_BUFFER,indices]]){
-   gl.bindBuffer(target,gl.createBuffer());gl.bufferData(target,data,gl.STATIC_DRAW)
+   const buffer=gl.createBuffer()
+   gl.bindBuffer(target,buffer);gl.bufferData(target,data,gl.STATIC_DRAW)
+   if(variants&&target===gl.ARRAY_BUFFER){
+    let current=verts
+    updateGrip=name=>{
+     const next=variants.get(name)||verts
+     if(next===current)return
+     gl.bindBuffer(target,buffer)
+     gl.bufferSubData(target,0,new Uint8Array(next))
+     current=next
+    }
+   }
    statsB.geometryBytes+=data.byteLength
   }
   for(const [a,n,k] of [[0,3,0],[1,3,3],[2,2,6],[3,4,8]]){
@@ -162,14 +223,15 @@ async function actorRenderer(input,anim){
   bindSkin(gl,{width,count,joints:new Uint8Array(joints),weights:new Float32Array(weights)})
   statsB.geometryBytes+=joints.byteLength+weights.byteLength
   gl.bindVertexArray(null)
-  return {vao,count:indices.byteLength/2,part,width}
+  return {vao,count:indices.byteLength/2,part,width,id,labels}
  }))
  statsB.faces=meshes.map(m=>m.count/3)
+ const batch=crowd?streetBatch(rig,meshes,statsB,input.jawAngle):null
  const palette=gl.createTexture()
  bind(5,gl.TEXTURE_2D,palette)
- gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,4,rig.n)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,crowd?batch.width:4,crowd?batch.capacity:rig.n)
  for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
- statsB.paletteBytes=rig.n*64
+ statsB.paletteBytes=crowd?batch.width*batch.capacity*16:rig.n*64
  const expressions=expressionController()
  let shade,lighting,pose,world,facial
  function draw(kind,vp,from,plane){
@@ -178,9 +240,14 @@ async function actorRenderer(input,anim){
   for(const [layout,programs] of passes){
    const shader=programs[kind],u=shader.loc
    gl.useProgram(shader.id)
-  gl.uniformMatrix4fv(u.vp,false,vp);gl.uniformMatrix4fv(u.transform,false,world)
+  gl.uniformMatrix4fv(u.vp,false,vp)
   bind(5,gl.TEXTURE_2D,palette);gl.uniform1i(u.poseMap,5)
-  gl.uniform4f(u.expression,facial.blink,-.009*facial.jaw,.002*facial.weights[0],.002*facial.weights[1])
+  if(!crowd){
+  gl.uniformMatrix4fv(u.transform,false,world)
+  gl.uniform3f(u.expression,facial.blink,.002*facial.weights[0],.002*facial.weights[1])
+  const angle=input.jawAngle*facial.jaw
+  gl.uniform2f(u.jawTurn,cos(angle)-1,sin(angle))
+  }
   if(kind==='pass'){
    gl.uniform1i(u.style,window.life.style||0)
    const {conditions,localMatrix,lightMatrix,roof}=lighting
@@ -193,41 +260,71 @@ async function actorRenderer(input,anim){
   }
   const alpha=kind==='pass'&&plane===-500
   if(alpha)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-  for(const {vao,count,part,width} of meshes){
-   if(width!==layout)continue
-   bind(7,gl.TEXTURE_2D,textures[part])
+  for(const mesh of meshes){
+   const {vao,count,part,width,id,labels}=mesh
+   if(width!==layout||(crowd?!batch.active(mesh,kind):labels&&!labels.includes(statsB.walk)))continue
+   if(id==='crate'&&statsB.walk==='交接'&&(statsB.clipTime<.24||statsB.clipTime>1.51))continue
+   gl.uniform1f(u.itemState,id==='door'?doorOffset:id==='parasol'?open:id==='crate'&&statsB.walk==='交接'?2:0)
+   bind(7,gl.TEXTURE_2D,textures[part]||textures[1])
    if(kind==='pass'){
     bind(6,gl.TEXTURE_2D,fabric[part-9]?.[1]||textures[1]);gl.uniform1i(u.weave,6)
     bind(8,gl.TEXTURE_2D,fabric[part-9]?.[2]||textures[1]);gl.uniform1i(u.shine,8)
    }
    gl.uniform1i(u.albedo,7);gl.uniform1i(u.part,part)
    gl.bindVertexArray(vao)
-   gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
-   statsB.draws++;statsB.triangles+=count/3
+   if(crowd)batch.draw(mesh,kind)
+   else{
+    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
+    statsB.draws++;statsB.triangles+=count/3
+   }
   }
   gl.bindVertexArray(null)
   if(alpha)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
  }
  }
+ let doorOffset=0,open=0
  function prepare(sim,fr,pixels,lights){
-  const a=sim.actor
   lighting=lights
   statsB.draws=statsB.triangles=0
+  if(crowd){
+   batch.prepare(sim,fr,palette)
+   shade=sunShadowMatrix(sun,eye,23)
+   shadow.draw(()=>draw('depth',shade))
+   return
+  }
+  const a=sim.actor
   statsB.visible=+visible(fr,{center:[a.x,a.y,a.z+.87],radius:1.14})
   statsB.submitted=+(statsB.visible||hypot(a.x-eye[0],a.y-eye[1])<26)
   const t=performance.now(),c=cos(a.angle),s=sin(a.angle)
-  a.slope=ground(a.x+.103*s,a.y-.103*c)-ground(a.x-.103*s,a.y+.103*c)
+  rig.contacts(a,ground)
   const startFace=performance.now()
   const distance=hypot(a.x-eye[0],a.y-eye[1],a.z+1.55-eye[2])
-  const seen=sim.expressive&&statsB.visible&&distance<3.3&&visible(fr,{center:[a.x,a.y,a.z+1.55],radius:.27})
+  const faceDistance=sim.replyTime>=0&&sim.inspect?Math.min(distance,2):distance
+  const seen=sim.expressive&&statsB.visible&&faceDistance<3.3&&visible(fr,{center:[a.x,a.y,a.z+1.55],radius:.27})
     &&(eye[0]-a.x)*c+(eye[1]-a.y)*s>-.18*distance
-  facial=expressions.sample(sim.expression,sim.clock,distance,seen,a.eyeLead,a.greet,a.strength,sim.replyTime)
+  facial=expressions.sample(sim.expression,sim.clock,faceDistance,seen,a.eyeLead,a.greet,a.strength,sim.replyTime)
   a.nod=facial.nod;a.tilt=facial.tilt
   statsB.faceMs=performance.now()-startFace
   statsB.faceActive=facial.near;statsB.jaw=facial.jaw;statsB.smile=facial.weights[0];statsB.blink=facial.blink
+  if(input.library)a.speech=sim.replyTime
   pose=rig.sample(a,sim.clock)
-  statsB.walk=a.streetWalk===false?'R5':input.walk.name
+  statsB.walk=input.library?a.libraryClip:a.streetWalk===false?'R5':input.walk.name
+  updateGrip?.(statsB.walk)
+  if(input.library){
+   const clip=rig.clips.get(a.libraryClip)
+   const t=a.libraryFrame*clip.duration/(clip.frames-1)
+   statsB.clipTime=t
+   if(a.libraryClip==='撑伞'){
+    const x=Math.max(0,Math.min(1,((t<4?(t-.75)/1.68:(7.1-t)/1.32)-.25)/.51))
+    open=x*x*(3-2*x)*4095/4096
+   }
+   if(a.libraryClip==='开门'||a.libraryClip==='关门'){
+    const x=Math.max(0,Math.min(1,(t-.44)/1.76)),u=x*x*(3-2*x)
+    doorOffset=-1.42*.84*(a.libraryClip==='开门'?u:1-u)
+   }
+  }
   statsB.captureWeight=a.captureWeight
+  statsB.legWeight=a.legWeight
   bind(5,gl.TEXTURE_2D,palette)
   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,4,rig.n,gl.RGBA,gl.FLOAT,pose)
   world=[s,-c,0,0,c,s,0,0,0,0,1,0,a.x,a.y,a.z,1]
@@ -235,5 +332,5 @@ async function actorRenderer(input,anim){
   shade=sunShadowMatrix(sun,eye,23)
   shadow.draw(()=>draw('depth',shade))
  }
- return {prepare,shadow,get shade(){return shade},show:(...args)=>draw('pass',...args)}
+ return {prepare,shadow,library:rig.manifest,get shade(){return shade},show:(...args)=>draw('pass',...args)}
 }

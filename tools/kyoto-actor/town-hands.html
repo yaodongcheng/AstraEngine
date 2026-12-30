@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 手部排查</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:#101614;color:#f1eada;font:15px/1.6 "Microsoft YaHei",sans-serif;max-width:1450px;margin:auto;padding:24px 3%}
+h1,h2{font:normal 30px SimSun,serif;margin:0}h2{font-size:22px}p,small{color:#b4c1ba}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a,strong{color:#f0c989}a{text-decoration:none}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(365px,1fr);gap:22px;margin-top:19px}
+section,aside{min-width:0}#frame{overflow:hidden;background:#090b0a;aspect-ratio:4/3;max-height:60vh;margin:auto}
+video{width:100%;height:100%;display:block;object-fit:contain;transform-origin:50% 44%}
+button,select{font:inherit;color:inherit;border:1px solid #53605a;background:#202a26;border-radius:5px;cursor:pointer;padding:5px 12px}
+button:hover,tr:hover,tr.on{background:#384338;color:#ffe3b0}input{accent-color:#e6be83;width:100%;margin:15px 0}
+#marks{position:relative;height:6px;background:#34453e;margin-top:10px}i{position:absolute;height:100%;background:#ef8d68}
+nav{justify-content:flex-start}#time{margin-left:auto;font-variant-numeric:tabular-nums}
+aside{display:flex;flex-direction:column;gap:12px}#list{overflow:auto;height:65vh}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;white-space:nowrap;padding:9px 8px;border-bottom:1px solid #33423a}
+th{position:sticky;top:0;background:#202a26;color:#e2c48e;font-weight:400}td:first-child,th:first-child{text-align:left}td button{border:none;padding:0;background:none}
+tbody tr{cursor:pointer}.hit{color:#ffab88}#readout{margin-top:16px;border-left:3px solid #cf9467;padding-left:14px}#readout p{margin:5px 0}
+@media(max-width:850px){main{grid-template-columns:1fr}#list{height:44vh}body{padding:15px}button,select{padding:5px 8px}#frame{max-height:46vh}}
+</style>
+<header><h1>京之町 · 手部排查</h1><a href="市井动作图录.html">全部动作 ↗</a></header>
+<main><section>
+<div id="frame"><video muted playsinline loop></video></div>
+<div id="marks"></div><input id="seek" aria-label="进度" type="range" min="0" max="1" step=".001" value="0">
+<nav><button id="toggle">播放</button><button id="focus">定位问题帧</button><button id="zoom">放大</button>
+<select aria-label="速度"><option value=".25">¼ 倍</option><option value=".5" selected>½ 倍</option><option value="1">原速</option></select><small id="time"></small></nav>
+<div id="readout"><h2></h2><p id="summary"></p><p id="details"></p></div>
+</section><aside>
+<header><strong>49 段 · 5,830 个关键帧</strong><a href="review/hands.json">原始数据</a></header>
+<small>选择动作查看录像。橙色标出町人左右手网格相交的时间。表中两列为同一轨道下两套手模的相交帧数。</small>
+<div id="list"><table><thead><tr><th>动作</th><th>町人</th><th>原库</th><th>总帧</th></tr></thead><tbody></tbody></table></div>
+<small>道具与手相交另计。普通接触、轻微穿插和深穿需要结合具体握点判断。录像剔除了循环尾帧，定位时间近似。</small>
+</aside></main>
+<script>
+const rows=HAND_ROWS
+const $=q=>document.querySelector(q),v=$('video'),seek=$('#seek')
+const priority=['诵念','研药','撑伞','锻打','称米','记账','挑担','提桶','扫地','锄地','取水','泼水','盘坐','侧卧']
+const note={
+ 诵念:'两拇指相交。持珠阶段食指与目标珠包围球间隔 6.9–7.2 毫米，拇指间隔 11.5–12.5 毫米。',
+ 研药:'左拇指、食指反复与右手相交。相同骨骼动作下原库手模未检出双手相交。',
+ 撑伞:'开合伞时左掌扫过右手。右手顶点距伞柄轴线最近约 1.2 毫米，原库约 10 毫米。',
+ 锻打:'短时双手相交。左手与砧台在全部采样帧相交，原库手模未检出这一现象。',
+ 称米:'两套手模都全程相交，重点看左掌与右手中指。需同时检查握斗姿势。',
+ 记账:'笔杆半径约 6 毫米。右手顶点到笔轴最近约 1.2 毫米，原库约 6.6 毫米。',
+ 挑担:'两套手模右手顶点都接近扁担中轴，最近约 1.1 毫米。需要检查握杆深度。',
+ 盘坐:'前臂到中指掌指关节的折角峰值超过 90°，需复查源姿势。此角度仅作筛查。',
+ 侧卧:'右手与铺盖在部分帧相交，需区分支撑与穿插。'
+}
+let active,at=0
+function toggleZoom(on){v.style.transform=on?'scale(2.4)':'none';$('#zoom').textContent=on?'全景':'放大'}
+function locate(){v.currentTime=at}
+function openClip(r,tr){
+ active=r
+ document.querySelectorAll('tr.on').forEach(el=>el.classList.remove('on'))
+ tr.classList.add('on')
+ const e=r.events,values=r.values
+ at=e.length?e[Math.floor(e.length/2)][0]:r.name==='盘坐'?6.6:r.duration*.49
+ $('#focus').textContent=e.length?'定位相交帧':'定位复查帧'
+ $('h2').textContent=r.name+'　'+r.hits.hands.hits+' / '+r.frames+' 帧相交'
+ $('#summary').textContent=note[r.name]||(['扫地','锄地','提桶','取水','泼水'].includes(r.name)?'两套手模的握持点都靠近柄轴，需检查杆柄穿入手掌的程度。':'未检出双手相交。手指接触、袖口及其他部位仍需单独复核。')
+ $('#details').textContent='腕部折角峰值　左 '+values.wrist_l.max+'°　右 '+values.wrist_r.max+'°'
+ $('#marks').replaceChildren()
+ for(const [,,,f] of e){
+  const m=document.createElement('i')
+  m.style.left=100*f/r.frames+'%';m.style.width=100/r.frames+'%'
+  $('#marks').append(m)
+ }
+ toggleZoom(r.name==='诵念')
+ v.onloadedmetadata=()=>{locate();v.playbackRate=Number($('select').value)}
+ v.src='motion/'+(v.canPlayType('video/mp4')?'full/'+r.id+'.mp4':'preview/'+r.id+'.webm')
+ v.play().catch(()=>{})
+}
+const rank=r=>priority.includes(r.name)?priority.indexOf(r.name):100
+rows.sort((a,b)=>rank(a)-rank(b))
+rows.forEach((r,k)=>{
+ const tr=document.createElement('tr')
+ const n=r.hits.hands.hits
+ tr.innerHTML='<td><button></button></td><td class="'+(n?'hit':'')+'">'+n+'</td><td>'+r.hits.source_hands.hits+'</td><td>'+r.frames+'</td>'
+ tr.querySelector('button').textContent=r.name
+ tr.onclick=()=>openClip(r,tr)
+ $('tbody').append(tr)
+ if(!k)openClip(r,tr)
+})
+$('#toggle').onclick=()=>v.paused?v.play():v.pause()
+v.onplay=()=>$('#toggle').textContent='暂停'
+v.onpause=()=>$('#toggle').textContent='播放'
+v.ontimeupdate=()=>{seek.value=v.currentTime/active.duration;$('#time').textContent=v.currentTime.toFixed(2)+' / '+active.duration.toFixed(2)+' 秒'}
+$('#focus').onclick=()=>{v.pause();locate()}
+$('#zoom').onclick=()=>toggleZoom(v.style.transform==='none')
+v.onclick=()=>$('#toggle').click()
+$('select').onchange=()=>v.playbackRate=Number($('select').value)
+seek.oninput=()=>{v.pause();v.currentTime=seek.value*active.duration}
+</script></html>

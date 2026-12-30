@@ -37,7 +37,7 @@
   life.actor.streetWalk=!life.actor.streetWalk
   toggle.textContent=life.actor.streetWalk?'真人步行':'原步态'
  }
- const toggle=button(life.actor.streetWalk?'真人步行':'原步态','U 切换步态',toggleWalk)
+ const toggle=people.library?null:button(life.actor.streetWalk?'真人步行':'原步态','U 切换步态',toggleWalk)
  button('往返米铺','C',travel)
  button('行礼','X',()=>{life.frame('body');life.greet()})
  button('应答','B',()=>{life.frame('portrait');life.reply()})
@@ -56,6 +56,17 @@
   if(!shot)return
   const a=life.actor
   let [offset,d,z,rise,lens]=views[shot]
+  if(people.library&&(shot==='body'||shot==='rear')){
+   d=3.95;z=.80
+   if(shot==='rear'){offset=PI+.44;d=4.65;z=1.03}
+   else if(a.motion==='侧卧'){offset=-1.42;d=4.25;z=.57;rise=1.16}
+   else if(a.motion==='撑伞'){offset=-.45;d=4.86;z=1.04}
+   else if(a.motion==='推车'){offset=-1.46;d=4.65;rise=.78}
+   else if(['坐下','起身','挑担','扫地','锄地','锻打','记账','研药','交接'].includes(a.motion)){
+    offset=-1.06;d=4.26;rise=.58
+   }
+   else if(['正坐','盘坐','打盹','蹲下'].includes(a.motion)){z=.56;rise=.56}
+  }
   let q=a.angle+offset+(shot==='orbit'?(life.clock-start)*.47:0)
   if(shot==='walk'){
    if(a.y>-191.8){
@@ -72,7 +83,7 @@
  }
  addEventListener('keydown',e=>{
   if(e.repeat||e.altKey)return
-  if(e.code==='KeyU')toggleWalk()
+  if(e.code==='KeyU'&&toggle)toggleWalk()
   if(e.code==='KeyX'&&shot&&shot!=='body')life.frame('body')
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();dock.hidden=!dock.hidden}
   if(['KeyW','KeyA','KeyS','KeyD','KeyV','KeyJ','KeyP','KeyR','KeyF'].includes(e.code))life.frame(null)
@@ -82,4 +93,5 @@
   if(/^Digit[1-9]$/.test(e.code))life.frame(Object.keys(views)[Number(e.key)-1])
   if(e.code==='Digit0')life.frame('orbit')
  })
+ if(people.library)townControls(life,people.library,dock)
 }

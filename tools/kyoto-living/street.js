@@ -18,6 +18,7 @@ const life=window.life=marketLife(shopSites,modules["/astra/navigation.js"],free
  return false
 },depthAt,{frontTrees,deck:onDeck,dampen:paramsK.has('damp')?dampen:null,shift:paramsK.has('shift'),bundle:paramsK.has('bundle'),parasols:paramsK.has('parasols'),showers:paramsK.has('showers'),yoke:paramsK.has('yoke'),rites:paramsK.has('rites'),sliding:paramsK.has('sliding'),legacy872:paramsK.has('legacy872'),legacy1364:paramsK.has('legacy1364'),paths:city.paths,roads:city.roads,bridges,wells:city.wells,alleys:city.alleys,shopdoors:city.shopdoors})
 if(!paramsK.has('weather'))while(weather.index!==1)weather.next()
+life.walkStride=people.walkStride
 life.reset(paramsK.has('fit')?1:paramsK.has('people')?+paramsK.get('people'):null,paramsK.get('mode')||'life')
 if(!paramsK.has('fit')&&paramsK.has('errands'))merchantErrands(life,walkingBill)
 if(paramsK.has('passage'))life.shoulder=shoulderRoom()

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 手部复查</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1360px;padding:22px;background:#101815;color:#f0eadc;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header,nav,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+header,.bar{justify-content:space-between}
+h1,h2{font-family:serif;margin:0}h1{font-size:26px}
+a,small,p{color:#aec0b6}a{margin-left:12px}
+button{cursor:pointer;font:inherit;color:inherit;background:#1b2823;border:1px solid #364c41;border-radius:6px;padding:6px 12px}
+button:hover,button.active{border-color:#dbbe85;background:#354539}
+nav{margin:16px 0}main{display:grid;grid-template-columns:minmax(290px,31%) 1fr;gap:20px}
+aside{overflow:auto;height:calc(100vh - 218px);min-height:300px}
+aside button{display:flex;width:100%;align-items:center;justify-content:space-between;margin-bottom:4px}
+aside small,#issues button{color:#edbc85}aside .ok{color:#9ab5a4}
+video{width:100%;display:block;height:min(55vh,54vw);background:#090e0b;border-radius:7px;margin:10px 0}
+section{min-width:0}p{margin:8px 0}#issues{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse}aside{height:48vh}body{padding:12px}video{height:68vw}}
+</style>
+<header><h1>京之町　手部复查　<small>REVIEW_REV</small></h1>
+<div><a href="市井动作图录.html">动态图录 ↗</a><a href="review/hands.json">逐帧统计 ↗</a></div></header>
+<nav></nav>
+<main>
+<aside></aside>
+<section>
+<div class="bar"><h2></h2><div><button id="zoom"></button> <button id="rate">切换半速</button></div></div>
+<video controls muted playsinline loop></video>
+<div id="issues"></div>
+<p id="info"></p>
+<small>点击提示回看首次相交或腕角峰值。腕角按前臂、腕部与手掌表面测算，超过 60° 就标记。相交统计不代表穿入深度，未检出也不能排除悬空或握向不自然。指缝混合区域和伞布未计入。</small>
+</section>
+</main>
+<script>
+const rows=REVIEW_ROWS
+const $=s=>document.querySelector(s),video=$('video'),zoom=$('#zoom')
+const pad=i=>String(i).padStart(2,'0')
+const names={crate:'木箱',sack:'米袋',cart:'推车',bucket:'水桶',pestle:'研药器具',ledger:'账本或笔',fan:'折扇',bolt:'绢布',door:'门扇',bedding:'寝具',parasol:'伞杆或滑套'}
+for(const [i,r] of rows.entries()){
+ r.label=pad(i+1)+'　'+r.name
+ r.flags=[]
+ function issue(kind,time,text){r.flags.push({kind,time,text})}
+ if(['整理货物','拿取'].includes(r.name)&&Object.keys(r.hits).every(k=>k==='hands'||k==='source_hands'||k.endsWith('_digits')))
+  issue('缺道具',r.duration/2,'单人图录未配交互物，无法检查握持')
+ for(const [k,a] of Object.entries(r.hits)){
+  if(!a.hits||k.startsWith('source_')||k.endsWith('_digits'))continue
+  const item=names[k.slice(0,-2)]||'道具'
+  issue(k==='hands'?'双手':'道具',a.first,(k==='hands'?'双手':(k.endsWith('_l')?'左手':'右手')+'与'+item)+'相交 '+a.hits+' / '+a.checked+' 帧')
+ }
+ for(const [k,side] of [['l','左'],['r','右']]){
+  const d=r.digitHits[k==='l'?'left_digits':'right_digits']
+  if(d.hits)issue('手指',d.first,side+'手指间相交 '+d.hits+' 帧')
+  const a=r.values['surface_bend_'+k]
+  if(a.max>60)issue('腕角',a.tMax,side+'腕 '+a.max+'°')
+ }
+ r.kinds=[...new Set(r.flags.map(f=>f.kind))]
+}
+function button(parent,label,fn){
+ const b=document.createElement('button')
+ b.textContent=label;b.onclick=fn;$(parent).append(b);return b
+}
+let current,closeUp,speed=1
+function play(t){
+ video.currentTime=Math.min(t,Math.max(0,current.duration-1/30))
+ video.playbackRate=speed
+ video.play().catch(()=>{})
+}
+function load(t){
+ zoom.hidden=!current.close;zoom.textContent=closeUp?'查看全身':'查看近景'
+ video.onloadedmetadata=()=>play(t)
+ video.src=closeUp?current.close:current.full
+}
+zoom.onclick=()=>{closeUp=!closeUp;load(video.currentTime)}
+$('#rate').onclick=()=>{
+ speed=speed===1 ? .5 : 1;video.playbackRate=speed
+ $('#rate').textContent=speed===1?'切换半速':'切换原速'
+}
+function select(r){
+ current=r;closeUp=!!r.close
+ for(const b of $('aside').children)b.classList.toggle('active',b.row===r)
+ $('h2').textContent=r.label+'　'+r.category
+ $('#issues').replaceChildren()
+ for(const f of r.flags)button('#issues',f.text+' · '+f.time+' 秒',()=>play(Math.max(0,f.time-.35)))
+ const v=r.values
+ $('#info').textContent=r.samples+' 帧　左腕最大 '+v.surface_bend_l.max+'°　右腕最大 '+v.surface_bend_r.max+'°　'+
+  (r.name==='称米'?'双掌和指腹托底，拇指扶侧。每只手每帧至少有 '+Math.min(v.rice_n_l.min,v.rice_n_r.min)+' 个采样点贴近盒底。':r.flags.length?'请结合视频判断接触是否自然。':'未检出上述相交或大腕角。')
+ load(Math.max(0,(r.flags[0]?.time||0)-.35))
+}
+for(const kind of ['全部','待复查','道具','腕角','缺道具','手指','双手','未检出']){
+ const subset=rows.filter(r=>kind==='全部'||(kind==='待复查'?r.flags.length:kind==='未检出'?!r.flags.length:r.kinds.includes(kind)))
+ const tab=button('nav',kind+' '+subset.length,()=>{
+  for(const b of $('nav').children)b.classList.toggle('active',b===tab)
+  $('aside').replaceChildren()
+  for(const r of subset){
+   const b=button('aside',r.label,()=>select(r));b.row=r
+   const tag=document.createElement('small')
+   tag.textContent=r.kinds.join(' · ')||'未检出';if(!r.flags.length)tag.className='ok'
+   b.append(tag)
+  }
+  select(subset.find(r=>r.name==='称米')||subset[0])
+  const list=$('aside'),chosen=$('aside .active')
+  list.scrollTop+=chosen.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2
+ })
+ tab.disabled=!subset.length
+}
+$('nav button').click()
+</script>
+</html>

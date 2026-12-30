@@ -2,11 +2,15 @@
 import base64, json, struct, sys
 from pathlib import Path as P
 import numpy as np
+sys.path.insert(0,str(P(__file__).resolve().parents[1]))
+from jaw_binding import jaw_mask
 
 def enc(a):
  return base64.b64encode(a.tobytes()).decode('ascii')
 
-bones=json.load(sys.stdin)
+rig=json.load(sys.stdin)
+bones=rig['names']
+rest=dict(zip(bones,np.array(rig['restJoints'])))
 p=P(sys.argv[1])
 d=p.read_bytes()
 b=json.loads(d[20:20+struct.unpack_from('<I',d,12)[0]])
@@ -27,6 +31,11 @@ def vals(m):
  return get(at['POSITION']),A('JOINTS'),A('WEIGHTS')
 
 parent=dict(zip(names,ps))
+# The city rig collapses the face to head. Preserve the complete jaw
+# subtree separately, including the lower lip, chin, teeth and tongue.
+jaw_palette=np.asarray(jaw_mask(parent,416,names,root=-1))
+_,jy,jz=loc[names.index(416)].astype(float)
+jaw_pivot=[.925*jz+.014,.925*jy-.0475]
 body={0:'root',1:'root',2:'pelvis',9:'spine_01',10:'spine_03',11:'neck_01',12:'head'}
 for k,v in [(3,'thigh'),(5,'calf'),(7,'foot'),(13,'clavicle'),(15,'upperarm'),(17,'lowerarm'),(19,'hand'),(23,'ball')]:
  body[k]=v+'_l'
@@ -43,6 +52,57 @@ def joint(k):
 def ramp(x):
  t=x.clip(0,1)
  return t*t*(3-2*t)
+
+def fit_hands(pos,normals,ids,w,verts,n):
+ # Transform each phalanx in the source rest, blending at the original
+ # joint weights. Work on a reflected right hand for symmetric rolls.
+ chains=[(100,108,118),(102,110,120),(104,112,122),(114,124,128),(116,126,130)]
+ for h,side in enumerate((-1,1)):
+  def src(k):
+   x,y,z=loc[names.index(k+h)]
+   return np.array([-side*x,z,y])
+  def dst(k):return rest[body[k+h]]*[side,1,1]
+  def basis(axis):
+   a=axis/np.linalg.norm(axis)
+   b=np.cross(a,[0,1,0]);b/=np.linalg.norm(b)
+   return np.column_stack((a,b,np.cross(a,b)))
+  mask=(w*np.isin(ids,[k+h for k in (19,106,*sum(chains,()))])).sum(1)
+  cuff=(w*(ids==17+h)).sum(1)*np.clip((.925-verts[:,2])/.106,0,1)
+  mask+=cuff
+  ok=mask>0
+  srcpos=pos[ok]*[side,1,1]
+  srcnorm=normals[ok]*[side,1,1]
+  points=np.zeros_like(srcpos)
+  ns=np.zeros_like(srcnorm)
+  def segment(k,anchor,to,scale,radial,origin=None,target=None):
+   a=src(anchor);b=dst(anchor) if target is None else target
+   i=origin if origin is not None else src(to)-a
+   o=dst(to)-b if scale is None else scale
+   A,B=basis(i),basis(o)
+   gains=np.array([np.linalg.norm(o)/np.linalg.norm(i),*radial])
+   f=(w[ok]*(ids[ok]==k+h)).sum(1)[:,None]
+   if k==19:f+=cuff[ok,None]
+   points[:]+=f*((srcpos-a)@A@np.diag(gains)@B.T+b)
+   ns[:]+=f*(srcnorm@A@np.diag(1/gains)@B.T)
+  for k in (19,106):segment(k,19,104,None,(.84,.80))
+  # Distal segments have no terminal node. Use the fingertip extent of
+  # each mesh, retaining the nail surface rather than extending the middle axis.
+  for k,(a,b,c) in enumerate(chains):
+   segment(a,a,b,None,(.82,.80))
+   segment(b,b,c,None,(.80,.79))
+   direction=src(c)-src(b)
+   direction*=([.033,.025,.027,.025,.021][k]/np.linalg.norm(direction))
+   tip=np.array([-.024,-.004,-.023] if not k else [-.018,.001,-.012])
+   segment(c,c,None,tip,(.78,.78),direction)
+  alpha=mask[ok,None]
+  verts[ok]=verts[ok]*(1-alpha)+points*[side,1,1]
+  # The source pads are wider than the city joint spacing at the
+  # middle/ring web. Separate the proximal surfaces, fading at the PIP.
+  spread=np.array([1.05,.85,-1.15,-.75])*.001
+  for digit,offset in zip((102,104,114,116),spread):
+   verts[ok,1]+=(w[ok]*(ids[ok]==digit+h)).sum(1)*offset
+  n[ok]=n[ok]*(1-alpha)+ns*[side,1,1]
+ n/=np.maximum(.00001,np.linalg.norm(n,axis=1,keepdims=True))
 
 def transfer(m):
  pr=m['primitives'][0]
@@ -84,21 +144,11 @@ def transfer(m):
   arm=limit+np.logaddexp(0,(arm-limit)*35)/35
   high-=under*.025
  r=ramp((span-.135)/.137) if pr['material']==4 else ((pr['material']==3)&(span>.19)&(Z>.68)).astype(float)
- # Turn the palms in at rest.
- if pr['material']==3:
-  hand=r*ramp((reach-.46)/.105)
-  thumb=(w*np.isin(ids,[100,101,108,109,118,119])).sum(1)
-  digit=hand*(1-thumb)
-  curl=ramp((reach-.62)/.13)*digit
-  arm+=hand*.014-.034*curl+.035*thumb
-  v+=.017*thumb
-  high+=.014*curl-.014*thumb
  u+=(arm*side-u)*r
  h+=(high-h)*r
  v+=r*(.017+.037*t)
  nx,nz=nx+r*((co-1)*nx+side*si*nz),nz+r*((co-1)*nz-side*si*nx)
  if pr['material']==3:
-  nx,nz=nx+.6*curl*side*nz,nz-.6*curl*side*nx
   assert np.max(abs(v[Z<.6]-(Y[Z<.6]*.906+.014)))<1e-5
  n=np.stack((nx,ny,nz),axis=1)
  n/=np.maximum(.00001,np.linalg.norm(n,axis=1,keepdims=True))
@@ -113,18 +163,22 @@ def transfer(m):
    u*=1-.41*seam
   if pr['material']==3:
    inside=ramp((h-.86)/.073)
-   u+=(side*.257-u)*inside*.51
-   v+=(.048-v)*inside*.53
+   u+=(side*.257-u)*inside*.26
+   v+=(.048-v)*inside*.29
    cuff=ramp((h-.20)/.103)*(h<.62)
    u+=(side*.126-u)*cuff*.38
    v+=(.001-v)*cuff*.59
    v+=.011*cuff
+ xyz=np.column_stack((u,v,h))
+ if pr['material']==3:
+  normal=get(attr['NORMAL'])[ix][:,[0,2,1]]*[-1,1,1]
+  fit_hands(np.column_stack((X,Y,Z)),normal,ids,w,xyz,n)
  def coeff(start,end):
   return (w*((ids>=start)&(ids<=end))).sum(1)
  lid=-.0076*coeff(336,351)+.0016*coeff(352,361)
- jaw=coeff(416,416)+coeff(437,439)
+ jaw=(w*jaw_palette[J[ix]]).sum(1)
  smile=coeff(392,415)*ramp((np.abs(X)-.006)/.019)
- verts=np.column_stack((u,v,h,n,get(attr['TEXCOORD_0'])[ix],lid,jaw,smile,coeff(320,335)))
+ verts=np.column_stack((xyz,n,get(attr['TEXCOORD_0'])[ix],lid,jaw,smile,coeff(320,335)))
  order=np.argsort(-weight,axis=1)
  assert np.all(np.isfinite(verts)) and not np.any(np.take_along_axis(weight,order[:,8:],1))
  order=order[:,:8]
@@ -132,4 +186,4 @@ def transfer(m):
              joints=enc(order.astype('B')),weights=enc(np.take_along_axis(weight,order,1).astype('<f')))
 
 assert len(b['meshes'])==9 and len(b['skins'])==1
-print(json.dumps([transfer(m) for m in b['meshes']]))
+print(json.dumps(dict(parts=[transfer(m) for m in b['meshes']],jawPivot=jaw_pivot)))

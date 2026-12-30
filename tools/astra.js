@@ -195,6 +195,7 @@ if (command === 'search') {
   execFileSync('python',['-I','-B','tools/qc/test_gate.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','tools/test_locked_engine.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_motion_review.py'],{cwd:root,stdio:'inherit',windowsHide:true})
+  execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_jaw_binding.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_flipbook.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   packagedTest()
   assert.equal(snapshot(),before,'Checks modified source inputs')
