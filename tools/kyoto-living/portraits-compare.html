@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>町人面貌 · 五组实机对照</title>
+<style>
+*{box-sizing:border-box}body{background:#101917;color:#e4dfd2;font:15px/1.75 system-ui;margin:24px auto 80px;padding:0 4%;max-width:1440px}header,section,nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}h1{font:32px SimSun,serif;font-weight:400;letter-spacing:.08em;margin:12px 0}a,small{color:#e1bc81;text-decoration:none}p{color:#aec1b5;margin:12px 0;max-width:880px}
+select,button{font:inherit;background:#233631;color:inherit;border:1px solid #8f845e;padding:6px 11px;cursor:pointer;max-width:100%;border-radius:3px}button:hover{background:#45655d}
+figure{--stop:50%;aspect-ratio:16/9;margin:14px 0 5px;position:relative;overflow:hidden;background:#080c0a;touch-action:pan-y;cursor:ew-resize}img{position:absolute;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}#front{clip-path:inset(0 calc(100% - var(--stop)) 0 0)}figure:after{content:"";position:absolute;top:0;left:var(--stop);width:1px;height:100%;background:#edc480;box-shadow:0 0 4px #0008}input{accent-color:#e5bd7d;width:100%;margin:0 0 10px}summary{cursor:pointer;color:#e1bc81}footer{font-size:13px}code{overflow-wrap:anywhere;color:#adc4ba}#turn{flex:1}#turn select{flex:1}
+@media(max-width:650px){h1{font-size:24px}body{margin-top:12px}header,nav,section{gap:6px}select,button{font-size:13px;padding:6px}nav select{max-width:46%}a{font-size:13px}}
+</style>
+<header><a href="../index.html">← 市井百景</a><small>四条通　 /　1280 × 720　4× MSAA</small></header>
+<header><h1>町人面貌</h1><span id="n"></span></header>
+<section id="turn"><button id="prev" aria-label="上一角度">←</button><select id="angle" aria-label="脸型与机位"></select><button id="next" aria-label="下一角度">→</button></section>
+<figure id="pane"><img id="back" alt="右侧版本"><img id="front" alt="左侧版本"></figure>
+<input type="range" min="0" max="100" value="50" id="seam" aria-label="对照分界">
+<nav><select id="a" aria-label="左侧版本"></select><button id="swap" aria-label="互换版本">⇄</button><select id="b" aria-label="右侧版本"></select></nav>
+<section><a id="left">打开左图</a><a id="right">打开右图</a></section>
+<p>拖动分界线，近看前额、鬓角和眼周。共 28 个机位组合，每组有五版实拍。R35 两项合并与 R36 细发修订可用来检查霜鬓，R35 的两条单项试验各自只开启一项改动。</p>
+<details><summary>素材范围与复看条件</summary><p>保留每版八张脸各三角度和四张胡须补拍。已核对机位、分辨率、显卡与抗锯齿。呼吸、眨眼和现场光影没有锁到同一动画帧，版本间还有其他改动。仅供目检，不做像素等效判断。</p><footer id="links"></footer></details>
+<script>
+const data=/*INPUT*/,el=k=>document.getElementById(k)
+const {sets,title}=data,a=el('a'),b=el('b'),angle=el('angle'),pane=el('pane'),seam=el('seam')
+sets.forEach(({name,query,src},i)=>{
+ for(const input of [a,b])input.add(new Option(name,i))
+ const link=document.createElement('a'),code=document.createElement('code')
+ link.href=src+'report.json';link.textContent=name
+ code.textContent='　?'+query
+ el('links').append(link,code,document.createElement('br'))
+})
+title.forEach((t,i)=>angle.add(new Option(t,i)))
+a.value=3;b.value=4;angle.value=9
+function show(){
+ const k=+angle.value
+ el('front').src=el('left').href=sets[a.value].list[k]
+ el('back').src=el('right').href=sets[b.value].list[k]
+ el('n').textContent=String(k+1).padStart(2,'0')+' / '+title.length
+}
+for(const input of [a,b,angle])input.onchange=show
+function walk(j){angle.value=(+angle.value+j+title.length)%title.length;show()}
+el('prev').onclick=()=>walk(-1);el('next').onclick=()=>walk(1)
+el('swap').onclick=()=>{const old=a.value;a.value=b.value;b.value=old;show()}
+seam.oninput=()=>pane.style.setProperty('--stop',seam.value+'%')
+function drag(e){const box=pane.getBoundingClientRect();seam.value=100*(e.clientX-box.left)/box.width;seam.oninput()}
+pane.onpointerdown=e=>{pane.setPointerCapture(e.pointerId);drag(e)}
+pane.onpointermove=e=>{if(pane.hasPointerCapture(e.pointerId))drag(e)}
+show()
+</script></html>

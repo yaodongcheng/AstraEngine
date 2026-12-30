@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 连拍手记</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1390px;background:#101716;color:#efead8;padding:2.5vw 4vw 50px;font:15px/1.7 system-ui}
+nav,header,aside,footer,main{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header,aside,footer{justify-content:space-between}
+main{margin:19px 0 8px}h1{font:28px SimSun,serif;margin:0 0 8px}a,small{color:#d7b87d}p{color:#c0cbc4;margin:0}
+a{text-decoration:none}button{font:inherit;color:inherit;background:#20322e;border:1px solid #9eab9336;border-radius:3px;cursor:pointer;padding:5px 14px}
+button[aria-pressed=true],button:hover{background:#d3b47e;color:#192421}#scene{background:black;display:block;width:100%;aspect-ratio:16/9;max-height:65vh;object-fit:contain;margin:12px auto}
+input{flex:auto;accent-color:#d5b47e;min-width:42px;width:100px}output{color:#b6c6c1;font-variant-numeric:tabular-nums}
+#reel{margin:18px auto;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(115px,1fr))}
+#reel button{padding:3px;line-height:1.5;font-size:12px}#reel img{display:block;width:100%;aspect-ratio:16/9}
+footer{border-top:1px solid #ffffff26;padding-top:16px;font-size:13px}nav{gap:8px}small{font-size:13px}
+@media(max-width:690px){body{padding-top:20px;font-size:14px}aside{gap:5px}h1{font-size:23px}button{padding:4px 9px}}
+</style></head><body>
+<header><a href="../index.html">← 京之町　/　实机记录</a><small>/*VERSION*/　·　原始截图　/　离线 Chrome</small></header>
+<main><h1>连拍手记</h1><nav id="tabs"></nav></main>
+<p id="note"></p>
+<img id="scene" alt="当前实机镜头">
+<aside><button id="back">上一张</button><input id="seek" type="range" min="0" aria-label="画面序号"><button id="forward">下一张</button><output id="status"></output></aside>
+<div id="reel"></div>
+<footer><p>截图按采集顺序排列，间隔随测试操作变化。主画面人数含受遮挡的提交对象。</p><nav><a id="raw">采集数据</a><a id="live">重开当时版本 →</a></nav></footer>
+<script>
+const sets=/*SHOTS*/
+const el=id=>document.getElementById(id)
+let set,at
+function display(i){
+ at=Math.max(0,Math.min(set.list.length-1,i))
+ const f=set.list[at]
+ el('scene').src=f.src
+ el('seek').value=at
+ el('status').textContent=[(at+1)+' / '+set.list.length,'第 '+f.frames+' 帧',f.state,f.stock!=null?'库存 '+f.stock:'',f.drops?'水滴 '+f.drops:'','主画面 '+f.visible+' 人'].filter(Boolean).join('　')
+ Array.from(el('reel').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===at))
+}
+function select(s){
+ set=s
+ el('note').textContent=s.detail+(s.errors?'　记录到 '+s.errors+' 条异常。':'')
+ el('raw').href=s.folder+'/report.json'
+ el('live').href=s.filename+'?'+s.query
+ el('seek').max=s.list.length-1
+ Array.from(el('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',sets[j]===s))
+ el('reel').replaceChildren(...s.list.map((f,j)=>{
+  const b=document.createElement('button'),img=new Image()
+  img.src=f.src;img.alt=f.id;b.append(img,String(j+1));b.onclick=()=>display(j)
+  return b
+ }))
+ display(0)
+}
+for(const s of sets){
+ const b=document.createElement('button')
+ b.textContent=s.title;b.onclick=()=>select(s)
+ el('tabs').append(b)
+}
+el('back').onclick=()=>display(at-1)
+el('forward').onclick=()=>display(at+1)
+el('seek').oninput=e=>display(Number(e.target.value))
+addEventListener('keydown',e=>{
+ if(e.target===el('seek'))return
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();display(at+(e.key==='ArrowRight'?1:-1))}
+})
+select(sets.find(s=>s.folder===location.hash.slice(1))||sets[0])
+</script></body></html>

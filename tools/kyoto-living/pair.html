@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 同机位实拍比较</title>
+<style>
+*{box-sizing:border-box}
+body{margin:23px auto 70px;width:94%;max-width:1536px;color:#eae6d4;background:#0d1717;font:15px/1.75 system-ui;color-scheme:dark}
+header,nav,.split,.buttons{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+a{color:#e2c083;text-decoration:none}h1{font:normal clamp(25px,3.1vw,40px) SimSun,serif;letter-spacing:.08em;margin:.2em 0 .5em}
+select,button{background:#16211f;font:inherit;padding:7px 13px;color:#efe7d4;border:1px solid #cfb67b70;cursor:pointer;max-width:100%}
+small,output{color:#d1b47d}nav{margin:12px 0 15px}.alert{color:#ffae87}p{color:#b4bcaf;max-width:890px}
+#viewport{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#222d2b;cursor:ew-resize;touch-action:pan-y}
+#viewport img{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0;pointer-events:none}
+#divider{width:2px;position:absolute;top:0;bottom:0;background:#ffe7ac;box-shadow:0 0 3px #111}
+label{display:block}.split>*{flex:1;min-width:0}#wipe{width:100%;margin:15px auto;accent-color:#dabb80}#facts,details{margin-top:13px}code{font-size:13px;overflow-wrap:anywhere}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:12px}
+#cards img{width:100%;display:block;margin-bottom:5px;aspect-ratio:16/9}#cards button{text-align:left;border:1px solid #dbc49430;padding:7px;font-size:13px}#cards button[aria-current=true]{border-color:#e1c183}
+@media(max-width:710px){.split{display:block}body{font-size:14px}.buttons{gap:5px}select,button{padding:5px}}
+</style></head><body>
+<header><a href="../index.html">← 市井百景</a><small id="version"></small></header>
+<h1>同一条街，三种输入</h1>
+<nav><div class="buttons"><button id="prevView">←</button><select aria-label="原机位" id="pairChoice"></select><button id="nextView">→</button></div>
+<div class="buttons"><select id="leftChoice" aria-label="左图"></select><button id="swap">左右互换</button><select id="rightChoice" aria-label="右图"></select></div></nav>
+<div id="viewport"><img id="b" alt="右侧原图"><img id="a" alt="左侧原图"><div id="divider"></div></div>
+<label><input id="wipe" aria-label="左右对比" type="range" min="0" max="100" step=".1" value="50"></label>
+<div class="split"><a id="linkA"></a><a id="linkB"></a></div>
+<div id="facts"></div><output id="check"></output>
+<p>拖动图像或滑条对齐观察。三轮按 R19e 原有顺序逐一调用相机，离线 Chrome 原尺寸 PNG。R19e 是没有人物的环境基线。原图全模与精简版都保留整城，在静立模式下对比输入、分级和遮挡。三者有水面、风、阴影预绘、场景陈设和人物差异。此页不衡量运动品质或性能。</p>
+<details><summary>版本、缺件与机位核对</summary><div id="record"></div></details>
+<div id="cards"></div>
+<script>
+const {name:folder,summary,versions}=/* DATA */
+const el=k=>document.getElementById(k),center=el('pairChoice'),left=el('leftChoice'),right=el('rightChoice')
+const labels={r19e:'R19e 环境基线',native:'原图全模',standard:'精简版'},rows=versions.standard.rows
+el('version').textContent=summary.w+' × '+summary.h+'  /  4×MSAA  /  '+rows.length+' 个机位'
+for(const [id,title] of Object.entries(labels)){
+ left.add(new Option(title,id));right.add(new Option(title,id))
+ const p=document.createElement('p'),code=document.createElement('code'),a=document.createElement('a')
+ a.href=folder+'/'+id+'/log.json';a.textContent=title+' · 逐张日志'
+ code.textContent='　SHA-256 '+versions[id].sha
+ p.append(a,code);el('record').append(p)
+}
+left.value='native';right.value='standard'
+const src=(id,i)=>folder+'/'+id+'/'+i+'.png'
+for(const {i,label} of rows){
+ center.add(new Option((i+1)+'　'+label,i))
+ const b=document.createElement('button'),pic=new Image()
+ pic.loading='lazy';pic.alt=label;pic.src=src('standard',i)
+ b.append(pic,document.createTextNode((i+1)+'　'+label))
+ b.onclick=()=>{show(i);window.scrollTo(0,0)}
+ el('cards').append(b)
+}
+function paint(){
+ const v=el('wipe').value
+ el('a').style.clipPath='inset(0 '+(100-v)+'% 0 0)';el('divider').style.left=v+'%'
+}
+function show(index){
+ const i=(index+rows.length)%rows.length
+ center.value=''+i
+ for(const [id,target,link] of [[left.value,'a','linkA'],[right.value,'b','linkB']]){
+  const r=versions[id].rows[i]
+  el(target).src=src(id,i)
+  el(link).href=src(id,i)
+  el(link).textContent=labels[id]+'　↗ '+(r.visible==null?'':r.visible+' 人入镜')+'　缺件 '+r.missing
+ }
+ for(const [j,b] of [...el('cards').children].entries())b.setAttribute('aria-current',j===i)
+ const problems=summary.findings.filter(f=>f.i==null||f.i===i)
+ const pose=rows[i].eye.map(x=>x.toFixed(3)).join(' / ')
+ el('facts').textContent='机位 '+(i+1)+'　'+pose+'　·　'+rows[i].world+' 名逻辑人物'
+ el('check').className=problems.length?'alert':''
+ el('check').textContent=problems.length?'本机位或全局有 '+problems.length+' 项异常，请看日志。':'当前机位坐标及两版人物位置核对相符。视觉差异待复核。'
+ paint()
+}
+el('wipe').oninput=paint
+const drag=e=>{const b=el('viewport').getBoundingClientRect();el('wipe').value=100*(e.clientX-b.x)/b.width;paint()}
+el('viewport').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);drag(e)}
+el('viewport').onpointermove=e=>{if(e.buttons===1)drag(e)}
+el('swap').onclick=()=>{const t=left.value;left.value=right.value;right.value=t;show(+center.value)}
+el('prevView').onclick=()=>show(+center.value-1)
+el('nextView').onclick=()=>show(+center.value+1)
+left.onchange=right.onchange=center.onchange=()=>show(+center.value)
+show(0)
+</script></body></html>

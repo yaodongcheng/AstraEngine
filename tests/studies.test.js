@@ -4,6 +4,26 @@ import { inspectStudies } from '../tools/studies.js'
 import { fileURLToPath } from 'node:url'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
+test('Living Kyoto has an independent local portal, reproducible probes and preserved route failures',()=>{
+  const [s]=inspectStudies(root+'absent-local-studies',['活人城市'])
+  assert.equal(s.id,'kyoto-living')
+  assert.equal(s.entry,'docs/kyoto-living.md')
+  assert.match(s.scope,/旧头模已否决/)
+  assert.ok(s.files.includes('docs/kyoto-living-handoff.md'))
+  for(const path of ['/r50/night/report.json','/r57/orders/report.json','/r60/audit.json','/r60/night/report.json','/r64/sources.json']){
+    assert.ok(s.missing.some(p=>p.endsWith(path)),path)
+  }
+  assert.equal(s.candidatePresent,false)
+  assert.match(s.candidate,/kyoto-living-r21\/index\.html$/)
+  assert.ok(s.missing.includes(s.candidate))
+  assert.ok(s.files.includes('tools/kyoto-living/bench.cjs'))
+  assert.ok(s.files.some(p=>p.endsWith('/q1/replay.json')))
+  assert.ok(s.files.some(p=>p.endsWith('/q2/replay.json')))
+  for(const path of ['/r40/silk/report.json','/r40/silk2/report.json','/r42/journey/report.json',
+      '/r47/panels/report.json','/r47/panels2/report.json','/r49/silkroad/report.json','/r44/day/report.json','/r50/day/report.json','/r42/bridgefilm/report.json']){
+    assert.ok(s.files.some(p=>p.endsWith(path)),path)
+  }
+})
 test('Chinese and English queries locate town art even without private files',()=>{
   for(const term of ['城镇','清洲','町屋','Town','施工','井院','俯视','路面','贴花','商业街','柳井屋','空地','草簇','碎土']){
     const [study]=inspectStudies(root+'absent-local-studies',[term])

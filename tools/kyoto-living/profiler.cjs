@@ -1,0 +1,23 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+module.exports=async({p,shot,log,key,wait,out})=>{
+ await shot('open',1300)
+ await p.locator('#startSample').click({timeout:2500})
+ await p.keyboard.down('w')
+ await shot('moving',2700)
+ await p.keyboard.up('w')
+ await shot('idle',4370)
+ await p.waitForFunction(()=>!document.querySelector('#downloadSample').disabled,null,{timeout:9000})
+ const d=p.waitForEvent('download',{timeout:5000})
+ await p.locator('#downloadSample').click()
+ const dest=path.join(out,'capture.json')
+ await (await d).saveAs(dest)
+ const data=JSON.parse(fs.readFileSync(dest,'utf8'))
+ log.export={count:data.frames.length,results:data.gpu.length,fields:await p.locator('#fields').innerText()}
+ await shot('done',140)
+ await key('p')
+ await shot('hidden')
+ assert(data.frames.length>10)
+ assert(data.gpu.length>0)
+ assert.equal(new Set(data.gpu.map(x=>x[1])).size,data.gpu.length)
+ assert(!await p.locator('#profile').isVisible())
+}

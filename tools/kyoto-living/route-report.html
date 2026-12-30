@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从四条到祇园 · 过街实测</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#0e1818;color:#f2e8d5;font:15px/1.75 "Microsoft YaHei",sans-serif}
+body{max-width:1150px;width:91%;margin:3vh auto 7vh}header,nav,.strip{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+a,small,dt{color:#d6b57e}header{border-bottom:1px solid #bb9d644d;padding:1.2em 0}a{text-decoration:none}
+h1,h2{font-family:SimSun,serif;letter-spacing:.07em;font-weight:400}h1{font-size:clamp(32px,4.4vw,55px);margin:25px 0 5px}h2{margin-top:40px}p{color:#b3bcaf;max-width:850px}
+button{font:inherit;color:#d8c7a8;padding:6px 16px;background:none;cursor:pointer;border:1px solid #d6b57e77}button[aria-pressed=true]{background:#d6b57e;color:#0a1c1b}
+dl{display:grid;grid-template-columns:repeat(5,1fr);margin:28px 0;gap:10px}dd{margin:0;font-size:22px;font-variant-numeric:tabular-nums}dt{font-size:13px}
+section{border-top:1px solid #d5b37d47;background:#172323;padding:20px 24px;margin-top:12px}
+svg{width:100%;display:block;cursor:crosshair;overflow:visible}svg text{font:13px system-ui;fill:#cccdc1}input[type=range]{width:100%;accent-color:#dab780}output{color:#e5d2af}
+#rows{display:grid;grid-template-columns:1fr 1fr;gap:20px}strong{color:#ffc494;font-weight:500}
+details{margin:16px 0}summary{cursor:pointer;color:#d6b57e}.report{overflow:auto;max-height:440px}table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:5px;border-bottom:1px solid #82725759}th{position:sticky;top:0;background:#293736}code{overflow-wrap:anywhere}tr:hover{background:#334133}
+@media(max-width:780px){dl{grid-template-columns:repeat(2,1fr)}#rows{grid-template-columns:1fr}section{padding:12px}svg text{font-size:20px}}
+</style></head>
+<body>
+<header><a href="../index.html">← 返回市井百景</a><small>四条商街至祇园　/　跨区实测　·　4× MSAA</small></header>
+<h1>一路向东，走过四条</h1>
+<nav><p>原城第 5 条巡行路线。约 992 米，切换分辨率查看两次独立运行。</p><div><button id="hd">1920 × 1080</button> <button id="small">1280 × 720</button></div></nav>
+<dl id="numbers"></dl>
+<section>
+<div class="strip"><small>横轴为采样后经过的路程，每格 10 米</small><output id="readout"></output></div>
+<svg id="chart" viewBox="0 0 1000 382" role="img" aria-label="入镜人数、CPU和最慢帧、缓存与JS堆沿程变化"></svg>
+<input id="scrub" type="range" min="0" value="0" aria-label="查看路段">
+<div id="rows"></div>
+</section>
+<h2>沿路的人与场景</h2>
+<p id="quiet"></p><p id="memory"></p>
+<details><summary>展开全部分段</summary><div class="report" id="segments"></div></details>
+<h2>时间与取样口径</h2>
+<p id="times"></p>
+<p>在完整 R19e 中启用整城生活。前 2.7 秒为预热，到达终点后再录 3 秒。直方区间取每 10 米内的实际帧。末段含停步样本。镜头在走，远处仍在分时调度。画面空段按主视锥及人物遮挡剔除后的绘制列表计算。附近人数含镜外。</p>
+<p>CPU 为提交前后墙钟时间。GPU 时间按异步完成序号去重，查询返回有延迟，不能与画面逐帧对齐，因此沿程图只画 CPU 和浏览器帧。图中三行各自使用单独标尺。堆峰为 JS 运行时，场景缓存为已统计的几何和分页项，不能作为整进程显存。地表计数器约每 2.5 秒采一次，图表不改变或重采原始记录。</p>
+<footer><a id="raw">原始逐帧记录</a>　<a href="@label.json">沿程聚合数据</a><p><code id="device"></code></p></footer>
+<script>
+const reports=/* REPORT */
+const el=id=>document.getElementById(id),num=(x,n=1)=>x==null?'—':x.toFixed(n),pct=(a,b)=>num(a/b*100)+'%'
+let r,s
+function show(k){
+ r=reports[k];s=r.samples
+ el('hd').setAttribute('aria-pressed',!k);el('small').setAttribute('aria-pressed',!!k)
+ el('numbers').innerHTML=[['实测区间',num(r.dist)+' m'],['采样帧',r.count],['平均帧率',num(r.fps,2)],['1% Low',num(r.low,2)],['GPU P95',num(r.gpu.p95,2)+' ms']].map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>').join('')
+ let html=''
+ const W=1000/s.length
+ for(const [j,lines] of [[['visible','入镜均值','#edd19a'],['local','附近均值','#80bdb1']],[['dt','最慢帧 ms','#f0a489'],['cpu','CPU P95 ms','#9fd2cf']],[['heap','JS 堆峰 MiB','#ccabda'],['cache','场景缓存峰 MiB','#e8c582']]].entries()){
+  const top=127*j,high=Math.max(1,Math.ceil(Math.max(...lines.flatMap(([key])=>s.map(x=>x[key])))))
+  html+='<path stroke="#485350" d="M0 '+(top+113)+'H1000"/>'
+  for(const [i,[key,name,c]] of lines.entries()){
+   const d=s.map((a,t)=>(t?'L':'M')+num(W*(t+.5))+' '+num(top+113-83*a[key]/high)).join(' ')
+   html+='<path fill="none" d="'+d+'" stroke="'+c+'" stroke-width="2.4"/><text y="'+(top+19)+'" x="'+220*i+'" style="fill:'+c+'">'+name+'</text>'
+  }
+  html+='<text y="'+(top+19)+'" x="994" text-anchor="end">0 – '+high+'</text>'
+ }
+ el('chart').innerHTML=html+'<path id="mark" d="M0 0V375" stroke="#eee8d3" stroke-dasharray="5 3"/>'
+ const q=r.quiet[0],p=r.pages.at(-1)
+ el('quiet').innerHTML='城内逻辑人物 '+r.ms.logic.max+' 人，最多入镜 '+r.ms.visible.max+' 人，'+pct(r.empty,r.count)+' 的帧没有人物入镜。'+(q?'最长连续空段从 '+num(q.from)+' 米起，持续 <strong>'+num(q.seconds)+' 秒</strong>，共 '+num(q.meters)+' 米。':'')+' 画面缺件峰值 '+r.ms.missing.max+'，失败路径记录 '+r.paths.length+' 条。'
+ el('memory').textContent='末次采样时地表已建 '+p[2]+' 页，回收 '+p[3]+' 页，活跃 '+p[1]+' 页。几何及分页缓存峰值 '+num(r.ms.resident.max/1048576)+' MiB，JS 堆峰值 '+num(r.ms.heap.max/1048576)+' MiB。'
+ el('times').textContent=(r.finish==null?'未记录终点':'走到路线第 '+r.route.seg+' 段终点')+'。取样 '+num(r.t)+' 秒，帧时间 P95 / P99 为 '+num(r.ms.dt.p95,2)+' / '+num(r.ms.dt.p99,2)+' ms，超过 17 ms 有 '+r.ms.dt.over17+' 帧。GPU 超过 16.67 ms 的读数为 '+r.gpu.over+' / '+r.gpu.n+'，最大 '+num(r.gpu.max,2)+' ms。'
+ el('segments').innerHTML='<table><thead><tr>'+['起点 m','样本','入镜均','入镜峰','行走均','空帧','CPU P95','AI P95','动画 P95','最慢帧','绘制峰','峰值百万面','缓存 MiB','堆 MiB'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+s.map(a=>'<tr>'+[a.m,a.count,num(a.visible),a.peak,num(a.activity),a.empty,num(a.cpu),num(a.ai),num(a.pose),num(a.dt),a.calls,num(a.tri,2),num(a.cache),num(a.heap)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ el('raw').href=r.dir+'/'+r.w+'-all-cross.json'
+ el('device').textContent='Chrome '+r.version+'　'+r.device+'　SHA-256 '+r.sha
+ el('scrub').max=s.length-1;pick(+el('scrub').value)
+}
+function pick(i){
+ const a=s[i]
+ el('scrub').value=i
+ el('mark').setAttribute('transform','translate('+((i+.5)*1000/s.length)+' 0)')
+ el('readout').textContent=a.m+' – '+num(Math.min(a.m+10,r.dist))+' 米　·　'+a.count+' 帧'
+ el('rows').innerHTML='<div>入镜 '+num(a.visible)+'　附近 '+num(a.local)+'　走动 '+num(a.activity)+'<br>CPU P95 '+num(a.cpu)+' ms　最慢 '+num(a.dt)+' ms</div><div>缓存 '+num(a.cache)+' MiB　堆 '+num(a.heap)+' MiB<br>坐标 '+a.eye.map(x=>num(x)).join(' / ')+'　起始帧 '+a.frame+'</div>'
+}
+el('chart').onpointermove=e=>{const b=e.currentTarget.getBoundingClientRect();pick(Math.max(0,Math.min(s.length-1,Math.floor((e.clientX-b.left)/b.width*s.length))))}
+el('scrub').oninput=e=>pick(+e.target.value)
+el('hd').onclick=()=>show(0);el('small').onclick=()=>show(1);show(0)
+</script></body></html>

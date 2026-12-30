@@ -1,0 +1,55 @@
+const assert=require('node:assert/strict')
+module.exports=async({p,shot,log,key})=>{
+ const search=p.locator('#findTown')
+ const capture=async id=>{
+  await shot(id,310)
+  const result=await p.evaluate(()=>{
+   const get=k=>document.getElementById(k)
+   return {uid:get('resident').value,count:get('resident').options.length,receipt:get('receipt').textContent,
+    trail:life.trail?.uid,selected:get('who').textContent,shown:!get('residents').hidden,
+    can:!get('observe').disabled,summary:get('identity').textContent,weather:templeStats.climate.mode}
+  })
+  log.results.push({id,...result})
+  return result
+ }
+ log.results=[]
+ const start=await capture('open')
+ await search.fill('不存在的居民')
+ const empty=await capture('empty')
+ assert.equal(empty.count,0);assert.equal(empty.can,false)
+ await search.fill('染布 女')
+ const duty=await capture('trade')
+ assert(duty.count>1)
+ await search.fill('中野吉松')
+ const found=await capture('name')
+ assert.equal(found.uid,'R10020')
+ await search.fill('')
+ await search.pressSequentially('r10020',{delay:56})
+ const typed=await capture('typed')
+ assert.equal(typed.uid,'R10020')
+ await search.press('Enter')
+ const focused=await capture('follow')
+ assert.equal(focused.trail,found.uid)
+ await p.locator('#saveLife').click()
+ await capture('saved')
+ await search.fill('K399560-281495')
+ const rice=await capture('shop')
+ assert.equal(rice.uid,'K399560-281495')
+ await p.locator('#trail').click()
+ await capture('merchant')
+ await p.locator('#loadLife').click()
+ const back=await capture('loaded')
+ assert.equal(back.uid,found.uid)
+ assert.match(back.receipt,/已恢复/)
+ await search.fill('')
+ await search.pressSequentially('wlhyjtpx',{delay:50})
+ const mismatch=await capture('keys')
+ assert.equal(mismatch.weather,start.weather)
+ assert(mismatch.shown&&!mismatch.can)
+ await key('Escape')
+ const nearby=await capture('nearby')
+ assert(nearby.shown&&nearby.count)
+ await key('Escape')
+ const closed=await capture('closed')
+ assert(!closed.shown)
+}
