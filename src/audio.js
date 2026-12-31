@@ -130,3 +130,62 @@ export function createAudioMixer(context, {capacity=24, random=Math.random, impu
     }
   }
 }
+
+// The caller owns both HTMLMediaElements, URLs and the user gesture.
+// A superseded play() promise must never change the current track's UI.
+export function createMediaPair(music, speech, {level=1, duck=.4}={}) {
+  if (!music || !speech || music===speech ||
+      ![level,duck].every(x=>Number.isFinite(x)&&x>=0&&x<=1) || duck>level)
+    throw new RangeError('Expected two media players and 0 <= duck <= level <= 1')
+  let background=null, generation=0, line=0, disposed=false
+  music.volume=level
+  music.loop=true
+  const restore=()=>{if(speech.ended || speech.paused || speech.error)music.volume=level}
+  const lower=()=>{if(!speech.paused&&!speech.ended)music.volume=duck}
+  const events={playing:lower,ended:restore,pause:restore,error:restore}
+  for(const [event,fn] of Object.entries(events))speech.addEventListener(event,fn)
+  async function start(player,valid){
+    try {
+      await player.play()
+      return valid()?'playing':'superseded'
+    } catch(error) {
+      if(!valid() || error.name==='AbortError')return 'superseded'
+      if(error.name==='NotAllowedError')return 'blocked'
+      throw error
+    }
+  }
+  function stopSpeech(){
+    if(disposed)return
+    line++
+    speech.pause()
+    speech.removeAttribute('src')
+    speech.load()
+    music.volume=level
+  }
+  return {
+    async score(url=background){
+      if(disposed||!url)throw new Error('No active media source')
+      const id=++generation
+      if(url!==background){music.src=url;background=url}
+      if(music.muted)return 'muted'
+      if(!music.paused&&music.readyState>=2)return 'playing'
+      return start(music,()=>id===generation)
+    },
+    async speak(url){
+      if(disposed||!url)throw new Error('No speech source')
+      stopSpeech()
+      const id=line
+      speech.src=url
+      return start(speech,()=>id===line)
+    },
+    stopSpeech,
+    dispose(){
+      if(disposed)return
+      stopSpeech()
+      disposed=true
+      generation++
+      music.pause()
+      for(const [event,fn] of Object.entries(events))speech.removeEventListener(event,fn)
+    }
+  }
+}

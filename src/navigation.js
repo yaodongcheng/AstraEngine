@@ -109,3 +109,35 @@ export function createSpatialGrid(size){
     }
   }
 }
+
+// Preserve an index per original step so game events and timing stay aligned.
+// The host verifies each replacement edge, including terrain and clearance.
+export function smoothRoute(points,accept,{passes=3}={}){
+  if(!Array.isArray(points)||points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))||
+      typeof accept!=='function'||!Number.isInteger(passes)||passes<0||passes>16)throw RangeError('route')
+  const out=points.map(p=>p.slice())
+  for(let a=0;a+2<out.length;){
+    let b=out.length-1
+    for(;b>a+1;b--){
+      const line=[out[a]]
+      for(let j=a+1;j<=b;j++){
+        const t=(j-a)/(b-a)
+        const p=j===b?out[b]:out[a].map((v,k)=>v+(out[b][k]-v)*t)
+        if(!accept(line.at(-1),p,j))break
+        line.push(p)
+      }
+      if(line.length!==b-a+1)continue
+      for(let j=a+1;j<b;j++)out[j]=line[j-a]
+      break
+    }
+    a=b
+  }
+  for(let n=0;n<passes;n++){
+    for(let i=1;i+1<out.length;i++){
+      const a=out[i-1],b=out[i+1]
+      const p=out[i].map((x,k)=>(a[k]+2*x+b[k])*.25)
+      if(accept(a,p,i)&&accept(p,b,i+1))out[i]=p
+    }
+  }
+  return out
+}
