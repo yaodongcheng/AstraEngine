@@ -39,7 +39,8 @@ const tags = {
   './elements':'元素 地表 状态 反应 压印 覆盖 脚印 surface status reaction coverage',
   './fire':'元素 火灾 燃烧 延烧 风向 湿润 水井 救火 逃离 fire spread water responders',
   './abilities':'技能 施法 投送 投射物 ability cast projectile',
-  './audio':'音频 混响 空间 audio sound mixer',
+  './audio':'音频 混响 空间 配乐 语音 播放 audio sound mixer music narration',
+  './assembly':'角色 装配 换装 分件 装备 挂点 遮蔽 互斥 wardrobe equipment rig sockets',
   './animation-inspector':'动画图 状态机 可视化 检查器 animation controller graph inspector',
   './animation':'动画 根运动 蒙皮 挂点 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation root motion pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
@@ -87,6 +88,9 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {compileAssembly} from '@astra/engine/assembly'
+      const dress=compileAssembly({rig:'r',slots:['body'],items:[{id:'a',slot:'body',parts:[7]}]})
+      if(dress({body:'a'}).parts[0]!==7)throw Error('assembly')
       import {createWindField} from '@astra/engine/wind'
       if(createWindField({velocity:[3,0,0]}).sample(1,[0,0,0])[0]!==3) throw Error('wind')
       import {createFocusTracker,createAttention} from '@astra/engine/focus'

@@ -1,5 +1,7 @@
 # Astra Engine
 
+**0.37.0 · 角色装配**　从 `@astra/engine/assembly` 导入 `compileAssembly({rig,slots,required,sockets,items})`。按 slots 从外到内装配，每件提供 id、slot、parts，可指定 rig、独占挂点 uses、向下遮蔽的槽 hide 和无符号 32 位覆盖 mask。挂点表把名称映到关节下标或节点名，调用者负责校验实际骨表。返回的 dress 接收槽到物件 ID 的字典，结果 worn 可存盘，visible 给出有效分件，parts 依次引用原资源。用 change({head:null}) 卸下头具并恢复被遮蔽的内层，冲突抛错且保留旧结果。装备所有权、动作时机、实际网格和材质由调用方决定。见 tests/assembly.test.js 和太阁世界四入口。
+
 **0.36.0 · 动画复用**　`compileAnimationController` 的单层工厂可用 `single(emit,first)` 取得带 step、state、time 和 inspect 的播放器。层可提供 `select(input,player)` 按名称直选，空值继续播放。restart 取 never、ended 或 always，分别表示同状态继续、播完重入或每次请求重入。不要同时配置 select 和逐状态 when。多层接口与原 animationGraph 保留。
 
 - `compilePoseTransitions(parents,{body:{whole:true}})` 可用唯一整身区。更换 state 时，控制项的 capture(source) 可对中断姿势施加一次局部修正，normalizeEnd 用于过渡末帧归一化。samplePose 的第六参数 true 对整帧也归一化。
@@ -52,6 +54,10 @@ const hit = reach.step(base,dt,{point,normal,pole},{position,rotation,scale})
 每帧先采样新的 base，按优先级从小到大原地覆盖或叠加，同级按声明顺序。父表按父先子后排列。branches 从所列骨向下继承，bones 只覆盖指定骨，数字表示全权重，[骨号, 权重] 支持渐变与 0 排除。未选骨保持原样。pose 是独立的全骨局部姿势，additive 传平移差和局部旋转增量。dt 和淡入淡出以秒计，时长表示走满 0 到 1 的时间，缺层淡出上次姿势。weights() 查当前权重，reset() 立即清空。
 
 接触排在混合后、蒙皮前。每肢单独建实例，point 是接触点，pole 是可选肘膝引导点，省略则沿原动作弯曲。offset 是末端骨到接触点的局部向量。传表面外法线 normal 时末端局部 axis 指向表面，也可改传绝对四元数 orientation。变换缺省为模型空间，传入世界平移、xyzw 旋转和正数统一缩放时，point、pole、normal、orientation 都按世界空间处理。逐帧更新目标，传 null 按原目标淡出，reset() 立即中断。fadeIn / fadeOut 默认 .12 / .16 秒，已有动作曲线时设为 0 并传 weight。未生效返回 null。reachable 仅表示骨长允许，point 和 error 为当前混合后实际点与残差。换目标时可设 maxTurnRate（弧度/秒）限制三个局部关节的转速。传 extensionAxis 指定手指伸直方向，目标超出臂长时在 relaxDistance 模型单位内放松到前臂方向。二者默认关闭，精确装备挂点不增加滞后。仍须由调用方检查障碍、关节限位、支撑、物体表面与手指姿态。
+
+**0.33.0 · 路径平滑**　`@astra/engine/navigation` 增加 `smoothRoute(points, accept, {passes:3})`。输入二维坐标对，保留首尾及步数。项目用 `accept(from,to,endIndex)` 验证每条替换边的净空和事件条件。已有网格寻路接口不变。见 tests/smooth-route.test.js。
+
+**0.32.0 · 媒体播放**　`@astra/engine/audio` 新增 `createMediaPair(music, speech, {level, duck})`，调用方提供两个独立媒体元素和音量。用 `score(url)` 播放循环背景音，收到 `blocked` 后在用户手势中调用 `score()` 重试。用 `speak(url)` 替换当前语音，播放时压低背景音，`stopSpeech()` 立即恢复。旧请求返回 `superseded`。退出时 `dispose()` 移除监听，URL 由项目管理。已有空间混音接口保持兼容。验证见 tests/media-pair.test.js。
 
 **开工先查已有成果。** 运行 `node tools/astra.js study 关键词`，与 `npm run search` 的公开接口互补。日式城镇用 `node tools/astra.js study town --strict`，在本机复看寺前町再施工。见[成果复用与视觉回归](docs/reuse.md)。
 
