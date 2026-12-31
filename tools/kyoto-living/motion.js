@@ -220,12 +220,11 @@ export function livingRig(anim,human,emit,postPose){
  const cycles={idle:4,turn:1,walk:1,run:1,alarm:1,talk:3.4,bow:1.8,exchange:1.78,work:3,
   push:1,carry:1,sweep:tau/2.72,pound:tau/5.17,strike:tau/3.61,write:tau/9.2}
  const markers={bow:'bow-low',talk:'speaking',exchange:'offer',sweep:'bristles',pound:'mortar',strike:'impact',write:'stroke'}
- const states={},edges=[]
- for(const [name,duration] of Object.entries(cycles)){
-  states[name]={duration,loop:name!=='bow'&&name!=='exchange',events:markers[name]?[{at:duration*.5,id:markers[name]}]:[]}
-  edges.push({from:'*',to:name,when:(next,player)=>next===name&&player.state!==name,fade:name==='alarm'?.12:.24})
- }
- const create=anim.animationGraph({initial:'idle',states,edges})
+ const states=Object.entries(cycles).map(([name,duration])=>({
+  name,duration,loop:name!=='bow'&&name!=='exchange',fade:name==='alarm'?.12:.24,
+  events:markers[name]?[{at:duration*.5,id:markers[name]}]:[]
+ }))
+ const create=anim.compileAnimationController({activity:{initial:'idle',states}})
  const actions={hammer:'strike',pestle:'pound',broom:'sweep',ledger:'write'}
  function signal(a,id,state,cycle){
   a.poseEvent=id;a.poseCount=(a.poseCount||0)+1
@@ -233,18 +232,18 @@ export function livingRig(anim,human,emit,postPose){
  }
  const mask=new Float32Array(n)
  for(let i=0;i<n;i++)if(/^(spine|head|neck|clavicle|upperarm|lowerarm|hand|index|middle|pinky|ring|thumb)/.test(human.names[i]))mask[i]=1
+ const transitions=anim.compilePoseTransitions(parents,{upper:{bones:human.names.flatMap((_,i)=>mask[i]?[i]:[])}})
  function update(a,t,name,spin){
   let x=tracks.get(a)
   if(!x||t<x.last||t-x.last>1){
-   const player=create((event,state,cycle)=>{
+   const controller=create((event,state,cycle)=>{
     if(event.id!=='stroke'||!ledgerStarts)signal(a,event.id,state,cycle)
-   },name)
-   x={last:t,player,previous:rest.slice(),from:rest.slice(),spin,turn:0}
+   },{activity:name})
+   x={last:t,controller,player:controller.layers.activity,transition:transitions(),spin,turn:0}
    tracks.set(a,x)
   }
   const dt=t-x.last,p=x.player
-  if(name!==p.state)x.from.set(x.previous)
-  p.step(dt,name)
+  x.controller.step(dt,name)
   x.spin+=(spin-x.spin)*(1-Math.exp(-dt*13))
   x.turn+=Math.abs(x.spin)*dt*1.42
   x.last=t
@@ -1862,15 +1861,16 @@ export function livingRig(anim,human,emit,postPose){
    const f=xform.player.weight
    // A zero mask keeps the first source. Preserve this frame's legs and
    // pelvis while fading the old upper body out, including walk/run changes.
-   if(f<1&&!cart&&(!tool||book&&t-xform.bookStart<.24)&&!deal){
-    const weight=1-f*f*(3-2*f)
-    anim.mixPose(pose,pose,xform.from,weight,mask)
+   const blend=f<1&&!cart&&(!tool||book&&t-xform.bookStart<.24)&&!deal
+   const weight=blend?1-f*f*(3-2*f):0
+   xform.transition.step(pose,{upper:{state:xform.player.state,weight:1-weight}},(pose,source)=>{
+    if(!weight)return
+    const from=source('upper')
     for(let d=0;d<3;d++){
      const p=7*id.pelvis+d
-     pose[7*id.spine_01+d]+=weight*(xform.from[p]-pose[p])
+     pose[7*id.spine_01+d]+=weight*(from[p]-pose[p])
     }
-   }
-   xform.previous.set(pose)
+   })
   }
   // This steering offset is already damped in world space. Including it
   // in the graph crossfade a second time makes the head surge mid-turn.

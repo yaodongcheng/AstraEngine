@@ -11,7 +11,7 @@ const groups=[
   ['模拟与输入','simulation timeline input motion controls','standard-runtime','重放输入边沿、时间窗和相机。设备与规则由项目验证。'],
   ['空间与建筑','geometry navigation mesh-query mesh-sweep settlement','settlement','区分线段命中、圆柱净空、地面支撑和门态规则。'],
   ['资源和性能','resources budget mesh-buffers detail','art-pipeline','先测传输、上传、显存和释放，禁止以压缩率代替生成率。'],
-  ['人物与动画','animation pose-codec curves flipbook cloth focus','art-pipeline','复查骨架、坐标、根位移、挂点和精度。'],
+  ['人物与动画','animation animation-inspector pose-codec curves flipbook cloth focus','art-pipeline','复查骨架、坐标、根位移、挂点和精度。'],
   ['战斗与反应','fx effects elements fire abilities','elements','复验固定种子和事件。战果、回写与美术签收另列。'],
   ['声音','audio','quality-progress','样本、事件和音量配置由游戏维护。']
 ]

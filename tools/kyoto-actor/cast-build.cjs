@@ -147,7 +147,7 @@ function build(native){
    if(+item===92&&q<3.2)u=-2.34
    if(+item===228&&q<2.2)u=-2.76
  }`)
- const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {mixPose,samplePose,createPoseWriter,createLimbIK,animationGraph}})()'
+ const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {mixPose,samplePose,createPoseWriter,createLimbIK,animationGraph,compileAnimationController,compilePoseTransitions}})()'
  const solo=source(crowd?'street.js':'solo.js').replace('near=d<2.1','near=!sim.inspect&&d<2.1').replace('near||stop?', 'near||(stop&&!sim.inspect)?').replace('ACTOR_DATA',()=>JSON.stringify(data)).replace('ACTOR_SITE',()=>read(path.join(city,'kyoto-life-r20/actor-01/site.json')).toString())
  before(' window.review={views,go,move,walking:',[lib,source('humanoid.js').split('function townRig')[0],
   source('expression.js').slice(source('expression.js').indexOf('function expressionController')),

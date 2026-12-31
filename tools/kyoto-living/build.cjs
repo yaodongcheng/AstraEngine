@@ -144,7 +144,7 @@ function build(native){
    blockKy(x-s*(u*c+q*v),y+s*(q*c-u*v),a-b,w*s*f,d*s*f)
  }`)
  before(' if(isShop)key=plan.fronts[set][1][0]',` if(isShop&&!market&&['铁匠铺','南路马店'].includes(n))shopSites.push({x:x-211,y:260-y,c,v,s,n,type:null,set,floorZ:base+.49*s-.045,lamp:fitStore(n,null,set,x,y,a,s,base,put)})`)
- const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {animationLOD,animationGraph,mixPose,samplePose,createPoseWriter,createLimbIK}})()'
+ const lib='const anim=(()=>{'+source('../../src/animation.js')+'\nreturn {animationLOD,animationGraph,compileAnimationController,compilePoseTransitions,mixPose,samplePose,createPoseWriter,createLimbIK}})()'
  const skin=source('../kyoto-actor/render.js')
  const light=skin.slice(skin.indexOf('in vec3 P,N,dyed;'),skin.indexOf('`),depth=program'))
  assert(light.endsWith(' }'))

@@ -457,3 +457,160 @@ export function createContactIK(parents,tip,{fadeIn=.12,fadeOut=.16,offset=[0,0,
   }
   return {step,reset}
 }
+
+// Ordered selectors over independent graphs. One reusable definition, one
+// controller per actor. Graph clocks use seconds; fades use elapsed wall dt.
+export function compileAnimationController(definitions){
+  const description=Object.create(null)
+  const plans=Object.entries(definitions).map(([key,{initial,states}])=>{
+    if(!key||!Array.isArray(states)||!states.length)throw RangeError('Controller layer')
+    const nodes=Object.create(null),edges=[],lookup=new Map()
+    const rules=states.map(({name,when,label=name,condition,priority=0,fade=0,rate=1,
+      clip=null,duration=1,loop=true,events=[],interrupt=false})=>{
+      if(typeof name!=='string'||lookup.has(name)||!valid(rate)||!Number.isFinite(priority)||
+        (when!=null&&typeof when!=='function'))throw RangeError('Controller state '+name)
+      const rule={name,label,priority,fade,rate,clip,duration,loop,interrupt,
+        condition:condition??(when?String(when):name),when}
+      lookup.set(name,rule)
+      nodes[name]={duration,loop,events}
+      edges.push({from:'*',to:name,fade,when:command=>command===name})
+      return rule
+    }).sort((a,b)=>b.priority-a.priority)
+    const create=animationGraph({initial,states:nodes,edges})
+    description[key]=Object.freeze(rules.map(({when,...info})=>Object.freeze(info)))
+    return {key,lookup,rules,create}
+  })
+  if(!plans.length)throw RangeError('No controller layers')
+  function create(emit,initial={}){
+    const layers=Object.create(null),pending=new Map(),active=new Map()
+    for(const {key,create} of plans)layers[key]=create(
+      (event,state,cycle)=>emit?.(event,state,cycle,key),Object.hasOwn(initial,key)?initial[key]:undefined)
+    function planFor(key){
+      const plan=plans.find(x=>x.key===key)
+      if(!plan)throw RangeError('Unknown layer '+key)
+      return plan
+    }
+    // A one-shot overrides ordinary selection until completion or cancellation.
+    // Higher-priority interrupt states can take control on the same step.
+    function play(key,name){
+      const rule=planFor(key).lookup.get(name)
+      if(!rule||rule.loop)throw RangeError('Expected a one-shot state')
+      const owner=pending.get(key)??active.get(key)
+      if(owner&&owner.priority>rule.priority&&!layers[key].ended)return false
+      pending.set(key,rule)
+      return true
+    }
+    function stop(key){
+      planFor(key)
+      pending.delete(key);active.delete(key)
+    }
+    function step(dt,input){
+      if(!valid(dt))throw RangeError('Controller step')
+      for(const {key,lookup,rules} of plans){
+        const p=layers[key],request=pending.get(key)
+        const selected=rules.find(r=>r.when?r.when(input,p):input===r.name)
+        let owner=request??(p.ended?null:active.get(key))
+        if(owner&&selected?.interrupt&&selected.priority>=owner.priority)owner=null
+        if(owner)active.set(key,owner)
+        else active.delete(key)
+        pending.delete(key)
+        const next=owner??selected??lookup.get(p.state)
+        const restart=!!request&&owner===request
+        p.step(dt*next.rate,restart||p.state!==next.name?next.name:null,dt)
+      }
+      return layers
+    }
+    function inspect(){
+      return Object.fromEntries(plans.map(({key,lookup})=>{
+        const p=layers[key],r=lookup.get(p.state)
+        return [key,{state:p.state,time:p.time,cycle:p.cycle,instance:p.instance,weight:p.weight,
+          previous:p.previous&&{...p.previous},ended:p.ended,clip:r.clip,rate:r.rate,override:active.has(key)}]
+      }))
+    }
+    function sample(key,sampler,out,options={}){
+      const p=layers[key],r=planFor(key).lookup.get(p.state)
+      if(r.clip==null)throw RangeError('Unbound state '+p.state)
+      return sampler.sample(out,r.clip,{time:p.time,loop:r.loop,...options})
+    }
+    return {layers,step,play,stop,inspect,sample}
+  }
+  create.layers=Object.freeze(description)
+  return create
+}
+
+// Nodes sample into caller-owned pose buffers. Clip handles are local to
+// the supplied bank. Explicit frames allow distance- or gameplay-driven time.
+export function createPoseSampler(clips,bones){
+  if(!Number.isInteger(bones)||bones<1)throw RangeError('Pose size')
+  let corners,tmp
+  function sample(out,id,{frame,time=0,fps=60,loop=false}={}){
+    const clip=clips[id]
+    if(!clip||out.length!==bones*7||!valid(fps)||!valid(time))throw RangeError('Clip '+id)
+    return samplePose(out,clip.data,clip.n,frame??time*fps,loop)
+  }
+  function cell(out,ids,x,y,clock){
+    if(ids.length!==4||!Number.isFinite(x)||!Number.isFinite(y))throw RangeError('Blend cell')
+    corners??=Array.from({length:4},()=>new Float32Array(7*bones))
+    tmp??=new Float32Array(7*bones)
+    for(let i=0;i<4;i++)sample(corners[i],ids[i],clock)
+    return blendCell(out,tmp,corners,x,y)
+  }
+  return {sample,cell}
+}
+
+// Cache the last *displayed* pose at interruption, before props and IK.
+// Each region owns its transition source, even if two layers change together.
+export function compilePoseTransitions(parents,regions){
+  const make=compilePoseLayers(parents,Object.fromEntries(Object.entries(regions).map(
+    ([name,{branches,bones}])=>[name,{branches,bones}])))
+  const names=Object.keys(regions)
+  return function create(){
+    const mixer=make(),last=new Float32Array(parents.length*7)
+    const slots=names.map(()=>({source:last.slice(),key:null}))
+    let ready=false
+    function reset(){ready=false;mixer.reset()}
+    function step(pose,controls,adjust){
+      const inputs=Object.create(null)
+      if(pose.length!==last.length)throw RangeError('Transition pose')
+      for(let i=0;i<names.length;i++){
+        const name=names[i],c=controls[name]
+        if(c?.state==null||!valid(c.weight)||c.weight>1)throw RangeError('Transition '+name)
+      }
+      for(let i=0;i<names.length;i++){
+        const name=names[i],slot=slots[i],{state,weight}=controls[name]
+        if(!ready||state!==slot.key){
+          slot.source.set(ready?last:pose)
+          slot.key=state
+        }
+        if(ready&&weight<1)inputs[name]={pose:slot.source,weight:1-weight}
+      }
+      if(Object.keys(inputs).length)mixer.step(pose,0,inputs)
+      adjust?.(pose,source)
+      last.set(pose);ready=true
+      return pose
+    }
+    function source(name){
+      const i=names.indexOf(name)
+      if(i<0)throw RangeError('Unknown region')
+      return slots[i].source
+    }
+    return {step,reset,source}
+  }
+}
+
+// The caller supplies fresh animation samples and already resolved targets.
+// Solve in declaration order. A missing target releases the current contact.
+export function createPosePipeline(parents,{layers,contacts={}}){
+  const mix=layers?.()
+  const limbs=Object.entries(contacts).map(([key,{tip,...options}])=>[key,createContactIK(parents,tip,options)])
+  function reset(){mix?.reset();for(const [,ik] of limbs)ik.reset()}
+  function step(pose,dt,{inputs,adjust,targets={},model}={}){
+    if(!valid(dt)||pose.length!==parents.length*7)throw RangeError('Pipeline pose')
+    mix?.step(pose,dt,inputs)
+    adjust?.(pose)
+    const hits=Object.create(null)
+    for(const [key,ik] of limbs)hits[key]=ik.step(pose,dt,targets[key],model)
+    return {weights:mix?.weights()??{},hits}
+  }
+  return {step,reset}
+}

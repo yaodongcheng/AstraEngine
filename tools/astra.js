@@ -40,6 +40,7 @@ const tags = {
   './fire':'元素 火灾 燃烧 延烧 风向 湿润 水井 救火 逃离 fire spread water responders',
   './abilities':'技能 施法 投送 投射物 ability cast projectile',
   './audio':'音频 混响 空间 audio sound mixer',
+  './animation-inspector':'动画图 状态机 可视化 检查器 animation controller graph inspector',
   './animation':'动画 根运动 蒙皮 挂点 骨骼 状态机 混合 事件 分层 双骨 逆向运动学 手腕 脚踝 animation root motion pose LOD IK',
   './core':'相机 机位 太阳 日照 帧调度 camera sun frame',
   './water':'WebGL2 水面 波浪 水波 波谱 法线 风浪 菲涅耳 wave spectrum water reflection',
@@ -155,7 +156,10 @@ function packagedTest() {
       if(!fire.burning.has(0)||typeof createFireResponse!=='function')throw Error('fire')
       import {createAbilities} from '@astra/engine/abilities'
       if(createSurface(2,2).index(1,1)!==3 || createStatuses({}).size || createAbilities().size) throw Error('Elements consumer failed')
-      import {animationGraph,createLimbIK} from '@astra/engine/animation'
+      import {createAnimationInspector} from '@astra/engine/animation-inspector'
+      import {animationGraph,createLimbIK,compileAnimationController} from '@astra/engine/animation'
+      const graph=compileAnimationController({body:{initial:'run',states:[{name:'run'}]}})()
+      if(typeof createAnimationInspector!=='function'||graph.step(.01,'run').body.state!=='run')throw Error('Controller consumer failed')
       const pose=new Float32Array([0,0,0,0,0,0,1, 1,0,0,0,0,0,1, 1,0,0,0,0,0,1])
       createLimbIK([-1,0,1],2)(pose,[1,1,0],[0,1,0])
       if(!pose.every(Number.isFinite) || Math.abs(pose[5])<.5) throw Error('IK consumer failed')

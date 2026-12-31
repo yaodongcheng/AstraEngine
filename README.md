@@ -1,5 +1,34 @@
 # Astra Engine
 
+**0.35.0 · 角色动画控制器**　`@astra/engine/animation` 增加多层状态选择、临时动作、动作采样、分区过渡和接触调度。旧 animationGraph 保留。控制器和姿势工厂按配置创建，每人各建一个实例。京之町 68 骨与太阁主工程 56 骨共用调度，角色规则、片段表与接触参数留在调用方。
+
+```js
+import {compileAnimationController,createPoseSampler} from '@astra/engine/animation'
+import {createAnimationInspector} from '@astra/engine/animation-inspector'
+const make = compileAnimationController({
+  body:{initial:'idle',states:[
+    {name:'run',clip:1,when:s=>s.speed>2,fade:.12,rate:1.1},
+    {name:'idle',clip:0,when:()=>true}]},
+  arms:{initial:'free',states:[
+    {name:'hurt',priority:10,interrupt:true,when:s=>s.hit},
+    {name:'wave',priority:1,loop:false,duration:.8,events:[{at:.4,id:'wave'}]},
+    {name:'free',when:()=>true}]}
+})
+const actor = make((event,state,cycle,layer)=>queue.push({event,state,cycle,layer}))
+const sampler = createPoseSampler(clips,parents.length)
+const view = createAnimationInspector(host,make.layers) // 仅开发工具
+actor.play('arms','wave')
+actor.step(1/60,{speed:3})
+actor.sample('body',sampler,pose,{fps:60})
+view.update(actor.inspect())
+```
+
+- 状态按 priority 降序、同级按声明顺序，未提供 when 时用输入与状态名直接匹配。无匹配保持原状态。建议条件表末尾提供默认项。dt、duration、fade 为秒，仅状态时间受 rate 影响。每个逻辑步每层至多切换一次。play 请求非循环动作，stop 取消覆盖，正常选择在下次 step 恢复。interrupt 同级或更高可打断。回调仅入队。inspect 与采样均不推进时间。
+- 片段表按句柄索引，每段提供 n 和 data。单段可覆盖 frame，以位移或玩法进度为准。sampler.cell 按左下、右下、左上、右上四片段混合。compilePoseTransitions(parents,regions) 使用分层相同的 branches 和 bones，建议区域互斥。每个实例 step(pose,controls) 输入各区的 state 与目标 weight，中断取该区上次显示姿势。切人或跳时 reset。
+- createPosePipeline(parents,{layers,contacts}) 接收 compilePoseLayers 返回的工厂和按名称索引的 {tip,...接触配置}。step(pose,dt,{inputs,adjust,targets,model}) 按分层、局部调整、声明顺序接触执行，返回 weights 与 hits，最后由项目蒙皮。每帧从新姿势开始。
+- timeline 的 createTrackCursor 每人每轨一份，step(track,source,{duration,loop,absolute,serial,start},marker,window) 复用 compileTrack。source 和 duration 单位一致，absolute 表示未折返的累计循环时间。重播递增 serial，跳时超出 maxCycles 默认两圈时只重新定位。倒放由项目同时反转标记和源帧。音色与真实命中由项目决定。
+- 检查器接收 make.layers 和 inspect() 快照，可切层、点选条件、回放历史数据，用 dispose 移除。无 DOM 环境可只用快照。验证见 tests/controller.test.js、tests/inspector.test.js 和 tools/kyoto-living/motion.test.js。
+
 **0.34.1 · 骨骼分层与接触 IK**　动画入口增加 `compilePoseLayers`、`createContactIK`。沿用 `mixPose` 和双骨求解，旧调用无需改签名。骨架与素材由调用方提供。见 tests/pose-layers.test.js。
 
 ```js

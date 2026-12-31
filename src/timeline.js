@@ -29,3 +29,24 @@ export function compileTrack({duration,markers=[],windows=[]}){
     }
   }
 }
+
+// One cursor per actor and channel. The same compiled track may be shared.
+// Suppress stale markers after seeks or long suspensions, re-anchor immediately.
+export function createTrackCursor({maxCycles=2}={}){
+  if(!Number.isInteger(maxCycles)||maxCycles<0||maxCycles>10000)throw RangeError('Cycle budget')
+  let last=null
+  function reset(){last=null}
+  function step(track,source,{duration,serial=0,start=0,loop=false,absolute=false},marker,window){
+    if(!valid(duration)||!duration||!Number.isFinite(source)||!valid(start)||loop&&source<0)
+      throw RangeError('Track sample')
+    const to=loop?source%duration:Math.min(duration,Math.max(0,source))
+    const entering=last?.track!==track||last.serial!==serial||last.loop!==loop||last.absolute!==absolute
+    const from=entering?(loop?to:Math.min(start,to)):last.to
+    const cycles=entering||!loop?0:absolute?Math.floor(source/duration)-Math.floor(last.source/duration):Number(to<from)
+    last={track,serial,to,source,loop,absolute}
+    if(cycles<0||cycles>maxCycles||(!cycles&&to<from))return false
+    track.visit({from,to,cycles,entering},marker,window)
+    return true
+  }
+  return {step,reset}
+}
