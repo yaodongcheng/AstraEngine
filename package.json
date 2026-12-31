@@ -1,10 +1,13 @@
 {
   "name": "@astra/engine",
-  "version": "0.27.0",
+  "version": "0.31.0",
   "private": true,
   "type": "module",
   "description": "Small ESM runtime for Z-up WebGL2 scenes and deterministic effects",
   "exports": {
+    "./wind": "./src/wind.js",
+    "./focus": "./src/focus.js",
+    "./cloth": "./src/cloth.js",
     "./mesh-sweep": "./src/mesh-sweep.js",
     "./mesh-buffers": "./src/mesh-buffers.js",
     "./mesh-query": "./src/mesh-query.js",

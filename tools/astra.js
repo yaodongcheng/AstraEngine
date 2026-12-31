@@ -10,6 +10,9 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './wind':'风场 阵风 建筑遮风 背风 风速 布料 衣物 烟雾 炊烟 植被 wind gust shelter',
+  './focus':'注意力 注视 焦点 眼睛 转头 上身 转身 视线 分层 attention focus gaze lookAt',
+  './cloth':'布料 袖子 衣袖 衣摆 下摆 披风 旗帜 固定边 碰撞 重力 惯性 风场 空气阻力 cloth XPBD capsule',
   './mesh-buffers':'网格 顶点 压紧 上传 索引 mesh vertex compact upload static index',
   './mesh-query':'网格 视线 镜头 遮挡 三角形 线段 求交 mesh raycast BVH camera',
   './mesh-sweep':'网格 路径 圆柱 连续扫掠 建筑碰撞 净空 三角形 mesh triangle cylinder sweep clearance',
@@ -83,6 +86,15 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createWindField} from '@astra/engine/wind'
+      if(createWindField({velocity:[3,0,0]}).sample(1,[0,0,0])[0]!==3) throw Error('wind')
+      import {createFocusTracker,createAttention} from '@astra/engine/focus'
+      const attention=createAttention()
+      attention.begin(7)
+      if(attention.step(.05,()=>[1,0,1]).target!==7)throw Error('attention')
+      if(!(createFocusTracker().step(.1,[0,0,0],0,[1,1,0],'eyes').eyes.yaw>0))throw Error('focus')
+      import {createCloth} from '@astra/engine/cloth'
+      if(createCloth({limits:[0]}).step(0,[1,2,3])[2]!==3) throw Error('cloth')
       import {createViewRig} from '@astra/engine/controls'
       import {waveSpectrum} from '@astra/engine/water'
       import {createResourcePool} from '@astra/engine/resources'

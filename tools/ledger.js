@@ -7,15 +7,15 @@ import {town} from './studies/town.js'
 // Only decisions and domain language belong here. Symbols and consumers come from disk.
 const groups=[
   ['图形','core webgl stability','stability','按原镜位复查运动与释放。渲染配置交给宿主。'],
-  ['环境','environment terrain water weather surface-fx','environment','高度、净空与材质分开。旧版单文件需匹配生成器。'],
+  ['环境','environment terrain water weather wind surface-fx','environment','高度、净空与材质分开。旧版单文件需匹配生成器。'],
   ['模拟与输入','simulation timeline input motion controls','standard-runtime','重放输入边沿、时间窗和相机。设备与规则由项目验证。'],
   ['空间与建筑','geometry navigation mesh-query mesh-sweep settlement','settlement','区分线段命中、圆柱净空、地面支撑和门态规则。'],
   ['资源和性能','resources budget mesh-buffers detail','art-pipeline','先测传输、上传、显存和释放，禁止以压缩率代替生成率。'],
-  ['人物与动画','animation pose-codec curves flipbook','art-pipeline','复查骨架、坐标、根位移、挂点和精度。'],
+  ['人物与动画','animation pose-codec curves flipbook cloth focus','art-pipeline','复查骨架、坐标、根位移、挂点和精度。'],
   ['战斗与反应','fx effects elements fire abilities','elements','复验固定种子和事件。战果、回写与美术签收另列。'],
   ['声音','audio','quality-progress','样本、事件和音量配置由游戏维护。']
 ]
-const docs={core:'README',webgl:'README',terrain:'meadow',water:'README',weather:'art-pipeline',
+const docs={wind:'wind',focus:'focus',cloth:'cloth',core:'README',webgl:'README',terrain:'meadow',water:'README',weather:'art-pipeline',
   'surface-fx':'surface-fx',controls:'controls',geometry:'standard-runtime',navigation:'standard-runtime',
   'mesh-sweep':'README','mesh-query':'README','mesh-buffers':'README',resources:'README',
   detail:'detail',animation:'README',curves:'curves',flipbook:'flipbook',effects:'effects',fx:'fx-next',audio:'README'}

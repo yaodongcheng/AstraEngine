@@ -2,7 +2,13 @@
 
 **开工先查已有成果。** 运行 `node tools/astra.js study 关键词`，与 `npm run search` 的公开接口互补。日式城镇用 `node tools/astra.js study town --strict`，在本机复看寺前町再施工。见[成果复用与视觉回归](docs/reuse.md)。
 
-**[引擎结构与文档导航](docs/engine-overview.md)**　按职责查找 32 个公开入口、源码、示例、资源边界与验证命令。当前版本以 [package.json](package.json) 为准。
+**[引擎结构与文档导航](docs/engine-overview.md)**　按职责查找 35 个公开入口、源码、示例、资源边界与验证命令。当前版本以 [package.json](package.json) 为准。
+
+**0.31.0 · [布料与风场能力总览](docs/cloth.md)**　布料支持重力下垂、运动惯性、固定缝边、胶囊接触和双面受风。[共享风场](docs/wind.md) 提供持续风、阵风和建筑遮挡。清洲已将衣袖、下摆、旗帜、植被和炊烟接入同一风场。运行 `node examples/cloth-wind.mjs` 可独立复查。
+
+0.30.0 在[分层注视](docs/focus.md) `@astra/engine/focus` 增加 `createAttention()`。按对象、优先级和持续区间维护注意力，逐步更新目标位置，再用 `createFocusTracker()` 分配眼、头、上身和全身转角。
+
+0.28.0 增加 [布料约束](docs/cloth.md) `@astra/engine/cloth`。用 `createCloth({limits,links})` 创建独立布片，`step(dt,targets,capsules)` 接收秒、世界坐标 XYZ 目标点和可选胶囊体。零限距随动固定。切场调用 `reset`。模型选区、姿态和渲染由调用方提供。
 
 0.27.0 增加 `@astra/engine/fire`。通过 elements 和 navigation 组合可燃表面、湿度、风向传播与救援调度。场景提供材质参数、寻路与表现，详见[元素反应](docs/elements.md)。
 
