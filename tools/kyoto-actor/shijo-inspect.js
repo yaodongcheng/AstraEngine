@@ -8,10 +8,26 @@ function shijoInspector(sim,root,buttons,button,view,aim){
  const modes=['pair','portrait','wardrobe']
  if(sourced)modes.push('talk')
  const active=name=>modes.includes(name)
- const actor=()=>sim.actors[sim.info.travellers+pick.selectedIndex]
+ const pool=people.cast.pool
+ const actor=()=>sim.actors[(sim.info.travellers+pick.selectedIndex)%sim.actors.length]
+ // A shared spot in the actual street keeps walls and shop props outside
+ // the orbit. Render at that point without teleporting the simulated NPC.
+ const spotOnStreet=pool?{x:-11.59,y:-198.47,z:ground(-11.59,-198.47),angle:.19}:null
+ const fitting=()=>pool&&(sim.camera==='wardrobe'||sim.camera==='portrait')
+ sim.fittingPoint=a=>fitting()&&a===actor()?spotOnStreet:a
+ function refreshPeople(){
+  if(!pool||pick.length===sim.actors.length)return
+  pick.length=6
+  for(let i=6;i<sim.actors.length;i++){
+   const a=sim.actors[(sim.info.travellers+i)%sim.actors.length]
+   pick.add(new Option('町人 '+a.id+' · '+a.identity.replace('npc','')))
+  }
+  if(pick.selectedIndex<0)pick.selectedIndex=1
+ }
+ refreshPeople()
  // Keep the conversation partner out of the lens in wider review shots.
  sim.hideForReview=a=>{
-  if(sim.camera==='wardrobe')return a!==actor()
+  if(sim.camera==='wardrobe'||fitting())return a!==actor()
   if(sim.camera!=='talk'||a===target||!target||frame.value==='near')return false
   if(frame.value==='duo')return a.id!==target.partner&&Math.hypot(a.x-eye[0],a.y-eye[1])<2.15
   const x=eye[0]-target.x,y=eye[1]-target.y,u=a.x-target.x,v=a.y-target.y
@@ -32,8 +48,8 @@ function shijoInspector(sim,root,buttons,button,view,aim){
  const sourceNames=['11/14','11/38','11/42','11/40','0828','0830']
  if(sourced){
   const selected=Number(paramsK.get('person')??1)
-  pick.selectedIndex=Number.isInteger(selected)&&selected>=0&&selected<labels.length?selected:1
-  for(const [k,option] of [...pick.options].entries())option.textContent+=' · '+sourceNames[k]
+  pick.selectedIndex=Number.isInteger(selected)&&selected>=0&&selected<pick.length?selected:1
+  for(const [k,option] of [...pick.options].slice(0,6).entries())option.textContent+=' · '+sourceNames[k]
  }
  for(const [i,key] of modes.entries())buttons.set(key,button(['谈笑','近景','换装','对我说话'][i],'',()=>view(key)))
  const change=(k,value)=>{pick.selectedIndex=k;angle=value==='talk'?0:.26;moodStart=sim.clock;view(value)}
@@ -223,24 +239,45 @@ function shijoInspector(sim,root,buttons,button,view,aim){
     motion:contact.stepping?'转身':contact.talking?'交谈':'静立',
     motionTime:contact.stepping?contact.stepTime:contact.talking?contact.line:sim.clock})
   }
-  if(sourced&&sim.camera==='portrait'&&a===actor()&&mood.selectedIndex){
+  if(sourced&&sim.camera==='portrait'&&a===actor()&&(mood.selectedIndex||pool&&pick.selectedIndex>=6)){
    if(!previews.has(a))previews.set(a,{})
    const laughStyle=laughStyles[mood.selectedIndex-8-shijoStudies.length]
    return Object.assign(previews.get(a),a,{motion:'静立',motionTime:0,partner:null,speech:-1,
-    previewMood:laughStyle?13:mood.selectedIndex,laughStyle,playOnce:isLaugh(),moodStart})
+    previewMood:laughStyle?13:mood.selectedIndex||1,laughStyle,playOnce:isLaugh(),moodStart})
   }
   if(sim.camera!=='wardrobe'||!motion.selectedIndex)return a
   if(!previews.has(a))previews.set(a,{})
   return Object.assign(previews.get(a),a,{motion:motion.value,motionTime:sim.clock-since,partner:null,speech:-1,previewMood:0})
  }
- const garments=names.map((_,k)=>add('',()=>actor().suit[k]^=1,'wardrobe'))
- add('织丰原套',()=>actor().suit=[0,0,0],'wardrobe')
- if(sourced)add('还原原衣',()=>actor().suit=[1,1,1],'wardrobe')
+ const garments=pool?[]:names.map((_,k)=>add('',()=>actor().suit[k]^=1,'wardrobe'))
+ const slots=pool?['头具','上身','下身','鞋子'].map((title,i)=>{
+  const field=document.createElement('select')
+  field.setAttribute('aria-label',title)
+  field.onchange=()=>{shijoWear(actor(),i,field.value);field.blur()}
+  tools.append(field)
+  return field
+ }):[]
+ add('织丰原套',()=>{
+  if(pool){for(const i of [1,2])shijoWear(actor(),i,'woven')}
+  else actor().suit=[0,0,0]
+ },'wardrobe')
+ if(sourced)add('还原原衣',()=>{
+  if(pool)actor().initialGear.forEach((code,i)=>shijoWear(actor(),i,code))
+  else actor().suit=[1,1,1]
+ },'wardrobe')
  add('重看谈笑',()=>{
   const a=actor()
   a.offset=sim.actors[a.partner-1].offset=-sim.clock
  },'pair')
  function sync(mode){
+  refreshPeople()
+  if(mode==='pair'&&!actor().partner)pick.selectedIndex=1
+  for(const [i,field] of slots.entries()){
+   field.hidden=mode!=='wardrobe'
+   if(field.hidden)continue
+   field.replaceChildren(...actor().candidates[i].map(({label,code})=>new Option(field.getAttribute('aria-label')+' · '+label,code)))
+   field.value=actor().gear[i]
+  }
   if(dub&&(mode!=='talk'||pick.selectedIndex!==1))stopVoice()
   if(mode==='talk'){
    if(!enabled||actor()!==target){angle=0;engaged=true}
@@ -249,7 +286,7 @@ function shijoInspector(sim,root,buttons,button,view,aim){
   audience.hidden=layer.hidden=frame.hidden=attitude.hidden=turn.hidden=mode!=='talk'
   spot.hidden=mode!=='talk'||audience.value!=='selected'
   if(finish)finish.textContent=engaged?'结束对话':'再聊几句'
-  if(sourced)tools.querySelector('em').textContent='四条市 · '+sourceNames[actor().kind]+(voiced&&mode==='talk'&&pick.selectedIndex===1?'':'　无声')
+  if(sourced)tools.querySelector('em').textContent='四条市 · '+(actor().identity??sourceNames[actor().kind])+(voiced&&mode==='talk'&&pick.selectedIndex===1?'':'　无声')
   mood.hidden=mode!=='portrait'
   tools.hidden=!active(mode)
   motion.hidden=mode!=='wardrobe'
@@ -258,8 +295,8 @@ function shijoInspector(sim,root,buttons,button,view,aim){
   for(const [k,b] of garments.entries())b.textContent=names[k][actor().suit[k]]+' ⇄'
  }
  function camera(mode){
-  const a=actor(),b=sim.actors[a.partner-1],k=a.scale
-  if(mode==='talk'&&frame.value==='duo'){
+  const a=fitting()?{...actor(),...spotOnStreet}:actor(),b=sim.actors[a.partner-1],k=a.scale
+  if(mode==='talk'&&frame.value==='duo'&&b){
    const q=a.angle+1.32+angle,r=2.35*k
    aim((a.x+b.x)*.5+cos(q)*r,(a.y+b.y)*.5+sin(q)*r,1.46*k,q+Math.PI,-.108,30,true)
    eye[2]=(a.z+b.z)*.5+(a.scale+b.scale)*.76

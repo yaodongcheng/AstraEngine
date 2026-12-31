@@ -1,12 +1,12 @@
 import {area,town} from './town.js'
 import legacyHead from '../kyoto-actor/legacy-head.cjs'
 
-const pc=area+'pc-town/', actor='ResourceLibrary/characters/studies/hideyoshi-lossless/'
+const pc=area+'pc-town/', actor='ResourceLibrary/reference/studies/hideyoshi-lossless/'
 const wardrobe=area+'kyoto-life-r20/wardrobe/',atlas=wardrobe+'catalog-02/'
 const resident=area+'kyoto-life-r20/actor-01/',portrait=area+'kyoto-life-r20/face-01/',solo=resident+'i/'
 const gaze=resident+'n/',indexed=resident+'o/'
 const living=area+'kyoto-living-r21/',laboratory='tools/kyoto-living/'
-const cast='ResourceLibrary/characters/studies/kyoto-cast-local/'
+const cast='ResourceLibrary/reference/studies/kyoto-cast-local/'
 const headChecks=['tools/kyoto-actor/legacy-head.cjs','tests/kyoto-head-policy.test.js']
 const facialShots='open partial shut recover smile lift knit return answer restored right rightLook left leftLook threequarter threequarterLook profile profileLook distance'
 const streetShots='open front face neutral smile brow focus auto bow side back angle step run run2 shop evening night return walk'
@@ -23,6 +23,72 @@ const study=(id,title,tags,entry,scope,modules,options={})=>({
 
 // Keep each replay independent. Historical comparisons do not silently replace the selected input.
 export const topics=[
+  study('kyoto-shijo-closeup','京之町 · 试装女子头发、肤质与角膜','近景 头发 发缝 眼睛 虹膜 肤质 扩散 顾盼','docs/kyoto-actor-audit.md',
+    'r119 仅试装女子，沿用 r113 发根和 r106 顾盼。实景对照请看 compare 和 roots。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r119/京之町.html',
+      views:list(cast+'r119/','roots.jpg focus.jpg compare.jpg hair.jpg sequence.jpg live59.jpg'),compare:['kyoto-shijo-parting'],
+      files:[...list(cast+'r119/','manifest.json portrait.mp4 animation.json'),cast+'r90/residents.js',cast+'r96/portrait.js',
+        ...list('tools/kyoto-actor/','shijo-closeup.cjs shijo-comb.cjs shijo-locks.cjs shijo-contour.cjs shijo-diffusion.glsl shijo-optics.glsl'),
+        'tests/shijo-contour.test.js','tests/shijo-locks.test.js']}),
+  study('kyoto-shijo-parting','京之町 · 试装女子发际线','刘海 头茬 假发 发根 试装 顾盼','docs/kyoto-actor-audit.md',
+    'r113 修订 r110 分缝处的双层发际线，沿用 r106 的脸与表演。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r113/京之町.html',
+      views:list(cast+'r113/','roots.jpg focus.jpg frontDetail.jpg hair.jpg sequence.jpg compare.jpg'),compare:['kyoto-shijo-hair'],
+      files:[cast+'r113/manifest.json',cast+'r90/residents.js',cast+'r96/portrait.js',
+        'tools/kyoto-actor/shijo-groom.cjs','tools/kyoto-actor/shijo-locks.cjs','tools/kyoto-actor/shijo-groom.glsl','tests/shijo-locks.test.js']}),
+  study('kyoto-shijo-hair','京之町 · 女子分发与眼神光','蒂法 试装 头发 刘海 鬓发 系绳 暮色 眼神光','docs/kyoto-actor-audit.md',
+    'r110 四条市单人试装，保留 r106 顾盼。看原版可同时切换发型与脸部光照调整。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r110/京之町.html',
+      views:list(cast+'r110/','compare.jpg hair.jpg sequence.jpg close.jpg live59.jpg ui.jpg'),compare:['kyoto-shijo-expression'],
+      files:[...list(cast+'r110/','manifest.json portrait.mp4 animation.json'),cast+'r90/residents.js',cast+'r96/portrait.js',
+        'tools/kyoto-actor/shijo-groom.cjs','tools/kyoto-actor/shijo-locks.cjs','tools/kyoto-actor/shijo-groom.glsl','tests/shijo-locks.test.js']}),
+  study('kyoto-shijo-expression','京之町 · 女子表情与顾盼','蒂法 表情 眨眼 口腔 顾盼 笑容','docs/kyoto-actor-audit.md',
+    'r106 仅调整试装女子，保留 r102 肤质、发型和服装。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r106/京之町.html',
+      views:list(cast+'r106/','compare.jpg sequence.jpg angles.jpg overview.jpg live59.jpg'),compare:['kyoto-shijo-skin'],
+      files:[...list(cast+'r106/','manifest.json portrait.mp4 animation.json'),cast+'r90/residents.js',cast+'r96/portrait.js',
+        'tools/kyoto-actor/shijo-portrait-motion.cjs','tools/kyoto-actor/shijo-portrait-acting.js','tests/shijo-portrait-acting.test.js']}),
+  study('kyoto-shijo-skin','京之町 · 女子近景肤质','蒂法 女子 皮肤 散射 粗糙度 暮色','docs/kyoto-actor-audit.md',
+    'r102 保留 r96 同一张脸，实时切换肤质、景别与时刻。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r102/京之町.html',
+      views:list(cast+'r102/','detail.png morning.png gold.png pair.jpg light.jpg warmcompare.jpg angles.jpg eyes.jpg'),compare:['kyoto-shijo-face-study'],
+      files:[cast+'r102/manifest.json',cast+'r90/residents.js',cast+'r96/portrait.js',
+        'tools/kyoto-actor/shijo-skin-study.cjs','tools/kyoto-actor/shijo-skin.glsl']}),
+  study('kyoto-shijo-face-study','京之町 · 四条市女子试装','自有脸 蒂法 绯梅 小袖 试装','docs/kyoto-actor-audit.md',
+    'r96 单人面部试装，沿用四条市骨架、发型、衣装与城市光照。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r96/京之町.html',
+      views:list(cast+'r96/','portrait.png angles.jpg pair.jpg wardrobe.jpg full.jpg'),compare:['kyoto-shijo-cap'],
+      files:[...list(cast+'r96/','portrait.js manifest.json'),'tools/kyoto-actor/shijo-face-extract.py',
+        'tools/kyoto-actor/shijo-face-bind.py','tools/kyoto-actor/shijo-face-study.cjs',cast+'r90/residents.js']}),
+  study('kyoto-shijo-cap','京之町 · 四条市乌帽','乌帽 头具 帽沿 帽檐 町人图鉴','docs/kyoto-actor-audit.md',
+    'r90 乌帽独立黑色及额头净空，54 人图鉴。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r90/京之町.html',
+      views:list(cast+'r90/','町人图鉴.html views/hat-diff.jpg views/hat0.jpg views/hat1.jpg views/hat2.jpg'),compare:['kyoto-shijo-residents'],
+      files:[...list(cast+'r90/','residents.js manifest.json roster.json bench.json'),
+        ...['f','w'].flatMap(k=>Array.from({length:54},(_,i)=>cast+'r90/views/'+k+i+'.jpg')),
+        'tools/kyoto-actor/shijo-material.js','tools/kyoto-actor/cast-render.js','tests/shijo-material.test.js']}),
+  study('kyoto-shijo-residents','京之町 · 四条市町人图鉴','路人 通用角色库 头盔 头具 上半身 下半身 鞋子 换装 四槽','docs/kyoto-actor-audit.md',
+    'r89 四条市，54 个独立头模，按体型选用四槽，历史人物不参与。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r89/京之町.html',
+      views:list(cast+'r89/','町人图鉴.html views/street.jpg views/helmet.jpg angles.jpg mix.jpg'),compare:['kyoto-shijo-material'],
+      files:[...list(cast+'r89/','residents.js manifest.json roster.json bench.json'),
+        ...['f','w'].flatMap(k=>Array.from({length:54},(_,i)=>cast+'r89/views/'+k+i+'.jpg')),
+        ...list('tools/kyoto-actor/','shijo-pool.py shijo-roster.js shijo-gallery.html shijo-gallery.cjs shijo-pool-build.cjs shijo-pool-check.cjs shijo-occlusion.cjs cast-render.js street-render.js street-people.js shijo-inspect.js shijo-material.js'),
+        'tests/shijo-roster.test.js']}),
+  study('kyoto-shijo-material','京之町 · 四条市人物材质','京之町 路人 服装材质 皮肤 头发 法线 织物 环境光','docs/kyoto-actor-audit.md',
+    'r84 原件六人和 49 段动作，原衣与织丰衣装，12 机位复看 r82、r83、r84。仅四条市。','animation mesh-query',{
+      stage:'本机试演，待评',candidate:cast+'r84/京之町.html',
+      views:list(cast+'r84/','材质对照.html 四条市实录.webm 六人镜位.jpg'),compare:['kyoto-shijo-market'],
+      files:[...list(cast+'r84/','manifest.json 性能实测.json 独立复测.json 切镜复测.json'),'tests/shijo-material.test.js',
+        ...['r82','r83','r84'].flatMap(v=>stills(cast+'r84/views/'+v+'-','street shop pair face0 face1 face2 face3 face4 face5 dress cloth market')),
+        ...stills(cast+'r84/views/r84-','sunset rain night'),
+        ...list('tools/kyoto-actor/','shijo-material.js shijo-occlusion.cjs shijo-source-build.cjs shijo-import.py cast-render.js shijo-source-check.py')]}),
+  study('kyoto-shijo-market','京之町 · 四条市路人逛市','京之町 路人 逛市 市井动作 角色库 停步 让路 搬运 行礼 围观','docs/kyoto-actor-audit.md',
+    'r82 四条市六种已绑定人物，按街道与货摊位置选择市井动作。按逛市跟拍。','animation focus',{
+      stage:'本机试演，待评',candidate:cast+'r82/京之町.html',
+      views:list(cast+'r82/','逛市.webm 六人镜位.jpg'),compare:['kyoto-shijo-reactions','kyoto-street-crowd'],
+      files:[cast+'r82/manifest.json',cast+'r82/性能实测.json','tests/kyoto-town-library.test.js',
+        ...list('tools/kyoto-actor/','street.js street-people.js shijo-source.js shijo-source-build.cjs shijo-source-check.py shijo-import.py town-library.cjs')]}),
   study('kyoto-living','京之町活人城市 · 市井百景','活人城市 京之町 城市生活 町人录 NPC 店主 交货 过桥 分层人口 商业街 人物工坊 多人性能 路人行走 市井动作 转身 落脚 手部重定向 抓握 诵念 念珠 手指穿插','docs/kyoto-living.md',
     'R19e 整城生活研究。R49 首页，R60 昼夜火警实测，R64 短程复看，R65b 仅在 Astra 验证 UE4 骨序，保留 N 绑定。旧头模已否决，仅供技术对照。仁王人物与千人战场选型见 docs/kyoto-actor-audit.md。L 选居民，J 访店，X 招呼，V 跟随，H 净景。','animation navigation resources fire elements',{
       candidate:living+'index.html',rejected:legacyHead.rejected,

@@ -24,8 +24,9 @@ function streetBatch(rig,meshes,stats,jawAngle,express=null,bodies=null,head=nul
   for(const a of sim.actors){
    a.paletteSlot=-1
    if(express&&sim.hideForReview?.(a))continue
-   const dist=hypot(a.x-eye[0],a.y-eye[1],a.z+1.5-eye[2])
-   const view=visible(fr,{center:[a.x,a.y,a.z+.87],radius:1.46})
+   const point=sim.fittingPoint?.(a)??a
+   const dist=hypot(point.x-eye[0],point.y-eye[1],point.z+1.5-eye[2])
+   const view=visible(fr,{center:[point.x,point.y,point.z+.87],radius:1.46})
    const cast=dist<25
    if(!view&&!cast)continue
    const slot=used++,off=slot*stride
@@ -33,7 +34,7 @@ function streetBatch(rig,meshes,stats,jawAngle,express=null,bodies=null,head=nul
    a.paletteSlot=slot
    const subject=sim.tryOn?.(a)??a
    const focus=subject.address?.focus
-   const heading=a.angle+(focus?.body.yaw??0)
+   const heading=point.angle+(focus?.body.yaw??0)
    const c=cos(heading),s=sin(heading),k=a.scale
    const pose=rig.sample(subject,sim.clock)
    const adapt=bodies?.[a.kind]
@@ -49,8 +50,8 @@ function streetBatch(rig,meshes,stats,jawAngle,express=null,bodies=null,head=nul
     if(controls)controls.set([f.squeeze??0,f.wide??0,f.inner??0,f.brow??0,
      f.drop??0,f.press??0,f.pout??0,f.skew??0,f.flare??0,f.wink??0,f.part??0,detail],slot*12)
     if(dist<4&&view)close++
-    poses.set([s*k,-c*k,0,f.gaze,c*k,s*k,0,f.lift,0,0,k,f.frown,a.x,a.y,a.z,a.kind,
-     f.blink,f.smile,f.jaw,f.question,...a.coat,...a.trousers],off)
+    poses.set([s*k,-c*k,0,f.gaze,c*k,s*k,0,f.lift,0,0,k,f.frown,point.x,point.y,point.z,a.kind,
+     f.blink,f.smile,f.jaw,f.question,...(a.suit[0]===1?(a.streetDye??[1,1,1,0]):a.coat),...a.trousers],off)
    }else{
    if(!faces.has(a))faces.set(a,expressionController())
    const face=faces.get(a).sample(0,sim.clock+a.seed,dist,view,0,0,a.speed*.5,a.speech)
@@ -73,8 +74,12 @@ function streetBatch(rig,meshes,stats,jawAngle,express=null,bodies=null,head=nul
    }
    for(const m of meshes){
     if(m.adultOnly&&adapt)continue
-    if(m.model!=null&&m.model!==a.kind)continue
-    if(express&&(m.model==null&&m.shape&&(m.id!=='face'+a.kind||m.far!==(dist>6.5))||m.slot!=null&&a.suit[m.slot]!==m.variant))continue
+    if(a.gear){
+     if(!shijoWorn(m,a))continue
+    }else{
+     if(m.model!=null&&m.model!==a.kind)continue
+     if(express&&(m.model==null&&m.shape&&(m.id!=='face'+a.kind||m.far!==(dist>6.5))||m.slot!=null&&a.suit[m.slot]!==m.variant))continue
+    }
     if(m.labels&&m.id!==a.hat&&!m.labels.includes(subject.libraryClip))continue
     if(view){m.main.push(slot);if(m.labels&&m.id!==a.hat)tools++}
     if(cast)m.depth.push(slot)

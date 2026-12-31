@@ -4,6 +4,111 @@
 
 ## 本轮交接与经验
 
+先看[人物制作复盘与现表复查](kyoto-character-lessons.md)，区分 r90 多人、r119 近景与 r120 名单复核。
+
+### 四条市 · 试装女子头发、肤质与角膜 r119（本机，待评）
+
+用户要求「请你去攻克」头发、皮肤和眼睛。保留「只取她的脸」、旧发茬不得外露和「皮肤的质感达到蒂法的水平」的目标。r96 人脸资产指纹不变，保留 r106 顾盼、r113 内层发根、系绳和低束发、绯梅小袖、骨架与街景。未使用原 FBX 的其他部件或已否决头模。原路人、历史角色和公共接口不变。
+
+[实机入口](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/京之町.html) · [日光、晨光和暮色](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/compare.jpg) · [细部](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/roots.jpg) · [多角度](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/hair.jpg) · [顾盼近景](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/portrait.mp4)。新旧图分别加载 r113 与 r119，同一「微笑」表情和机位，背景动画相位有差别。内置「看原版」沿用较早的发型与光照，仍保留细分，请用对照图比较本轮。保留相邻 r90/residents.js 和 r96/portrait.js。
+
+- 用 `node tools/kyoto-actor/shijo-closeup.cjs <新编号>` 在锁定的 r113 上构建。两侧各八条导向曲线从发缝跨过头顶与耳侧。含原发根及系绳的替换网格有 35917 个顶点，仍附着在第 48 号头骨。只有试装女子使用。原 r113 发束仍可独立生成。
+- 按端点法线细分面颊、鼻部与下颌的部分边，沿用原顶点。实测脸面由 4921 变为 7986 个顶点、15492 个三角形。复用原 UV 分缝，插值权重、眼睑、遮挡和表情数据。增加九点邻域采样，按颜色通道近似皮下扩散，分区调节油光与透光。虹膜在眼球材质内近似折射，眼球法线和视轴随凝视同步转动。没有新增独立角膜网格。
+- r114 局部变量遮蔽纹理采样器，未能着色。r115 [虹膜偏亮，分缝笔直](../ResourceLibrary/reference/studies/kyoto-cast-local/r115/focus.jpg)。r116 收暗虹膜并重新定位天光反射。r117 侧面仍有[鬓角齐切](../ResourceLibrary/reference/studies/kyoto-cast-local/r117/rightDetail.jpg)。r118 增加发缝交错细发，但[侧面有底发穿出](../ResourceLibrary/reference/studies/kyoto-cast-local/r118/rightDetail.jpg)。r119 将前部底发收进新发层，调整细发末端遮盖率。发束仍较整齐，头发没有独立动力学，极近景细发和晨昏肤质待评。没有全城性能结论或美术等效结论。
+
+### 四条市 · 试装女子分缝与发根 r113（本机，待评）
+
+用户在 r110 近景截图指出「假发套头」「看到真头茬」。保留脸模、眉眼、顾盼、衣装、低束发和发绳。排除原样沿用 r110 的双层发际线。分层检查时临时隐藏底发，刘海下仍有短发茬。再隐藏刘海，确认旧发际线来自人脸颜色贴图。原左右刘海从底发外侧伸出，分缝处缺少与头皮相接的发根。
+
+试装角色在前额局部从同一脸图取相邻肤色，只替换旧发际线的暗色。内层发束从头皮内分向两侧，交错细发和局部接触阴影随头骨转动。r111 正面有尖角，r112 仍有横纹及鬓角硬边。r113 在试装专用底发副本上收进分缝处顶点，并收窄半透明发梢投影。原 FBX、r96 人脸资产、其他路人及历史角色未改。当前 `node tools/kyoto-actor/shijo-groom.cjs <新编号>` 以锁定的 r106 构建此候选，旧版 r110 由留存页面复查。新增测试核对发根起点与分向。
+
+[页面](../ResourceLibrary/reference/studies/kyoto-cast-local/r113/京之町.html) · [同机位局部对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r113/roots.jpg) · [多角度与时刻](../ResourceLibrary/reference/studies/kyoto-cast-local/r113/hair.jpg)。在「细看」选择微笑和斜侧复查。页面「看原版」仍指 r106。细发抗锯齿、发束动态、肤质等效及整城性能均未验收。
+
+### 四条市 · 试装女子发型与眼神光 r110（本机，待评）
+
+用户要求「只取她的脸」「必须皮肤的质感达到蒂法的水平才算完成」，本轮继续优化试装。保留 r96 脸、r102 肤质基础、r106 顾盼、绯梅小袖及街景。新发束来自本地手写曲线，底发为既有 J2-a11_0040。没有取用 FBX 的其他部件，没有接入已否决头模。普通路人、历史人物与 Taikou3d 未改。
+
+[本机试装](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/京之町.html) · [同镜对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/compare.jpg) · [双侧、耳后、正背面和晨昏](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/hair.jpg) · [顾盼](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/portrait.mp4)。对照上排 r106，下排 r110。两次独立加载，固定微笑、机位及光照预设，背景运动相位可能不同。「看原版」或 ?groom=old 可独立撤回本轮发型、局部接触阴影、暮色补光和眼部反光，其他表情及肤质开关维持原值。
+
+执行 `node tools/kyoto-actor/shijo-groom.cjs <新编号>`，读取锁定的 r106 页面及 voice，保留相邻 r90/residents.js 与 r96/portrait.js。新增 13925 顶点固定到 48 号头骨，发束高光沿切向随观察和日光变化。r107 编译时误用着色器保留字，未作为成品。r108 鬓角亮片和发尾红点可见于[右侧](../ResourceLibrary/reference/studies/kyoto-cast-local/r108/right.jpg)。r109 分开系绳材质编号并收窄鬓发，[额前仍露出直边](../ResourceLibrary/reference/studies/kyoto-cast-local/r109/close.jpg)。r110 调整内层宽度、边缘覆盖与细发走向。测试 `node --test tests/shijo-locks.test.js` 核对绑定、眼区净空、索引及着色分区。
+
+近看仍有细发锯齿和较硬的分束，发尾跟随头骨，无独立摆动。额前接触阴影按当前发型拟合，不宜直接套到其他头饰。暮色肤质与用户参考图仍需评审，未验收材质等效、硬件帧率、全城替换或发布。
+
+### 四条市 · 试装女子表情与顾盼 r106（本机，待评）
+
+用户要求继续优化角色，皮肤质感参照仍为上一轮提供的蒂法截图。保留 r96 同一张自有脸、r102 肤质、拢发、衣装、街景、骨架和动作来源。仅试装角色的眉眼和口部联动、下颌运动、眨眼时的眼皮褶皱及牙齿遮光进入这轮调整。没有改动随机脸池、历史角色库和公共引擎接口。
+
+[本机预览](../ResourceLibrary/reference/studies/kyoto-cast-local/r106/京之町.html) · [表情对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r106/compare.jpg) · [顾盼](../ResourceLibrary/reference/studies/kyoto-cast-local/r106/portrait.mp4)。默认近景播放「顾盼」，可在表情菜单选定单项后点击「看旧表情」。对照图上排为 r102，下排为新候选。大笑收小了抬头幅度，其他镜头参数保持一致。原肤质对照按钮独立保留。
+
+构建命令为 `node tools/kyoto-actor/shijo-portrait-motion.cjs <新编号>`。读取锁定的 r102 页面，继续依赖相邻 r90/residents.js 和 r96/portrait.js。r102 闭眼时内眼角有三角开口，口腔内层遮挡门牙。r103 上下眼皮贴合后仍有睫毛拉伸。r104 按连通关系分开 14 片上睫毛与 4 片下睫毛，加入独立神态表演。r105 暴露侧面视线超出范围，r106 限制侧向视线并降低合眼时原贴图的褶皱阴影。复查 `node --test tests/shijo-portrait-acting.test.js` 和 `node tools/astra.js study --id kyoto-shijo-expression --strict`。尚未验证所有语音与换装组合，未作美术签收。
+
+### 四条市 · 女子肤质 r102（本机，待评）
+
+用户以随本轮消息附的暖光近景为参照，要求「必须皮肤的质感达到蒂法的水平才算完成」。r96 肤质未通过。保留这版同一张脸、拢发、小袖、表情与街景，只改试装脸的皮肤、眼睛和眉睫附近的受光。没有采用参考截图作脸部贴图。光源和曝光不同，不能依截图宣称达到相同品质。
+
+[试装](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/京之町.html) · [原光照对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/pair.jpg) · [三种光照](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/light.jpg) · [表情](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/eyes.jpg)。先点「细看」，再点「看旧肤质」来回比较。下拉菜单的日光沿用 r96 固定方向，晨光、暮色走街景时钟。通过天气面板手动拨时会清除固定方向。
+
+构建用 `node tools/kyoto-actor/shijo-skin-study.cjs <新编号> <用户FBX目录>`，校验 r96 页面和 portrait.js 的 SHA-256，依赖相邻 r96/portrait.js 与 r90/residents.js。只新增原件 Tifa_Head_roughness_map.png，保留原 2048 色图和 512 法线，按面部形状和粗糙度处理双层反射、肤色散射近似、下睑反光及唇缘。没有改变引擎 API 或随机角色。r97 偏红且下颌亮线残留，r98 修正轮廓法线，r99 调整阴影补光。r100 编译失败，r101 修正采样器作用域，r102 修复光照选项往返问题。复查 `node tools/astra.js study --id kyoto-shijo-skin --strict`。不以技术测试替用户签收。
+
+实机复核 r102。Chrome WebGL2 已查看六个角度、七种表情、晴天与阴天。三种时刻的 light.jpg 由试装光照选择器拍摄。sun.jpg 为固定太阳方向的天气调试记录，不作时刻对比。日光往返后旧材质近景两张 JPEG 在脸部区域（880 × 948 画面的 x 360–597、y 350–649）平均通道绝对差约 0.008/255，全图约 3.82/255，背景仍有动态差异。闭眼和大笑时眼睑、嘴角仍偏硬，暮色眼窝较暗。没有实测全城性能或全动作组合。
+
+**四条市单人试装范围**　本轮用户提供自制 `Tifa.fbx` 并要求「只取她的脸」。只接面部、眼球、眉睫和口腔，发型、和服、动作与街景沿用京之町。排除 FBX 身体、发型、耳饰、礼服和旧 face-01/v5。单独预览，不加入随机池或历史人物库。
+
+### 四条市 · 女子试装 r96（本机，待评）
+
+[试装页](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/京之町.html) · [默认机位](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/initial.jpg) · [六角度](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/angles.jpg) · [表情和全身](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/review.jpg)。
+
+从用户指定的本机 FBX 目录 读取 Tifa.fbx，Blender 5.2 后台运行 `tools/kyoto-actor/shijo-face-extract.py -- <目录> <临时输出.npz>`。只导出 head、Eyeballs、Eyebrow、eyelashes.2、Mouth 五个面部网格。两次导出的几何摘要相同。用 `node tools/kyoto-actor/shijo-face-study.cjs <新编号> <临时输出.npz> <目录>` 绑定到 r90 成年女骨架，在下颌开口向领口延长一圈圈蒙皮。头部用 2D 色图与法线，虹膜采用同目录 Original Eye_C，反光由试装材质补足。沿用 J2-a11_0040 拢发、成年女身体和原动作。绯梅沿用粉衣版型，叠加程序花纹与腰带颜色。r91 虹膜偏亮，r93 模样过大，r94 织丰领内露底，r95 颈部过宽盖住内襟，r96 收窄下部。
+
+本次只评单人外观。没有改写 r90、原库、Taikou3d、通用引擎包或历史角色映射。原脸与新脸可在同一发型、机位、光线下切换。关注下颌亮边、鬓角发片、侧肩花纹拉伸及闭眼、张口极值。未逐一验证全部动作与混搭，未做长时性能验收。复查 `node tools/astra.js study --id kyoto-shijo-face-study --strict`。
+
+### 四条市 · 乌帽沿与黑色材质
+
+用户对图版 34 指出「帽檐怎么没有明显的界限」「你给我的图是黑色的，但是实际不是」。对照 r89 的 npc152_00 与 npc311_00 头具。保留原库、帽冠轮廓、穿戴分配与镜位，修正额头穿插及头巾通用染色提亮。排除更换头模、替换帽型和全局调暗。
+
+**r90 本机待评。** [正面、斜侧与右侧](../ResourceLibrary/reference/studies/kyoto-cast-local/r90/views/hat-diff.jpg) · [图鉴](../ResourceLibrary/reference/studies/kyoto-cast-local/r90/町人图鉴.html)。图版 34 对应 54 人档町人 17。r89 采用通用灰褐头巾着色再提亮，帽沿在额头前方断开。r90 只对 npc311_00 的 6 号材质部件单独定黑、加深下沿并取消提亮。此为参照预览的配色，原件贴图为通道数据。fitShijoCap 在上传前将帽子前部沿前向渐移最多 9 mm 并校正法线，主画面和阴影共用，后部、发片和原库不改。帽冠正面仍有尖脊。
+
+同一人物、10 时与三机位复拍。中性姿势横向 ±50 mm 内，5 列、4 个高度抽样，图版 34 帽沿最小前向间隙从 −4.1 mm 到 +4.9 mm。只代表该组采样。r89 与 r90 的 residents.js 哈希一致。54 张脸、49 段动作及 432 次单槽切换回归，三档各 120 帧短测约 60 fps，未作长时性能验收。运行 `node tools/kyoto-actor/shijo-pool-check.cjs r90` 和 `node tools/astra.js study --id kyoto-shijo-cap --strict`。
+
+### 四条市 · 路人身份与四槽复用
+
+用户指出「所有人都长得一样」，要求「除了历史角色之外」复用脸部，衣装按「头盔、上半身、下半身、鞋子」拆解。本轮保留 r84 街道、材质、表演与六个对话样本，替换仅六种身份循环和上、下、腰三按钮。排除历史人物、具名人物、face-01/v5 与衍生。按 general-1.1.0 实物核脸，不能把同一张脸的不同衣服计为新身份。沿用下节跨项目核对结论，战斗工程的挂点和骨序不直接替换市井绑定。
+
+**r89 本机候选。** [54 人图鉴](../ResourceLibrary/reference/studies/kyoto-cast-local/r89/町人图鉴.html) · [可玩街道](../ResourceLibrary/reference/studies/kyoto-cast-local/r89/京之町.html) · [短檐盔](../ResourceLibrary/reference/studies/kyoto-cast-local/r89/views/helmet.jpg) · [侧面与颈部](../ResourceLibrary/reference/studies/kyoto-cast-local/r89/angles.jpg)。图鉴的近景与全身在街上统一位置渲染，已隐藏其他人。用街道核对实际分布。原始资料与试演只保留本机。
+
+- 通用库 248 项，排除 71 项历史人物，177 项为来源候选。本版只适配 54 张脸。先保留 r84 六人，再取 58 套新增普通路人，按实际脸部坐标排除 14 套重复、1 套无眼球的 npc200_00，留下 43 张。另取 J2-a11_0012、0034、0044、0046 和 J2-a01_0969。0034 是无名兵士。新增静态头、发、衣、鞋离线转到 68 骨，各部件保留原模型与子网格索引。脸型、衣装、体型和动作分开选用，未增加引擎接口。
+- 本轮选入 35 组可复用穿戴，含头具或发型 15、上身 7、下身 7、鞋 6，另保留原衣和织丰衣装。腰带随下装，头巾和发片配套。短檐盔取 J2-a01_1429 的 24、25 号网格，只供相容的成年男性手动选择。成人与儿童按绑定筛选，不保证任意跨体型混穿。
+- r85 暴露 GLB 底色和 NRRO 索引对调、脸部四格贴图错位，r86 仍有紫发和黄眼。r87 校正颜色遮罩，r88 调整头巾和换装，r89 替换破袖并增加头盔。三个带伤脸 npc219_00、npc217_00、npc216_00 复用同体型干净肤图，保留独立几何。八张脸的窄眼睑用近似闭合控制。发际、颈部肤差和部分动作的袖口穿插仍需美术复核。
+- 验证 `node tools/kyoto-actor/shijo-pool-check.cjs r89` 独立检查源件哈希、实际顶点、绑定、49 段动作、台词、各槽可见网格和三档分配。新构建用 `node tools/kyoto-actor/shijo-pool-build.cjs 新编号`，依赖 r84。图鉴按 `shijo-gallery.cjs` 所列命名读取对应实拍和清单。保留 r85–r88 的失败构建，不用于交付。
+- Chrome 实测 18 / 36 / 54 人三档各无重复身份和整装，432 次单槽切换及还原，零 GL 错误。54 人逐张复看脸和全身，另抽六人四角度与动作、短檐盔。详见 r89 的 roster.json 和 views。未穷举所有动作和衣装组合。
+- RTX 4060 Ti、无界面 Chrome WebGL2、1280×720，预热 50 帧、采样 120 帧。r89 分别为 58.07 / 56.69 / 53.34 fps，54 人实际可见 37–39 人，P95 33.4 ms。详见 bench.json。页面与 residents.js 合计 266,501,863 字节，冷启动仍重，未测长时间稳定性。未推广全城，未修改历史人物工程，待美术评阅。
+
+### 四条市 · 人物与街道材质
+
+本轮用户反馈「角色的服装材质、皮肤材质和环境材质没那么搭」。以 r82 同机位复看。保留六人原件、身体比例、表情、换装、动作、镜头和街道。替换人物单点屋檐采样、统一高光及原衣缺失的表面细节。排除 face-01/v5 和衍生外观。仍只使用已指定的两个库和 r82 依赖。独立检查原衣、织丰衣装、皮肤、头发、光照与性能，不用画面滤镜代替材质。
+
+**r84 本机候选，待美术评阅。** [拖动比较](../ResourceLibrary/reference/studies/kyoto-cast-local/r84/材质对照.html) · [可玩街道](../ResourceLibrary/reference/studies/kyoto-cast-local/r84/京之町.html) · [无声实录](../ResourceLibrary/reference/studies/kyoto-cast-local/r84/四条市实录.webm)。沿用下节 r82 四名成人、两名儿童的源网格、骨架、脸、原衣与换装及 49 段动作。未替换其他街区与 Taikou3d。材质参数依赖当前街道的光照和装配，留在样段，沿用引擎 mesh-query，无公开接口变更。
+
+- `shijo-import.py` 接入两个儿童原件已有的 11 张去重法线贴图。成人原件只有底色。原衣与织丰换装按部件分配织纹、光泽，鞋革和 34 处金属件分开处理。棉麻、丝等外观按画面推定，未作历史材质鉴定。页面由 135,789,965 增至 147,468,669 字节。
+- `shijo-occlusion.cjs` 在绑定姿势按头部组或独立网格采 48 个方向，头部 6.3 cm、身体 11.5 cm，每顶点一字节。遮蔽不会随动作重算。`shijo-material.js` 对齐街道天光、地面反光、雾、屋檐八点采光及水面附近衣摆受光，皮肤减弱明暗交界，发丝沿方向反光。
+- 保留 10 时、36 人、固定时间的三版 12 组 1280×720 实拍，逐组检查远景、双人、六人近景、原衣和换装。r83 肩部格纹偏粗、肤色交界偏红，r84 收细织纹并调整暗部补光。另查日落、雨、夜。女角色眼窝仍偏暗，部分发片边缘偏硬。对照页检查 36 张图片及切换。实录约 20 秒，已回放。
+- `python -B -X utf8 tools/kyoto-actor/shijo-source-check.py r84` 核对原件、权重、表面数据、动作与台词。材质单测见 `tests/shijo-material.test.js`。浏览器 71 项检查、18 次换装，未报 GL 错误。
+- RTX 4060 Ti、无界面 Chrome WebGL2、1280×720，每档预热 50 帧、采 120 帧。按 18 / 36 / 54 人顺序，首次 59.02 / 59.51 / 3.97 fps，54 人时实际可见 37–39 人，P95 达 600 ms。复测曾在加载时超时。重开后 57.61 / 60.00 / 56.69 fps，切镜返回后 60 / 60 / 60 fps，54 人两次 P95 均为 16.8 ms。三份 JSON 均在 r84 目录。首轮卡顿原因未定，不能判为稳定达标。需在正常前台长时间走街复查。
+
+### 四条市 · 角色库与街道行为
+
+[r82 实景](../ResourceLibrary/reference/studies/kyoto-cast-local/r82/京之町.html) · [逛市实录](../ResourceLibrary/reference/studies/kyoto-cast-local/r82/逛市.webm) · [六人五机位](../ResourceLibrary/reference/studies/kyoto-cast-local/r82/六人镜位.jpg) · [性能原始数据](../ResourceLibrary/reference/studies/kyoto-cast-local/r82/性能实测.json)
+
+2026-12-31 用户指定「基于这个动作库，去完善我们的京之町里面的路人角色」，历史人物供 Taikou3d。保留 r80 已上传的六人、原衣与织丰换装、注视、表情、中日对白、道具接触和街区。替换失效的资源路径、遇阻定格和重复表演。排除已否决的 face-01/v5 及其衍生，不把具名武将投入路人池。角色库 general-1.1.0 的 J2-a11_0014/0038/0042/0040 与上传件相同，J1-a10_0828/0830 的 glTF 生成器字段已改，另核几何、绑定和贴图。库中新增的静态街区造型没有现成面部与服装绑定，不能直接套用。使用本机指定文件，不改变来源或发布范围。
+
+《阵前》野战、攻城、《烬关》和 Taikou3d 共享绘制使用各自战斗资产，Taikou3d 的 56 骨加两挂点调色板不可直接传给四条市。这里保留市井 68 骨、Y 向上到 Z 向上的转换、在原点采样与弧长驱动。按原机位检查路人、持物、停走和交谈，技术检查与美术签收分开。
+
+**看逛市**　打开实景点「逛市」，跟拍下一位抵达摊前的路人。外圈部分行人到摊前停步，朝向摊位，成年人行礼，孩子围观，看完回正再起步。顾客指物、点头和行礼，摊主继续称米或展布。空手路人遇人挡道会减速、停步、播放让路动作并等待，路通后按走过的距离采样起步。提桶、搬箱、扛米袋保留接触姿势。没有绕过玩家重新寻路。r81 视线会被内侧负重行人遮住，r82 收近跟拍机位，保留真实遮挡。行人衣料做了分色，仍会重复同一张脸。
+
+**复核**　node tools/astra.js study --id kyoto-shijo-market --strict 检查本机文件。构建用 node tools/kyoto-actor/shijo-source-build.cjs 加未用的版本号。读取 general-1.1.4/additional/town-1.0.0 的 49 段与 general-1.1.0 的六套，未引入 56 骨战斗段。角色模型依赖逐件对照上传的九套原件，两个孩子只有生成器字段不同。r47 只提供街景、手足、旧衣、挂点与动作对照，r80 提供六条对白与口型。运行 python -B tools/kyoto-actor/shijo-source-check.py r82 独立核验，六人网格、UV、贴图、衣装、表情数据、挂点和音轨通过。注视沿用本机研究包 0.30.0。
+
+Chrome 无界面实测 RTX 4060 Ti、1280×720，街口 18、36、54 人各预热 50 帧、采集 120 帧，实际可见分别为 14、27–28、37–39 人，均约 60 fps，帧间隔 P95 均 16.8 ms，WebGL 错误为零。复查六人侧脸、下颌、耳后、颈部与正背面，三处换装共 18 次，八个试穿动作。未覆盖全城、所有衣装组合和长时拥堵。长者脸部侧光偏强，棚柱仍可能挡住摊主。美术待评，未发布。
+
 ### 四条市 r80 · 交谈期间持续注意同一位客人
 
 [两人同框和三种情绪近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r80/持续注意/持续注意.html) · [有声连播](../ResourceLibrary/characters/studies/kyoto-cast-local/r80/持续注意/布店里的交谈.mp4)

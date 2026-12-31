@@ -14,7 +14,7 @@ export const registry=[
 ]
 
 const filename=url=>url.split(/[?#]/)[0]
-const local=p=>/^(input|preview)\//.test(p)||p.startsWith(area)||p.startsWith('ResourceLibrary/characters/studies/')
+const local=p=>/^(input|preview)\//.test(p)||p.startsWith(area)||/^ResourceLibrary\/(characters|reference)\/studies\//.test(p)
 const legacyPaths=r=>Object.values(r).filter(x=>typeof x==='string'&&
   /^(ResourceLibrary|input|preview|docs|tools|examples|tests)\/[^\n]+\.[\w-]+(?:[?#].*)?$/.test(x))
 

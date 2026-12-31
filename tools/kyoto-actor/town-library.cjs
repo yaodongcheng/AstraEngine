@@ -5,7 +5,7 @@ const {createHash}=require('node:crypto'),{gzipSync}=require('node:zlib')
 const sha=b=>createHash('sha256').update(b).digest('hex')
 
 module.exports=function townLibrary(rig){
- const folder=path.resolve(__dirname,'../../ResourceLibrary/animation/jp-sengoku/packages/town-1.0.0')
+ const folder=path.resolve(__dirname,'../../ResourceLibrary/animation/jp-sengoku/packages/general-1.1.4/additional/town-1.0.0')
  const raw=fs.readFileSync(path.join(folder,'市井动作.glb'))
  const table=fs.readFileSync(path.join(folder,'动作表.json'))
  assert.equal(sha(raw),'e52ada03f6147639483f5255560745be2fc183cc5bee12143e0449673022bf06')

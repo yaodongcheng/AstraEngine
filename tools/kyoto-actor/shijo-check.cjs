@@ -6,7 +6,7 @@ const [revision,output]=process.argv.slice(2)
 if(!/^r\d+[a-z]?$/.test(revision)||!output)throw Error('revision and new review directory required')
 const dir=path.resolve(output)+path.sep
 fs.mkdirSync(dir)
-const src=path.resolve(__dirname,'../../ResourceLibrary/characters/studies/kyoto-cast-local',revision,'京之町.html')
+const src=path.resolve(__dirname,'../../ResourceLibrary/reference/studies/kyoto-cast-local',revision,'京之町.html')
 async function run(){
  const browser=await chromium.launch({channel:'chrome'})
  try{
@@ -48,7 +48,7 @@ const result=await p.evaluate(async()=>{
  const validate=()=>{if(gl.getError()||!templeStats.people.visible)throw Error('empty view');checks++}
  for(const n of [18,36,54]){
   select.value=n+' 人';select.onchange()
-  for(const v of ['street','shop','high','follow']){
+  for(const v of ['street','shop','high','follow',...([...document.querySelectorAll('#streetDock button')].some(x=>x.textContent==='逛市')?['market']:[])]){
    life.view(v);await wait(5);validate()
    if(new Set(life.actors.map(a=>a.kind)).size!==6)throw Error('missing role')
   }

@@ -8,6 +8,7 @@ async function actorRenderer(input,anim){
  const crowd=input.crowd===true
  const shijo=!!input.shijo
  const sourced=!!input.sourced
+ const finish=sourced&&typeof shijoSurfaces!=='undefined'
  for(const width of new Set(input.meshes.map(m=>m.width))){
  const vertex=`
  layout(location=0) in vec3 pos;
@@ -16,6 +17,7 @@ async function actorRenderer(input,anim){
  layout(location=3) in vec4 faceDelta;
  ${sourced?'layout(location=4) in vec4 eyeRegion; layout(location=5) in vec4 lipBrow; layout(location=7) in vec4 lidFit;':''}
  out vec3 P,N;
+ ${finish?'layout(location=12) in float cavity; out vec4 restSurface; out float accessLight;':''}
  out vec3 propColor;
  out float oralLight;
  out vec2 uv;
@@ -42,8 +44,9 @@ async function actorRenderer(input,anim){
   vec4 face=readRow(4);
   vec3 expression=vec3(face.xy,0.);
   vec2 jawTurn=face.zw;
-  clothDye=readRow(part==10?6:5);`:''}
+  clothDye=readRow(part==10||part==13&&faceDelta.w<-.5?6:5);`:''}
   vec3 q=pos,localNormal=normal;
+  ${finish?'restSurface=vec4(pos,faceDelta.w);accessLight=cavity;':''}
   mat4 skin=citySkin();
   propColor=faceDelta.xyz;
   ${shijo?'iris=vec2(100.);':''}
@@ -94,6 +97,7 @@ async function actorRenderer(input,anim){
  uniform mat4 detail,light,shade,roof;
  uniform highp sampler2DShadow detailTex,lightTex,body,roofTex;
  uniform float plane;
+ ${finish?shijoMaterialInputs():''}
  out vec4 pixel;
  void main(){
   if(P.z<plane)discard;
@@ -106,8 +110,29 @@ async function actorRenderer(input,anim){
    coverage=smoothstep(.08,.91,tex.a);
   }
   vec3 c=part==12?propColor:tex.rgb;
+  ${finish?`
+  // The static street set stores dye and iris masks in albedo channels.
+  // Decode only those pieces. Keep the fitted six and facial atlases intact.
+  if(streetMask>0){
+   float l=dot(c,vec3(.26,.60,.14));
+   if(part==1){
+    c*=vec3(.88,.835,.801);
+   }else if(part==0&&streetMask==4){
+    c=vec3(.26,.20,.157)*(.69+.54*l);
+    coverage*=.57;
+   }else if(part==0||part==8){
+    c=vec3(.046,.037,.033)+l*(streetMask==2?vec3(.30,.29,.27):vec3(.105,.092,.085));
+   }else if(part==7){
+    float dark=smoothstep(.09,.36,min(c.r,c.g)-c.b);
+    c=mix(vec3(.71,.64,.57)*min(1.,l*1.24),vec3(.125,.079,.054)*l,dark);
+   }else if(part==14)c=vec3(.72,.545,.43)*(.62+.47*l);
+   else if(part==15)c=vec3(.48,.36,.235)*(.26+.77*l);
+   else if(streetMask==6)c=vec3(.109,.109,.118)*(.31+.78*l);
+   else if(part==6)c=(streetMask==3?vec3(.64,.50,.31):streetMask==5?vec3(.21,.265,.321):vec3(.41,.37,.30))*(.30+.76*l);
+   else if(part==13)c=vec3(.92,.88,.83)*(.23+.52*l)*mix(vec3(1.),clothDye.rgb,.63);
+  }`:''}
   ${sourced?sourceMaterial():shijo?shijoMaterial():''}
-  if(part==4||part==6)c=pow(c,vec3(.80))*1.16;
+  if(part==4||part==6${finish?'&&streetMask!=6':''})c=pow(c,vec3(.80))*1.16;
   float gloss=part==7?.062:part==1?.009:part==0?.015:.004;
   float rough=.65;
   if(part>=9&&part<12${shijo?'&&!(part==11&&cut>.5)':''}){
@@ -133,7 +158,7 @@ async function actorRenderer(input,anim){
     }`:''}
    }`:''}
   }
-  vec4 p=vec4(P+n*.006,1.);
+  ${finish?shijoLighting():`vec4 p=vec4(P+n*.006,1.);
   vec3 d=(detail*p).xyz*.5+.5,f=(light*p).xyz*.5+.5,b=(shade*p).xyz*.5+.5;
   float sh=texture(detailTex,d-vec3(0,0,.00017));
   sh=mix(sh,texture(lightTex,f-vec3(0,0,.00009)),smoothstep(.42,.49,max(abs(d.x-.5),abs(d.y-.5))));
@@ -159,7 +184,7 @@ async function actorRenderer(input,anim){
    float catchlight=pow(max(0.,dot(reflection,normalize(v+vec3(-.33,.26,.61)))),170.);
    color+=amb*(.018+1.14*catchlight);
   }
-  color=mix(color*mix(.63,1.,weather.x),sky,(1.-exp(-length(eye-P)*weather.z))*.35);
+  color=mix(color*mix(.63,1.,weather.x),sky,(1.-exp(-length(eye-P)*weather.z))*.35);`}
   color=color*(2.1*color+.155)/(color*(2.08*color+.84)+.28);
   if(style==1)color=vec3(.12+.44*max(0.,dot(n,normalize(v+vec3(.65,-.56,.88)))));
   if(style==2)color=pow(tex.rgb,vec3(2.2));
@@ -169,10 +194,18 @@ async function actorRenderer(input,anim){
  passes.set(width,{pass,depth})
  }
  const filter=gl.getExtension('EXT_texture_filter_anisotropic')
- const textures=await Promise.all(input.maps.map(async (url)=>{
+ const images=finish?input.maps.concat(shijoSurfaces.normals):input.maps
+ async function loadMap(url,index){
   if(!url)return null
-  const tex=gl.createTexture(),img=new Image()
-  img.src=url;await img.decode()
+  const tex=gl.createTexture()
+  let img=new Image()
+  img.src=url
+  await img.decode()
+  const normal=index>=input.maps.length
+  if(input.pool&&(normal?index-input.maps.length>=input.pool.detail:index>=input.pool.offset)){
+   const scale=(normal?384:768)/Math.max(img.width,img.height)
+   if(scale<1)img=await createImageBitmap(img,{resizeWidth:Math.round(img.width*scale),resizeHeight:Math.round(img.height*scale),resizeQuality:'high',premultiplyAlpha:'none'})
+  }
   bind(0,gl.TEXTURE_2D,tex)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)
@@ -180,8 +213,12 @@ async function actorRenderer(input,anim){
   gl.generateMipmap(gl.TEXTURE_2D)
   if(filter)gl.texParameterf(gl.TEXTURE_2D,filter.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   statsB.textureBytes+=Math.ceil(img.width*img.height*16/3)
+  img.close?.()
   return tex
- }))
+ }
+ const textures=[]
+ for(let i=0;i<images.length;i+=12)
+  textures.push(...await Promise.all(images.slice(i,i+12).map((url,j)=>loadMap(url,i+j))))
  const fabric=[]
  if(input.outfit){
   const bc=gl.getExtension('WEBGL_compressed_texture_s3tc'),rg=gl.getExtension('EXT_texture_compression_rgtc')
@@ -216,8 +253,12 @@ async function actorRenderer(input,anim){
  if(sourced)textures[1]=textures[3]
  const decode=str=>new Response(new Blob([Uint8Array.fromBase64(str)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  let updateGrip
- const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,muscles,lids,width,count,part,id,labels,grips,shape,slot,variant,far,model,texId,adultOnly})=>{
+ const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,muscles,lids,width,count,part,id,labels,grips,shape,slot,variant,far,model,texId,adultOnly},index)=>{
   const [verts,indices,joints,weights,fields,fit]=await Promise.all([v,i,j,w,muscles,lids].map(s=>s?decode(s):null))
+  const blackCap=finish&&fitShijoCap(input.meshes[index],new Float32Array(verts))
+  const mask=finish&&shijoSurfaces.occlusion[index]
+  const cavity=mask?await decode(mask):null
+  const normalSlot=finish?shijoSurfaces.slots[index]??-1:-1
   const variants=grips?new Map(await Promise.all(Object.entries(grips).map(async([name,raw])=>[name,await decode(raw)]))):null
   const vao=gl.createVertexArray()
   gl.bindVertexArray(vao)
@@ -258,10 +299,21 @@ async function actorRenderer(input,anim){
    }
    statsB.geometryBytes+=fields.byteLength
   }
+  if(cavity){
+   if(cavity.byteLength!==count)throw Error('Surface visibility count')
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ARRAY_BUFFER,cavity,gl.STATIC_DRAW)
+   gl.enableVertexAttribArray(12)
+   gl.vertexAttribPointer(12,1,gl.UNSIGNED_BYTE,true,1,0)
+   statsB.geometryBytes+=cavity.byteLength
+  }
   bindSkin(gl,{width,count,joints:new Uint8Array(joints),weights:new Float32Array(weights)})
   statsB.geometryBytes+=joints.byteLength+weights.byteLength
   gl.bindVertexArray(null)
-  return {vao,count:indices.byteLength/2,part,width,id,labels,shape,slot,variant,far,model,texId,adultOnly}
+  const {wear,donor}=input.meshes[index]??{}
+  const streetMask=blackCap?6:!donor?.startsWith('npc')?0:part===0&&!wear?4:donor==='npc154_00'?5:
+   donor==='npc304_60'?3:['npc301_00','npc155_00'].includes(donor)?2:1
+  return {vao,count:indices.byteLength/2,part,width,id,labels,shape,slot,variant,far,model,texId,adultOnly,normalSlot,wear,streetMask}
  }))
  statsB.faces=meshes.map(m=>m.count/3)
  const bodies=input.bodies?.map((b,k)=>{
@@ -302,6 +354,11 @@ async function actorRenderer(input,anim){
    for(const [key,matrix] of Object.entries({detail:localMatrix,light:lightMatrix,shade,roof}))gl.uniformMatrix4fv(u[key],false,matrix)
    gl.uniform1f(u.plane,plane);gl.uniform3fv(u.eye,from);gl.uniform3fv(u.sun,sun);gl.uniform3fv(u.sky,conditions.fogColor)
    gl.uniform4f(u.weather,daylight,weather.preset.light,conditions.fog,weather.rain)
+   if(finish){
+    gl.uniform1f(u.waterDepth,weather.s.water)
+    gl.uniform1i(u.detailNormal,11)
+    gl.vertexAttrib1f(12,1)
+   }
   }
   const alpha=kind==='pass'&&plane===-500
   if(alpha)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
@@ -316,6 +373,13 @@ async function actorRenderer(input,anim){
    gl.uniform1f(u.itemState,id==='door'?doorOffset:id==='parasol'?open:id==='crate'&&statsB.walk==='交接'?2:0)
    bind(7,gl.TEXTURE_2D,textures[mesh.texId??part]||textures[1])
    if(kind==='pass'){
+    if(finish){
+     const hasNormal=mesh.normalSlot>=0
+     bind(11,gl.TEXTURE_2D,hasNormal?textures[input.maps.length+mesh.normalSlot]:textures[1])
+     gl.uniform1i(u.useNormal,+hasNormal)
+     gl.uniform1i(u.fabricType,shijoFabric(mesh))
+     gl.uniform1i(u.streetMask,mesh.streetMask)
+    }
     bind(6,gl.TEXTURE_2D,fabric[part-9]?.[1]||textures[1]);gl.uniform1i(u.weave,6)
     bind(8,gl.TEXTURE_2D,fabric[part-9]?.[2]||textures[1]);gl.uniform1i(u.shine,8)
    }
@@ -385,5 +449,19 @@ async function actorRenderer(input,anim){
   sourceCast(a,k,travelling,bodies?.[k])
   a.eyeHeight=meshes.find(m=>m.model===k&&m.part===1).shape[2]
  }:shijo?shijoCast:null
- return {prepare,shadow,library:rig.manifest,cast:shijo?{assign,traveller:travellerKind,sourced}:null,get shade(){return shade},show:(...args)=>draw('pass',...args)}
+ const cast=shijo?{assign,traveller:travellerKind,sourced}:null
+ if(input.pool){
+  cast.pool=input.pool
+  cast.forStreet=count=>{
+   const select=shijoRoster(input.pool,count)
+   return {...cast,assign(a,k,travelling){
+    const profile=select(a,k,travelling)
+    assign(a,profile.kind,travelling)
+    Object.assign(a,profile)
+    shijoWear(a,0,a.gear[0])
+    a.eyeHeight=meshes.find(m=>m.model===a.faceId&&m.part===1).shape[2]
+   }}
+  }
+ }
+ return {prepare,shadow,library:rig.manifest,cast,get shade(){return shade},show:(...args)=>draw('pass',...args)}
 }

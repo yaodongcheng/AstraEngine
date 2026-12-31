@@ -44,13 +44,21 @@ const life=window.life=(()=>{
   if(name==='street')aim(-20.8,-197.53,1.61,0,-.087,30)
   if(name==='shop')aim(-20.6,-197.53,1.61,.76,-.135,32)
   if(name==='high')aim(-29.7,-197.53,6.1,0,-.343,25,true)
-  if(name==='follow'||inspect?.active(name))sim.updateFrame()
+  if(name==='market'){
+   const visitors=street.actors.filter(a=>a.stalls)
+   follow=visitors.sort((a,b)=>(a.destination-a.travelled)/a.cruise-(b.destination-b.travelled)/b.cruise)[0].id-1
+  }
+  if(name==='follow'||name==='market'||inspect?.active(name))sim.updateFrame()
   for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(mode===key))
   sync()
  }
  sim.view=view
  sim.updateFrame=()=>{
   if(inspect?.active(mode))return inspect.camera(mode)
+  if(mode==='market'){
+   const a=street.actors[follow],q=a.heading+.44
+   return aim(a.x+3.1*cos(q),a.y+3.1*sin(q),1.68,q+PI,-.25,26,true)
+  }
   if(mode!=='follow')return
   const a=street.actors[follow],q=a.angle+.32
   aim(a.x+3.64*cos(q),a.y+3.64*sin(q),1.44,q+PI,-.15,31,true)
@@ -63,13 +71,14 @@ const life=window.life=(()=>{
   const viewer=air||mode?null:eye
   street.tick(dt,viewer)
   inspect?.update(dt)
-  const text=inspect?.active(mode)?inspect.status():mode==='follow'?'第 '+(follow+1)+' 人 · '+street.actors[follow].motion:'视野 '+(stats.people.visible||0)+' 人'
+  const text=inspect?.active(mode)?inspect.status():mode==='follow'||mode==='market'?'第 '+(follow+1)+' 人 · '+street.actors[follow].motion:'视野 '+(stats.people.visible||0)+' 人'
   if(note.textContent!==text)note.textContent=text
  }
  for(const [i,label] of ['街口','铺前','俯看','跟拍'].entries()){
   const key=['street','shop','high','follow'][i]
   buttons.set(key,button(label,String(i+1),()=>view(key)))
  }
+ if(people.cast?.sourced)buttons.set('market',button('逛市','',()=>view('market')))
  button('换人','J',next)
  const inspect=people.cast?shijoInspector(sim,root,buttons,button,view,aim):null
  root.append(document.createElement('i'))

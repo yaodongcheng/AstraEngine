@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四条市 · 町人图鉴</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#171d1d;color:#efeadd;font:15px 'Microsoft Yahei',sans-serif}header,main{width:min(1480px,94%);margin:auto}
+header{padding:34px 0 22px}small{color:#d9b578;letter-spacing:.2em}h1{font:600 34px SimSun,serif;margin:10px 0}p{color:#afb8b0;line-height:1.7}
+nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}a,button{font:inherit;background:transparent;border:1px solid #575f55;color:inherit;padding:7px 15px;text-decoration:none;cursor:pointer;border-radius:4px}button.on,a:hover,button:hover{background:#d6b786;color:#182220}nav a{margin-left:auto}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(256px,100%),1fr));gap:18px 12px;padding-bottom:36px}article{background:#242d2c;border-radius:5px;overflow:hidden}img{display:block;width:100%;cursor:zoom-in}footer{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;gap:5px}footer a{font-size:13px;padding:5px 10px}span{font-size:13px;color:#c1c7ba}dialog{width:min(780px,98%);background:#1e2827;color:#efeadd;border:1px solid #576259;padding:0}dialog::backdrop{background:#071110ce}dialog img{cursor:zoom-out}dialog footer{flex-wrap:wrap}dialog b{font-weight:400}dialog span{display:block;line-height:1.85}strong{color:#e6c691}
+</style>
+<header><small>京之町　／　四条市</small><h1>町人图鉴</h1>
+<p>54 位町人，同一街段实机取景。点图放大，左右键翻看。进入换装可试穿头具、上身、下身和鞋子。</p>
+<nav><button class="on" data-mode="f">人脸</button><button data-mode="w">全身</button><button data-mode="both">并排看</button><a href="京之町.html?people=54">进入四条市 ↗</a></nav></header>
+<main></main><dialog></dialog>
+<script>
+const residents=ROSTER_DATA
+const $=s=>document.querySelector(s),main=$('main'),box=$('dialog')
+box.onclose=()=>box.replaceChildren()
+let mode='f',active=0
+const link=i=>'<a href="京之町.html?people=54&person='+i+'&shot=wardrobe">试穿 ↗</a>'
+function images(i,both){
+ return (both?['f','w']:[mode]).map(k=>'<img src="views/'+k+i+'.jpg" alt="'+residents[i].code+'">').join('')
+}
+function caption(i){const r=residents[i];return '<strong>町人 '+String(r.id).padStart(2,'0')+'</strong> <span>'+r.code+'</span>'}
+function draw(){
+ main.innerHTML=residents.map((a,i)=>'<article>'+images(i,mode==='both')+'<footer><div>'+caption(i)+'</div>'+link(i)+'</footer></article>').join('')
+ main.querySelectorAll('article').forEach((el,i)=>el.onclick=e=>{if(e.target.tagName==='IMG')show(i)})
+}
+function show(i){
+ active=(i+residents.length)%residents.length
+ box.innerHTML='<footer><button id="back">←</button><b>'+caption(active)+'</b>'+link(active)+'<button id="next">→</button><button id="exit">关闭</button></footer>'+images(active,mode==='both')
+ $('#back').onclick=()=>show(active-1);$('#next').onclick=()=>show(active+1);$('#exit').onclick=()=>box.close()
+ box.querySelectorAll('img').forEach(img=>img.onclick=()=>box.close())
+ if(!box.open)box.showModal()
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+ $('button.on').className='';b.className='on';mode=b.dataset.mode;draw()
+})
+document.onkeydown=e=>{if(box.open&&['ArrowLeft','ArrowRight'].includes(e.key))show(active+(e.key==='ArrowLeft'?-1:1))}
+draw()
+</script></html>
