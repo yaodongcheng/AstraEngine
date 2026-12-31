@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 目光与转身</title>
+<style>
+*{box-sizing:border-box}body{background:#101a19;color:#f5eddd;margin:0;font:15px/1.7 'Microsoft YaHei',sans-serif}
+main{max-width:1320px;margin:auto;padding:2vh 3vw}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #364741;padding:10px 0}
+h1,h2{font:normal 32px/1.35 SimSun,serif;margin:6px 0}h2{font-size:23px;color:#efd4a1}small,p,footer{color:#abc2ba}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,31%);gap:3%;padding:18px 0;align-items:center}
+video{width:100%;max-height:78vh;display:block;aspect-ratio:1152/920;background:#0b1110}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0 20px}
+nav+nav{grid-template-columns:repeat(3,1fr)}
+button,a{color:#edd6ab;font:inherit;cursor:pointer;text-underline-offset:4px}
+button{color:inherit;background:#1a2a25;border:1px solid #42554d;padding:8px;border-radius:4px}
+button:hover,button[aria-pressed=true]{background:#ecd1a1;color:#17221f}
+.line{display:grid;grid-template-columns:4em 1fr 4em;align-items:center;gap:8px;margin:8px 0;font-size:14px}
+.bar{height:6px;background:linear-gradient(90deg,#2a4039 49.5%,#aac3ad 49.5% 50.5%,#2a4039 50.5%);position:relative}
+i{background:#ecc588;position:absolute;height:100%}output{text-align:right;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #364741;border-bottom:none;font-size:14px}p{min-height:3.5em;margin:8px 0 16px}
+@media(max-width:820px){article{display:block}video{max-height:49vh}h1{font-size:24px}nav{grid-template-columns:repeat(4,1fr);margin:10px 0}button{padding:6px 2px;font-size:14px}p{min-height:0}}
+</style>
+<main>
+<header><div><small>京之町　／　四条市　·　R78</small><h1>目光与转身</h1></div><a id="live" href="../京之町.html?shot=talk&amp;turn=listen&amp;focus=pointer">进入实景，移动指针 ↗</a></header>
+<article><video playsinline preload="auto" controls src="分层注视.mp4"></video>
+<section>
+<nav><button>仅眼睛</button><button>眼睛与头</button><button>带上身</button><button>全身转向</button></nav>
+<nav><button>含笑说话</button><button>担心说话</button><button>带怒说话</button></nav>
+<h2></h2><p></p><small>各层水平转角　·　画面左负右正</small><div id="meters"></div>
+<button id="replay">重看本段</button> <button id="slow" aria-pressed="false">半速</button>
+</section></article>
+<footer><span>实景可换人、换焦点和取景。选「跟随指针」后，在街景里移动鼠标。</span><a href="分层注视.mp4">四层连播</a><a href="对话眼神.mp4">中文对白</a></footer>
+</main>
+<script>
+const angles=__ANGLES__
+const v=document.querySelector('video'),buttons=[...document.querySelectorAll('nav button')]
+const tips=['视线左右移动。超出眼球范围时停在边界，头和身体保持原动作。','先看向右侧，再看左下方。留意头跟上后，眼睛如何回到眼眶中央。','肩膀和双臂跟着胸口转，下半身留在原位。','看向右侧街道再转回来。留意脚下换步和肩膀回正。','笑着招呼客人，视线从左边回到你身上。','眉心抬起，视线短暂扫向对方的下半张脸。','眉眼收紧，看回对方时目光更稳。']
+const meters=['眼睛','头颈','上身','全身'].map(label=>{
+ const el=document.createElement('div')
+ el.className='line';el.innerHTML=label+'<div class="bar"><i></i></div><output></output>'
+ document.querySelector('#meters').append(el);return el
+})
+let group=0,now=-1,end=Infinity,frame
+function show(i){
+ if(now===i)return
+ now=i
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
+ document.querySelector('h2').textContent=buttons[i].textContent
+ document.querySelector('p').textContent=tips[i]
+ const mode=['eyes','head','torso','body'][i]||'head'
+ const shot=['near','near','mid','wide'][i]||'near'
+ const mood=['warm','care','angry'][i-4]||'warm'
+ document.querySelector('#live').href='../京之町.html?shot=talk&person=1&turn=listen&layer='+mode+'&focus=pointer&frame='+shot+'&attitude='+mood
+}
+function play(i){
+ const g=+(i>=4),step=g?6.8:5.2,start=(i-4*g)*step
+ if(g!==group){group=g;v.src=g?'对话眼神.mp4':'分层注视.mp4'}
+ show(i);end=start+step-.05;v.currentTime=start
+ v.playbackRate=document.querySelector('#slow').ariaPressed==='true'?.5:1
+ v.play()
+}
+function draw(){
+ if(v.seeking)return
+ if(!v.paused&&v.currentTime>=end){v.pause();end=Infinity}
+ const data=angles[group],j=Math.min(data.length-1,Math.floor(v.currentTime*25+.001))
+ show(4*group+Math.floor(j/(group?170:130)))
+ meters.forEach((el,i)=>{
+  const x=data[j][i],p=Math.min(50,Math.abs(x)/1.2)
+  const bar=el.querySelector('i')
+  bar.style.width=p+'%';bar.style.left=(x>=0?50:50-p)+'%'
+  el.querySelector('output').textContent=x.toFixed(1)+'°'
+ })
+}
+function tick(){draw();if(!v.paused)frame=requestAnimationFrame(tick)}
+buttons.forEach((b,i)=>b.onclick=()=>play(i))
+document.querySelector('#replay').onclick=()=>play(now)
+document.querySelector('#slow').onclick=e=>{v.playbackRate=v.playbackRate===1?.5:1;e.target.ariaPressed=String(v.playbackRate===.5)}
+v.onplay=()=>{cancelAnimationFrame(frame);tick()}
+v.onseeked=draw;v.ontimeupdate=draw;draw()
+</script>
+</html>

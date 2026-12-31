@@ -1,6 +1,6 @@
 # 分层注视
 
-先运行 `node examples/focus.mjs` 查看[独立示例](../examples/focus.mjs)，无需加载角色资源。
+[NPC 对话表演复用指南](npc-dialogue.md)涵盖人物绑定、表情、口型与动态复看。先运行 `node examples/focus.mjs` 查看[独立示例](../examples/focus.mjs)，无需加载角色资源。
 
 ## 先确定一段时间内在注意谁
 

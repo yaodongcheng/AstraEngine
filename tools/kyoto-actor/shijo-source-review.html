@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四条市 · 町人小记</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101917;color:#efe5d0;font:15px/1.75 "Microsoft YaHei",sans-serif}
+main{max-width:1360px;margin:auto;padding:0 4vw 36px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font-size:13px;letter-spacing:.12em;color:#b5bfae;padding:17px 0;border-bottom:1px solid #36473d}
+header b{font:600 20px SimSun,serif;color:#e7d4ac}
+section{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:4%;margin:30px 0}
+h1,h2,h3{font-family:SimSun,serif;margin:0;font-weight:500;letter-spacing:.1em}
+h1{font-size:clamp(30px,4.25vw,58px)}h2{font-size:26px}h3{font-size:20px}
+em{font:13px "Microsoft YaHei",sans-serif;color:#d2b683;letter-spacing:.13em}
+p{color:#bcc8bf;margin:.6em 0 1.5em}
+a{color:#e8d8b9;text-underline-offset:4px}
+nav{justify-content:start;gap:7px}nav a,button{font:inherit;color:#efe5d0;background:none;border:1px solid #756b54;padding:5px 13px;cursor:pointer;text-decoration:none}
+nav a:hover,nav a:first-child,button[aria-pressed=true],button:hover{background:#e6d1a9;color:#18251e}
+video{display:block;width:100%;aspect-ratio:16/9;background:#070e0b}
+aside{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+aside button{flex:1;white-space:nowrap;font-size:14px}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 12px}
+.choices{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+img{width:100%;display:block;margin-bottom:5px}
+figure{margin:0}figcaption{display:flex;align-items:center;justify-content:space-between}
+footer{margin-top:24px;border-top:1px solid #36473d}
+@media(max-width:880px){section{display:flex;flex-direction:column;align-items:stretch;gap:18px}.faces{grid-template-columns:repeat(2,1fr)}h3{font-size:16px}em{font-size:12px}}
+</style>
+<main>
+<header><b>京之町　／　四条市</b><span>ASTRA　 ·　 本机人物试演</span></header>
+<section>
+<article>
+<em>市井见闻　 一</em><h1>町人小记</h1>
+<p>街口有人提桶经过，树下的两人正说到好笑处。看一段无声实录，或走进街景，切换六位町人的表情与衣装。</p>
+<nav><a href="京之町.html">进入街景 ↗</a><a href="京之町.html?shot=portrait">人物近景</a><a href="京之町.html?shot=pair">双人谈笑</a><a href="京之町.html?shot=wardrobe">分件试穿</a></nav>
+</article>
+<div><video controls muted autoplay loop playsinline src="街头谈笑.mp4" poster="街头谈笑134.jpg" aria-label="四条市实景录像"></video>
+<aside><button aria-pressed="true" data-file="街头谈笑">街头谈笑　14 秒</button><button aria-pressed="false" data-file="四条市街景">街口人群　10.5 秒</button><button aria-pressed="false" data-file="分件试穿">分件试穿　11 秒</button></aside></div>
+</section>
+<h2>街上的六张脸</h2>
+<p>人物近景默认选中 11/38。选择「中性」可旋转查看头颈，切回「随对话」可看倾听、开口和会意。两位孩子按外观暂分角色。</p>
+<div class="choices" aria-label="六人表情对照"></div>
+<div class="faces"></div>
+<p>原装和织丰衣装可分上装、下装与腰饰切换。成人手脚沿用 11/14，儿童使用各自的颈部、四肢和鞋袜。腰封取自原衣腰部，宽袖、裙摆和混穿接缝仍在试验中。</p>
+<footer><a href="六人镜位.jpg">六人五向视图</a><a href="manifest.json">模型与贴图来源</a><a href="性能实测.json">街口实测</a><span>仅限本机研究　 ·　 美术待评</span></footer>
+</main>
+<script>
+const player=document.querySelector('video')
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for(const c of document.querySelectorAll('aside button'))c.setAttribute('aria-pressed',String(c===b))
+ player.src=b.dataset.file+'.mp4'
+ player.removeAttribute('poster')
+ player.play().catch(()=>{})
+}
+const family=[['成年女','11/38',1],['成年男','11/14',0],['老婆婆','11/40',3],['老爷爷','11/42',2],['男童','0828',4],['女童','0830',5]]
+const choices=document.querySelector('.choices')
+for(const [j,m] of ['中性','眨眼','张口','微笑','大笑','左侧','右侧','耳后','背面'].entries()){
+ const b=document.createElement('button')
+ b.textContent=m
+ b.onclick=()=>{
+  for(const c of choices.children)c.setAttribute('aria-pressed',String(c===b))
+  document.querySelector('.faces').innerHTML=family.map(([name,id,i])=>{
+   const url='views/'+i+'-'+j+'.jpg'
+   return '<figure><a href="'+url+'"><img alt="'+name+' '+m+'" src="'+url+'"></a><figcaption><h3>'+name+'</h3><em>'+id+'</em></figcaption></figure>'
+  }).join('')
+ }
+ choices.append(b)
+}
+choices.firstChild.click()
+</script></html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四条市 · 从微笑到大笑</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101916;color:#ede7d9;font:15px/1.7 "Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1290px;margin:auto;padding:0 4vw 36px}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header,footer{color:#a8b9ad;padding:14px 0;border-bottom:1px solid #38453c;letter-spacing:.08em;font-size:14px}
+h1,h2{font:500 clamp(32px,3.4vw,46px) SimSun,serif;letter-spacing:.08em;margin:0}h2{font-size:25px}
+p{color:#bdcabe;margin:10px 0 16px}
+a{color:#e1c596;text-underline-offset:4px}
+nav{justify-content:flex-start}
+button,select{cursor:pointer;border:1px solid #66654d;color:#e4d4b5;background:#16211e;padding:6px 12px;font:inherit;border-radius:3px}
+button:hover,button[aria-pressed=true]{color:#14201b;background:#e3caa0}
+section{display:grid;grid-template-columns:1fr 1.56fr;gap:4%;align-items:center;margin:22px 0}
+video{width:100%;max-height:67vh;background:#0c110f;display:block}
+small{display:block;color:#a4baaf;font-size:13px;margin:14px 0}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center}
+figure{margin:0;position:relative;overflow:hidden;aspect-ratio:1.15}
+figure img{position:absolute;top:50%;left:50%;width:278%;transform:translate(-50%,-50%)}
+.side img{left:31%;width:240%}
+.eyes figure{aspect-ratio:2.8}
+.eyes img{top:83%}
+.eyes figure:nth-of-type(4n) img{top:102%}
+figcaption{position:absolute;bottom:0;left:0;padding:0 7px;background:#121b19db;color:#e3caa0;font-size:13px}
+.eyes figcaption{display:none}
+footer{border-top:1px solid #38453c;border-bottom:0;margin-top:26px}
+@media(max-width:780px){section{display:flex;flex-direction:column;align-items:stretch;gap:15px;margin:15px 0}#grid{gap:3px;font-size:12px}button,select{font-size:14px;padding:6px 9px}h2{font-size:22px}nav{gap:5px}figcaption{font-size:10px;padding:0 4px}}
+</style>
+<main>
+<header><b>京之町　／　四条市</b><a href="../京之町.html?shot=portrait">进入实景 ↗</a></header>
+<section>
+<div><h1>笑起来的那一刻</h1>
+<p>左侧为已退回的 r61，右侧为 r62 试演。半速回放时可观察起笑、抬头和收笑的先后变化。</p>
+<nav><select id="cast" aria-label="录像"><option value="笑容前后对照">新旧对照</option><option value="成年男女">新版成年男女</option><option value="六人笑容">新版六人同屏</option></select><button id="slow" aria-pressed="false">半速</button><button id="again">重播</button></nav>
+<small>三个年龄组依次播放。各自录制同一段对话的第 3 至 7.6 秒，按对话时间对齐。无声。</small>
+<nav id="jump"><button data-time="0">成年男女</button><button data-time="4.6">两位长者</button><button data-time="9.2">两个孩子</button></nav>
+</div>
+<video src="笑容前后对照.mp4" muted autoplay controls playsinline loop aria-label="表情动态对照"></video></section>
+<div class="line"><h2>看得出笑意吗？</h2><nav><button id="front" aria-pressed="true">正面</button><button id="side" aria-pressed="false">侧面</button><button id="eyes" aria-pressed="false">只看眉眼</button></nav></div>
+<p>同一机位下的定格表情。点图查看完整画面。</p>
+<div id="grid"></div>
+<footer><a href="笑容前后对照.mp4">新旧对照录像</a><a href="六人笑容.mp4">六人同屏录像</a><a href="六人笑容对照.jpg">正面对照图</a><a href="../京之町.html?shot=pair">双人谈笑 ↗</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),video=document.querySelector('video')
+const names=['成年男','成年女','老爷爷','老婆婆','蓝衣孩子','红衣孩子']
+const intro=document.querySelector('section p').textContent
+let side=0,eyes=false,slow=false
+names.forEach((name,k)=>$('cast').add(new Option(name,'motion-'+k)))
+$('cast').onchange=()=>{
+ video.src=$('cast').value+'.mp4'
+ video.playbackRate=slow?.5:1
+ document.querySelector('section p').textContent=$('cast').selectedIndex===0?intro:'当前为 r62 试演。观察眼睑、脸颊和下颌的变化顺序。'
+ $('jump').style.display=$('cast').selectedIndex===0?'flex':'none'
+ document.querySelector('small').textContent=$('cast').selectedIndex===0?'三个年龄组依次播放。各自录制同一段对话的第 3 至 7.6 秒，按对话时间对齐。无声。':'无声实录，4.6 秒循环播放。'
+ video.play().catch(()=>{})
+}
+$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow);video.playbackRate=slow?.5:1}
+function seek(t){video.currentTime=t;video.play().catch(()=>{})}
+$('again').onclick=()=>seek(0)
+for(let b of document.querySelectorAll('[data-time]'))b.onclick=()=>seek(+b.dataset.time)
+function render(){
+ $('grid').className=(side?'side ':'')+(eyes?'eyes':'')
+ $('side').setAttribute('aria-pressed',!!side);$('front').setAttribute('aria-pressed',!side);$('eyes').setAttribute('aria-pressed',eyes)
+ $('grid').innerHTML=['旧版 r61','中性','微笑','大笑 r62'].map(x=>'<span>'+x+'</span>').join('')+
+ [1,0,3,2,4,5].map(k=>[5,1,4,5].map((m,i)=>{
+  const src=(i===0?'../../r61/表情实测/':'')+k+'-'+side+'-'+m+'.jpg'
+  return '<figure><a href="'+src+'"><img src="'+src+'" alt="'+names[k]+'"></a>'+(i===0?'<figcaption>'+names[k]+'</figcaption>':'')+'</figure>'
+ }).join('')).join('')
+}
+$('side').onclick=()=>{side=1;render()};$('front').onclick=()=>{side=0;render()};$('eyes').onclick=()=>{eyes=!eyes;render()}
+render()
+</script></html>

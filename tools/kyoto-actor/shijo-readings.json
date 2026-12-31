@@ -1,0 +1,38 @@
+{
+  "sha256": {
+    "ja-angry":"8fa4ff383048ced42c0b877d462af502ad8fdb4277ce123c47f1d52dfe1d6eec",
+    "ja-care":"58f9615b2fd7e274283b448751e56e2154798b61801fbf2c69f746194b3f3789",
+    "ja-warm":"0fa946c3d3ca0a5b655a19baaa9f99e23338fe39406a5c7714aa8a567efd670c",
+    "zh-angry":"5784c99323b8994abd2352150bd4eee8c4b0766e10ad68b27cf5aa16590efed1",
+    "zh-care":"b4c44a4188624488d7ad3e285597a065016c22fe8c77fa3ee2f4f316037a24af",
+    "zh-warm":"ecf369dcc82477bcb6be48509b86050d5dd1db9afabf03a201da37d65d0286dd"
+  },
+  "zh-warm": [
+    [100,"45 ni 56 lai 73 la"],
+    [254,"159 kuai 176 jin 188 lai 204 kan 227 kan"],
+    [478,"289 zhe 298 pi 314 bu 344 wo 357 te 377 yi 394 gei 408 ni 420 liu 444 zhe 456 ne"]
+  ],
+  "zh-care": [
+    [105,"38 ni 50 zen 61 me 73 le"],
+    [298,"200 lian 220 se 239 zhe 249 me 261 cha"],
+    [487,"355 xian 374 zuo 388 xia 408 xie 434 yi 445 huor 466 ba"]
+  ],
+  "zh-angry": [
+    [135,"40 ni 52 gei 62 wo 78 zhan 102 zhu"],
+    [317,"211 shang 231 hui 244 de 254 bu 272 qian"],
+    [469,"373 ni 386 hai 400 mei 417 fu 447 ne"]
+  ],
+  "ja-warm": [
+    [165,"86 i 96 ra 111 Q 124 sha 145 i"],
+    [399,"218 a 226 na 240 ta 256 no 267 ta 281 me 292 ni 307 to 326 Q 340 te 351 o 359 i 365 ta 380 no"]
+  ],
+  "ja-care": [
+    [97,"40 do 48 : 54 shi 65 ta 76 no"],
+    [267,"202 da 213 i 220 jo 236 : 244 bu"],
+    [489,"362 su 372 ko 382 shi 395 ya 407 su 428 N 438 de 448 i 458 Q 471 te"]
+  ],
+  "ja-angry": [
+    [143,"43 cho 58 Q 75 to 84 ma 99 Q 117 te"],
+    [466,"279 ma 296 da 311 o 324 ka 339 ne 351 o 360 ha 374 ra 386 Q 398 te 408 na 420 i 432 de 443 sho 457 :"]
+  ]
+}

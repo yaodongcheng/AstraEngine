@@ -2,7 +2,82 @@
 
 **当前决定优先于以下历史交接。** `face-01/v5` 及其衍生外观已否决，旧构建默认中止。[退回范围、统一骨架与实测记录](kyoto-actor-audit.md) 以 Astra Engine 为唯一运行和验收环境，UE4 小白人只定义骨架标准。先查 `node tools/astra.js ledger 弃用`。
 
-2026-12-30　Astra 0.27.0，研究起点 `0382738`。用户已清除持续任务。下一会话使用普通模式，本次交接不启动开发，也不发布引擎或内容包。
+## 对话候选 · 四条市 r80
+
+接手人物表演先看 [NPC 对话表演复用指南](npc-dialogue.md)，再用 [两人同框和三种情绪近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r80/持续注意/持续注意.html) 复看完整交谈。R80 绑定对面客人，含句间、换镜头和等回应。R78 的招呼录像会过早看回镜头，只复用其分层转向演示。六条录音、全城调度和美术认可范围见[本轮交接](kyoto-actor-audit.md#本轮交接与经验)。
+
+运行 `node examples/focus.mjs` 可独立检查目标切换。运行 `node tools/astra.js study --id kyoto-shijo-reactions --strict` 核对本机实物。
+
+## 历史对照 · 四条市 r65
+
+[三十种情绪反应](../ResourceLibrary/characters/studies/kyoto-cast-local/r65/表情实测/情绪评阅.html) · [六格速览](../ResourceLibrary/characters/studies/kyoto-cast-local/r65/表情实测/六格速览.mp4) · [实景](../ResourceLibrary/characters/studies/kyoto-cast-local/r65/京之町.html)。运行 `node tools/astra.js study --id kyoto-shijo-reactions --strict`。r64 近景录像保留，r65 复查实景对话间歇的眼神。详见[人物审计](kyoto-actor-audit.md#本轮交接与经验)，尚未签收。
+
+## 历史对照 · 四条市 r62
+
+[成年男女实录](../ResourceLibrary/characters/studies/kyoto-cast-local/r62/表情实测/成年男女.mp4) · [六人笑容评阅](../ResourceLibrary/characters/studies/kyoto-cast-local/r62/表情实测/笑容评阅.html) · [实景](../ResourceLibrary/characters/studies/kyoto-cast-local/r62/京之町.html)。运行 `node tools/astra.js study --id kyoto-shijo-laugh --strict`。r61 大笑被否决。本次按用户第二张图重做谈笑时的眼睑、脸颊、口型和后仰，待用户复看。
+
+## 历史对照 · 四条市 r61 大笑已退回
+
+[六人笑容评阅](../ResourceLibrary/characters/studies/kyoto-cast-local/r61/表情实测/笑容评阅.html) · [新旧录像](../ResourceLibrary/characters/studies/kyoto-cast-local/r61/表情实测/笑容前后对照.mp4) · [实景](../ResourceLibrary/characters/studies/kyoto-cast-local/r61/京之町.html)。运行 `node tools/astra.js study --id kyoto-shijo-laugh --strict`。保留 r57 的体型和动作，调整谈笑时的眉眼、颊部与口型。重点复看长者眼周、成年男露齿和两个孩子的差异，尚未签收。见[人物审计](kyoto-actor-audit.md#本轮交接与经验)。
+
+## 上一版 · 四条市 r57
+
+[儿童新旧对照](../ResourceLibrary/characters/studies/kyoto-cast-local/r57/童子对照.html) · [动作实录](../ResourceLibrary/characters/studies/kyoto-cast-local/r57/童子街景.mp4) · [最新街景](../ResourceLibrary/characters/studies/kyoto-cast-local/r57/京之町.html)。先运行 `node tools/astra.js study --id kyoto-shijo-child --strict`。儿童已恢复上传原件的颈部、手脚与独立骨距，市井 49 段仍共用 68 骨。详见[人物审计](kyoto-actor-audit.md#本轮交接与经验)。优先复查活动时的领口、肩部、手持道具与脚底。成人保持 r53 体型。
+
+## 上一版 · 四条市 r53
+
+用户已在当前会话上传九套角色包。[动态评阅](../ResourceLibrary/characters/studies/kyoto-cast-local/r53/町人小记.html) · [29 秒实录](../ResourceLibrary/characters/studies/kyoto-cast-local/r53/四条市实录.mp4) · [可操作街景](../ResourceLibrary/characters/studies/kyoto-cast-local/r53/京之町.html)。进入近景默认选择 11/38。保留 49 段动作和手部接触，已核对六套源脸与贴图。先运行 `node tools/astra.js study --id kyoto-shijo-source --strict`。见[分件、绑定、实测和局限](kyoto-actor-audit.md#本轮交接与经验)。
+
+本机试演仍待用户复看。待查宽袖、腰封和内衬、儿童体型及表情细节。保留下方纠偏要求，禁止用历史生成头补缺。当前六人共用部分四肢和鞋，未验收完整城市与全部动作混穿组合。
+
+## 纠偏记录 · 先核对成年女头来源
+
+用户在复看 r49a 后明确指出「根本没有用仁王的女头」。保留原任务，**排除 r49a 的程序生成头身及其换色、改形衍生版本**。r49a 只供技术对照。未经用户同意不要更换人物来源。r47 作为已接入 11/14 的街景和动作对照。不要把 r49a 的六个人物选项当成六套来源已经接入。
+
+1. 首个可复看结果应是成年女性的来源对照。11/38 目前核到的是无蒙皮预览。a10_0814 是带绑定候选，需核对眼区和实际使用条件。记录源文件、指纹、面部图元与材质、转换步骤、成品近远景网格以及运行时实际选中的角色。若受限于文件、绑定或可用范围，明确说明缺什么，继续独立的验证工作，不用自制头模顶替。
+2. 用同一张脸对照原件、中性近景、侧面、眨眼、张口和微笑。先确认脸的来源与外观，再评表情。可保留 r49a 的注视、对话轮次和镜头逻辑。其眼口形变依赖自制网格，需要在实际人脸上重新验证。
+3. `node tools/kyoto-actor/shijo-origin.cjs r49a` 可复查历史样段。对同格式新页面加 `--exclude-generated` 可拦截完全相同的生成几何。未命中仍需核对来源与成品，不能作为指定角色已接入的证据。
+
+## 历史技术对照 · 四条市 r49a
+
+[町人小记](../ResourceLibrary/characters/studies/kyoto-cast-local/r49a/町人小记.html) 可进入街口、双人谈笑、人物近景或试穿。下拉选择六位人物，H 隐藏或恢复控制条，空格暂停。三段无声录像和六人镜位图也在页内。独立复核用 `node tools/astra.js study --id kyoto-shijo --strict`。[来源、版本、复测与局限](kyoto-actor-audit.md#四条市谈笑与试穿--r49a)。
+
+**角色来源不符合要求。** 上一会话说明未收到上传模型，随即改用原创头身。用户未授权这项替换。现有换装基于织丰衣装变体，仍缺指定原衣拆件。保留原始资源、r45、r47 和下方原任务。
+
+## 原任务 · 四条市男女老少、表情和分件衣装
+
+用户希望新会话直接把男女老少接入京之町，让他们有合理的表情，并把仁王原服饰拆成符合织丰分件方式的上下装。角色先用本机仁王模型占位，表情由 Astra 自研，身体动作继续用用户的市井动作库。以下任务交给新会话执行，本节优先于后面的历史记录。
+
+**从本机 `D:/Astra` 继续。** 上一阶段已推送的基线为 `450a2a1`。本次导入预查和任务书在当前工作区，保留未提交改动和并行工作。先读仓库约定、[候选预查](kyoto-actor-audit.md#本轮交接与经验)和[下颌绑定](jaw-binding.md)。运行 `node tools/astra.js study --id kyoto-street-crowd --strict`，实看下方 r47 和已有动作对照。在独立新目录构建，保留 r47、r45 及原始资源。研发副本限本机，运行时从 Astra 加载。
+
+### 角色与服装
+
+研究目录为 `D:/BrainMaker/仁王资产解包分析`。二代角色编号写作档案号和序号。一代以模型目录名标识。优先验证下列候选，按实际外观和绑定决定是否采用。
+
+| 目标 | 先看哪些实物 | 已核实的限制 |
+| --- | --- | --- |
+| 成年男、女 | 二代 11/14、11/12，11/38 粉衣女性。一代 a10_0814 可对照 | 11/14 已在街上。11/12 为带蒙皮整身。0814 旧预览眼区发黑。 |
+| 老婆婆、老爷爷 | 二代 11/40 米色衣女性、11/42 白须男性。一代 a10_0846 可对照 | 40 为年长女性外观候选，未确认年龄。40、42 的源索引均记有 316 骨，头段 139 骨。索引数字不代表现成可播放。 |
+| 男童、女童外观 | 一代 a10_0828 蓝衣、a10_0830 红衣 | 先验证年龄感、眼球和四肢比例，不能仅凭衣色和高度定性。用适合儿童身材的步幅、服装和日常行为。 |
+
+二代 38、40、42 见 `work/human_probe/png/a11_编号.png` 和同级 `glb` 目录。实读这些 GLB 均无 skin、关节权重流和动画。应优先查已有带蒙皮源文件或在独立副本上重新绑定，核对面部区域与衣下缺面。不能把静态预览当成可驱动角色。个别候选不能用时，继续完成其他角色，在交接中注明缺口和实测原因。
+
+**织丰分件兼容。** 样本为 `ResourceLibrary/characters/studies/kyoto-cast-local/sho_peasant_outfit_a/parts.json`。已核对 `tools/kyoto-actor/cast-outfit.ps1`、`cast-outfit.py`、`cast-build.cjs` 和 `cast-render.js`。沿用 Astra 现有织丰加载和穿戴规则。当前范围是本地可互换部件，未要求导出原生 TPAC 包。
+
+| 分件 | 对照材质 | 现行运行时编号 |
+| --- | --- | --- |
+| 上装，含袖领 | sho_peasant_kimono_a | 9 |
+| 下装，袴或裙摆 | sho_kosodehakama | 10 |
+| 腰带、腰包等附件 | sho_kimono_props_a | 11 |
+
+保留仁王原服装和成套对照。逐件记录来源、材质、UV、蒙皮、适用体型、遮蔽区域与腰口。连身衣沿腰封下建立有重叠的腰口，补足接缝和内侧，保留花纹及衣摆运动。无法独立混穿的组合明确标为配套限制。不要直接套用 11/14 专用的袖口和腰围变形。用实际换穿验证同一人只换上装、只换下装、还原原套、与适配体型的织丰衣装混穿，检查抬臂、转身、走跑、弯腰和搬物时的腰缝、领口、穿插与掉件。
+
+### 实施与交付
+
+1. 先用一男一女跑通多模型加载和同场对话，再逐步接齐老年及幼年角色。用统一骨序和各自中性姿势，保留每张脸的独立权重、转轴和表情控制。沿用市井库，避免逐动作硬调手腕或生成新的身体动作替代原片。
+2. 让表情跟随正在发生的事。路人自然扫视，搬物者专注，交谈者目光相遇、轮流开口，听者可点头、迟疑或会意微笑，两人先后笑再收回。验证上下唇、嘴角、脸颊、眉眼、视线的联动。避免集体同步或一直咧嘴。下方保留了双人表演和实测要求。
+3. 回到完整京之町街景，在默认人群里能实际找到各类人物。保留街口、铺前、俯看、跟拍、换人和暂停，补人物及换装复看入口。分别录制街景、双人说笑近景和动态换装对照。检查 18、36、54 人同机位的实时帧率、帧间隔 P95、可见人数和显存变化。固定时步录像与实时性能分开。
+4. 交付可操作页面、动态视频、来源与验证清单、尚未解决的问题。先做成可复看的版本再汇报。禁止将本机受限素材、衍生页面及录像提交或公开。技术测试和用户的美术验收分别记录。
 
 ## 本阶段收尾 · 四条市 r47
 
@@ -20,7 +95,7 @@
 2. **先让两个人聊起来。** 用一对不同人物预演「看见对方 → 招呼 → 讲到趣事 → 听者会意微笑 → 两人先后笑起来 → 恢复平静」。检查视线、眉眼、脸颊、嘴角与下颌的配合。另录平静倾听和疑惑回应，确认能看出谁在讲、谁在听、情绪何时改变。沿用市井身体动作。缺少表情轨道、面部绑定或音频时单独列出，沿用无声预览也要标明。
 3. **再放回人群。** 同一光照与机位保留双人近景、侧面和街口动态对照。避免全街同时开口、齐笑或全程微笑。复测不同身材的落脚、握持、遮挡、远近切换和三档帧时间。人物辨识度与情绪可读性分开交给用户复看。
 
-以上为后续验证建议，未选定新模型或开始制作，未约定配音或新增发布范围。
+选源已明确为仁王本机占位角色，表情由 Astra 自研。见[男女老少导入预查](kyoto-actor-audit.md#本轮交接与经验)。已核对候选蒙皮与下脸响应，幼年外观的年龄和眼部仍待核，未开始场景替换或表情制作，未约定配音或新增发布范围。
 
 ## 历史续接位置 · 单人和旧整城对照
 

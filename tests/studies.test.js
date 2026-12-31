@@ -4,6 +4,17 @@ import { inspectStudies } from '../tools/studies.js'
 import { fileURLToPath } from 'node:url'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
+test('NPC dialogue guidance and runnable example remain discoverable without local recordings',()=>{
+  for(const term of ['持续注意力','交谈对象','双语口型','createAttention']){
+    const s=inspectStudies(root,[term],undefined,{shared:true}).find(r=>r.id==='kyoto-shijo-reactions')
+    assert.equal(s.entry,'docs/npc-dialogue.md')
+    assert.ok(s.modules.includes('focus'))
+    assert.ok(s.files.includes('examples/focus.mjs'))
+    assert.ok(s.files.includes('docs/kyoto-actor-audit.md'))
+    assert.ok(s.unchecked.includes(s.candidate))
+    assert.ok(s.ok,s.missing.join(', '))
+  }
+})
 test('Mouth binding is searchable without local character assets',()=>{
   for(const term of ['张口','口型','jaw']){
     const topic=inspectStudies(root,[term],undefined,{shared:true}).find(s=>s.id==='jaw-binding')

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 说话时的神情</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101a19;color:#eee6d4;font:15px/1.65 "Microsoft YaHei",sans-serif;margin:0}
+main{width:min(94%,1080px);margin:0 auto;padding:16px 0}
+header,nav,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #394f46;padding-bottom:12px}
+h1{font:500 clamp(24px,3vw,35px) SimSun,serif;letter-spacing:.06em;margin:0}
+video{display:block;width:100%;max-height:62vh;aspect-ratio:1448/848;background:#101a19}
+a{color:#edce98;text-underline-offset:4px}
+nav a,button{font:inherit;text-decoration:none;padding:5px 13px;border-radius:5px;cursor:pointer;border:1px solid #566c61;background:#192924;color:#efeadd}
+nav a:first-child,button:hover,button[aria-pressed=true]{background:#edd3a7;border-color:#edd3a7;color:#101a19}
+section{padding:13px 0;border-top:1px solid #394f46}
+p{color:#bacdc3;margin:0}
+small{margin-left:auto;color:#bacdc3}
+@media(max-width:700px){section,nav{gap:7px}button,nav a{font-size:14px;padding:6px 10px}small{display:none}}
+</style>
+<main>
+<header>
+ <h1>说话时的神情</h1>
+ <nav><a href="../京之町.html?shot=talk&amp;person=1&amp;attitude=warm">实景 · 含笑</a>
+ <a href="../京之町.html?shot=talk&amp;person=1&amp;attitude=angry">实景 · 带怒</a></nav>
+</header>
+<video controls autoplay muted playsinline src="含笑与带怒.mp4"></video>
+<section>
+ <button data-t="0">重播</button><button data-t="1">开口</button><button data-t="5.25">倾听</button>
+ <button data-t="7.55">接着说</button><button data-t="12.2">结束</button>
+ <button id="slow" aria-pressed="false">半速</button>
+ <small>四条市　／　R71　·　无声对照</small>
+</section>
+<p>左右两边的动作和口型节奏相同。留意她停下来听你说话时的眉头和嘴角。</p>
+<p>进入实景可以换人、切换态度或选「听我说」。按「结束对话」后，神情会慢慢放松。</p>
+</main>
+<script>
+const video=document.querySelector('video'),slow=document.getElementById('slow')
+for(const button of document.querySelectorAll('[data-t]'))button.onclick=()=>{
+ video.currentTime=Number(button.dataset.t)
+ video.play()
+}
+slow.onclick=()=>{
+ video.playbackRate=video.playbackRate===1?.5:1
+ slow.setAttribute('aria-pressed',video.playbackRate===.5)
+}
+</script>
+</html>

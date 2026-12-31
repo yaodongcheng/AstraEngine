@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四条市 · 儿童体型对照</title>
+<style>
+*{box-sizing:border-box}body{background:#101917;color:#efe5d0;font:15px/1.7 "Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1280px;padding:0 4vw 40px;margin:auto}
+header,nav,.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:16px 0;border-bottom:1px solid #435246;color:#ccb485;letter-spacing:.14em}
+section{margin:26px 0;display:grid;grid-template-columns:1fr 1.7fr;gap:28px;align-items:center}
+article{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+h1,h2{font:500 clamp(24px,3.15vw,44px) SimSun,serif;letter-spacing:.1em;margin:0}
+h2{font-size:24px}p,small{color:#b1bcaf}
+img,video{display:block;width:100%;height:auto}video{aspect-ratio:16/9;background:#0b100f}
+a{color:#e2cda5;text-underline-offset:4px}nav{justify-content:flex-start;gap:6px}
+button,nav a{background:none;color:inherit;font:inherit;text-decoration:none;border:1px solid #756b54;padding:4px 12px;cursor:pointer}
+button[aria-pressed=true],button:hover,nav a:hover{color:#14201b;background:#e2cda5}
+figure{margin:0}figcaption{padding-top:5px;color:#ccc2aa}
+@media(max-width:780px){section{grid-template-columns:1fr;gap:12px}body,button{font-size:13px}article{gap:5px}nav a,button{padding:4px 7px}}
+</style>
+<main>
+<header><b>京之町　／　四条市</b><a href="京之町.html">走进街景 ↗</a></header>
+<section><div><h1>街边的孩子</h1><p>蓝衣孩子指向远处，红衣孩子转头回应。看两人说笑、走跑和行礼时，下巴与衣领之间的距离。</p>
+<nav><a href="京之町.html?person=4&amp;shot=portrait">男童近景</a><a href="京之町.html?person=5&amp;shot=portrait">女童近景</a><a href="京之町.html?person=4&amp;shot=wardrobe">试穿动作</a></nav>
+</div><video controls autoplay muted loop playsinline src="童子街景.mp4"></video></section>
+<div class="row"><h2>头颈与身形</h2><nav id="who"><button>蓝衣 · 0828</button><button>红衣 · 0830</button></nav><nav id="view"><button>正面</button><button>侧面</button><button>耳后</button><button>全身</button></nav></div>
+<article>
+<figure><img alt="原版"><figcaption>R53　成人骨距，缺少颈部网格</figcaption></figure>
+<figure><img alt="修订版"><figcaption>R57　儿童骨距，恢复原颈部与四肢</figcaption></figure>
+</article>
+<p>两版共用 68 骨和市井动作。近景取同一中性姿势，镜头随眼位上移。全身画面取自各自的实时动作，姿态和背景人物会有差异。</p>
+<small>本机试演　·　无声　·　<a href="童子街景.mp4">打开视频</a>　·　<a href="manifest.json">查看绑定数据</a></small></main>
+<script>
+const state=[0,0],groups=['who','view'].map(id=>document.getElementById(id))
+function show(){
+ groups.forEach((group,j)=>Array.from(group.children).forEach((b,k)=>{
+  b.setAttribute('aria-pressed',String(state[j]===k))
+  b.onclick=()=>{state[j]=k;show()}
+ }))
+ const key=(state[1]===3?'wardrobe':'portrait')+(4+state[0])+'a'+[0,1,3,0][state[1]]
+ Array.from(document.images).forEach((pic,i)=>pic.src='views/r'+(i?57:53)+key+'.jpg')
+}
+show()
+</script></html>

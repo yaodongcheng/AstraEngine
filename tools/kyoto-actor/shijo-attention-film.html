@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 布店里的交谈</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a19;color:#f3ebd9;font:16px/1.7 "Microsoft YaHei",sans-serif}
+main{max-width:1340px;padding:2vh 3vw;margin:auto}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:12px 0;border-bottom:1px solid #3f5248}footer{border-top:1px solid #3f5248;border-bottom:none}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,30%);align-items:center;gap:3%;padding:18px 0}
+video{width:100%;max-height:78vh;display:block;aspect-ratio:1152/920}
+small,footer,p{font-size:14px;color:#b4caba}a{color:#edcd97;text-underline-offset:5px}
+h1,h2{font:normal 32px/1.4 SimSun,serif;margin:4px 0}h2{font-size:24px;color:#efd4a1}
+blockquote{margin:16px 0 22px;border-left:2px solid #b3925b;padding-left:14px;min-height:3.6em}
+button{border:1px solid #496153;border-radius:4px;background:#182823;color:inherit;font:inherit;padding:9px 14px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#ebcd99;color:#182823}
+nav{justify-content:flex-start;gap:8px}#takes{display:grid;grid-template-columns:1fr 1fr;margin:20px 0}
+@media(max-width:820px){article{display:block}video{max-height:49vh}h1{font-size:24px}button{padding:6px 10px}#takes{margin:10px 0}blockquote{min-height:0}}
+</style>
+<main>
+<header><div><small>京之町　／　四条市　·　R80</small><h1>布店里的交谈</h1></div><a id="live" href="../京之町.html?shot=talk&amp;audience=guest&amp;frame=duo&amp;turn=listen">进入实景 ↗</a></header>
+<article>
+<video src="布店里的交谈.mp4" playsinline controls preload="auto"></video>
+<section>
+<nav id="takes"><button>两人同框</button><button>含笑近景</button><button>担心近景</button><button>带怒近景</button></nav>
+<h2>招呼客人</h2><blockquote></blockquote>
+<p>前两段是同一句招呼。留意店主说到「这匹布」时看着谁，再看她说完后怎样等客人回答。</p>
+<nav><button id="all">四段连播</button><button id="again">重播</button><button id="slow" aria-pressed="false">半速</button></nav>
+</section>
+</article>
+<footer>实景中点击「中文」或「日本語」开始说话。切换取景可观察双方。<a href="布店里的交谈.mp4">完整视频 · 30.4 秒</a><a href="../../r78/注视/对话眼神.mp4">旧版对照</a></footer>
+</main>
+<script>
+const get=s=>document.querySelector(s),v=get('video'),buttons=[...document.querySelectorAll('#takes button')]
+const greeting='你来啦！快进来看看，这匹布我特意给你留着呢。'
+const text=[greeting,greeting,'你怎么了？脸色这么差，先坐下歇一会儿吧。','你给我站住！上回的布钱，你还没付呢！']
+let current=-1,end=Infinity,frame
+function show(i){
+ if(current===i)return
+ current=i
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+ get('h2').textContent=['招呼客人','招呼客人','问候客人','追问布钱'][i]
+ get('blockquote').textContent=text[i]
+ get('#live').href='../京之町.html?shot=talk&people=18&person=1&audience=guest&turn=listen&frame='+(i?'near':'duo')+'&attitude='+['warm','warm','care','angry'][i]
+}
+function play(i,single=true){
+ show(i)
+ end=single?(i+1)*7.6-.08:Infinity
+ v.currentTime=i*7.6
+ v.play()
+}
+function update(){
+ if(v.seeking)return
+ if(v.currentTime>=end){end=Infinity;v.pause()}
+ show(Math.min(3,Math.floor((v.currentTime+.001)/7.6)))
+}
+function tick(){update();if(!v.paused)frame=requestAnimationFrame(tick)}
+buttons.forEach((b,i)=>b.onclick=()=>play(i))
+get('#all').onclick=()=>play(0,false)
+get('#again').onclick=()=>play(current)
+get('#slow').onclick=e=>{v.playbackRate=v.playbackRate===1?.5:1;e.target.ariaPressed=String(v.playbackRate===.5)}
+v.onplay=()=>{cancelAnimationFrame(frame);tick()}
+v.onseeked=update
+v.ontimeupdate=update
+show(0)
+</script>
+</html>

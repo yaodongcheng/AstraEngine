@@ -134,7 +134,7 @@ function sides(frames,hands,rest,mesh){
 // Solve a single canonical wrist offset and MCP rotations in the contact
 // frame. Only the offsets are reused. Every frame retains its source motion.
 const groups=['hand','index','middle','ring','pinky','thumb']
-function fitHand(ctx,anchor,h,pose){
+function fitHand(ctx,anchor,h,pose,{thumb=.24,shaftDepth=.88,palmGap=.65}={}){
  const {rig,rest,palette,mesh}=ctx
  const side=rig.names[h].slice(-1),s=side==='r'?1:-1
  const which=rig.names.map(n=>n.endsWith('_'+side)?groups.indexOf(n.split('_')[0]):-1)
@@ -153,7 +153,7 @@ function fitHand(ctx,anchor,h,pose){
  // placing the proximal bones. Abduct the thumb away from the index.
  if(!shaft)for(const j of digits){
   if(!joints.includes(j))v.set([0,0,0,1],7*j+3)
-  if(j===joints[4])v.set([Math.sin(.24),0,0,Math.cos(.24)],7*j+3)
+   if(j===joints[4])v.set([Math.sin(thumb),0,0,Math.cos(thumb)],7*j+3)
  }
  const original=v.slice()
  const set=(i,rad)=>{
@@ -170,7 +170,7 @@ function fitHand(ctx,anchor,h,pose){
   }
   return sub([x,y,z],rest[h])
  }
- const depth=scale*(shaft ? .88 : 1.04)
+ const depth=scale*(shaft ? shaftDepth : 1.04)
  const gap=(p,x)=>{
   const a=p[0]*s+x,b=p[2]+depth
   if(shaft)return Math.hypot(a,b)-anchor.radius-anchor.taper*p[1]
@@ -190,7 +190,7 @@ function fitHand(ctx,anchor,h,pose){
   let lo=0,hi=scale
   for(let n=0;n<14;n++){
    const mid=(lo+hi)/2
-   if(distance(0,m,mid)<.65)lo=mid
+    if(distance(0,m,mid)<(shaft?palmGap:.65))lo=mid
    else hi=mid
   }
   x=hi
@@ -303,7 +303,7 @@ function chooseRoll(fit,frames,rest){
  fit.target=choice.t
  fit.roll=choice.angle;fit.elbow=choice.elbow
 }
-function bake(rig,data){
+function bake(rig,data,alternatives=[]){
  const {library}=data,mesh=unpack(data.meshes.find(m=>m.part===3))
  const writer=createPoseWriter(rig.parents,rig.bind),M=new Float32Array(rig.bind.length)
  const rest=rig.names.map((_,i)=>[0,1,2].map(k=>-rig.bind[16*i+12+k]*1000))
@@ -336,7 +336,11 @@ function bake(rig,data){
     // A single authored contact pose must be present for the full clip.
     const js=rig.names.flatMap((n,j)=>/^(thumb|index|middle|ring|pinky)_/.test(n)&&n.slice(-1)===rig.names[h].slice(-1)?[j]:[])
     if(poses.some(p=>js.some(j=>[3,4,5,6].some(k=>Math.abs(p[j*7+k]-poses[0][j*7+k])>.001))))continue
-    const fit=fitHand(ctx,anchor,h,poses[0])
+   let fit=fitHand(ctx,anchor,h,poses[0])
+   for(const profile of alternatives){
+    if(fit&&fit.gaps.every(d=>d>=0&&d<=10))break
+    fit=fitHand(ctx,anchor,h,poses[0],profile)
+   }
     if(fit){
      chooseRoll(fit,frames,rest)
      options.push({...fit,obj,model})

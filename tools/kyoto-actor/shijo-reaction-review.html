@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 三十种情绪反应</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111b19;color:#f2e9d8;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{max-width:1190px;padding:0 4vw 38px;margin:auto}
+header,footer,nav,.bar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}
+header,footer{padding:16px 0;color:#aec1b8;font-size:14px;border-bottom:1px solid #395047;letter-spacing:.08em}
+footer{border:0;border-top:1px solid #395047;margin-top:21px}
+h1,h2{font:500 clamp(28px,3vw,39px) SimSun,serif;letter-spacing:.07em;margin:24px 0 8px}
+h2{font-size:24px;margin:0}
+a{color:#e0c08e;text-underline-offset:.3em}
+p{margin:8px 0 16px;color:#b1c4bb}
+section{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.1fr);gap:4%;align-items:center}
+video{display:block;width:100%;background:#0e1514;max-height:65vh;aspect-ratio:360/352;object-fit:contain}
+nav{justify-content:flex-start;margin:13px 0}
+button,select{font:inherit;border:1px solid #4b6056;border-radius:4px;background:#192823;color:#e2e9df;padding:6px 12px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#e9cea1;color:#131b17;border-color:#e9cea1}
+#list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:17px 0}
+#list button{padding:7px 0;font-size:15px}
+#list small{display:block;opacity:.63;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums}
+#title{font:24px SimSun,serif;color:#efcf99}
+#caption{min-height:1.7em}
+[hidden]{display:none}
+.films{display:flex;flex-wrap:wrap;gap:10px 24px}
+.films a:first-child{color:#ffdf9f}
+.bar{margin-top:14px}
+@media(max-width:850px){section{grid-template-columns:1fr;gap:12px}video{max-height:45vh}button,select{padding:5px 8px;font-size:14px}#list{gap:5px;margin:10px 0}#list button{font-size:14px;padding:4px 0}h1{margin-top:14px}p{margin-bottom:10px}#caption{min-height:0}}
+</style>
+<main>
+<header>京之町　／　四条市　·　__REVISION__<a href="../京之町.html?shot=pair&people=18">双人谈笑 ↗</a></header>
+<h1>三十种情绪反应</h1>
+<p class="films"><a id="others" hidden href="其余28种.mp4">▶ 其他 28 种连播 · 跳过大笑与释然</a><a href="六格速览.mp4">六格速览 · 12 秒</a><a href="三十种反应.mp4">全部连播 · 72 秒</a></p>
+<section>
+<div>
+<video id="film" autoplay muted playsinline controls></video>
+<nav><button id="play">暂停</button><button id="restart">重播</button><button id="speed" aria-pressed="false">半速</button><button id="next">下一个 →</button></nav>
+</div>
+<div>
+<div class="bar"><span id="title"></span><a id="live" href="../京之町.html?shot=portrait">在实景中看 ↗</a></div>
+<p id="caption"></p>
+<div id="list" aria-label="选择表情"></div>
+<div class="bar"><label>实景人物　<select id="person"><option value="1">成年女</option><option value="0">成年男</option><option value="3">老婆婆</option><option value="2">老爷爷</option><option value="4">蓝衣孩子</option><option value="5">红衣孩子</option></select></label><span>录像固定为成年女</span></div>
+</div>
+</section>
+<footer><span id="guide">单人预览沿用 R64 录像，每段 2.4 秒。</span><a href="https://www.bilibili.com/video/BV1zz2dY2EiL/">原片参考 ↗</a></footer>
+<p id="legacy"><a href="笑容前后对照.mp4">R62 与 R65 对话对照</a>　<a href="六人笑容.mp4">六人同屏</a></p>
+</main>
+<script>
+const labels='开心 悲伤 生气 俏皮 嫌弃 大笑 噘嘴 不适 吃痛 眩晕 厌恶 礼貌笑 平静 紧张 出神 羞怯 得意 困惑 乖巧 专注 思索 怀疑 疲倦 烦躁 尴尬 好奇 落寞 释然 严肃 惊讶'.split(' ')
+const notes=[
+'抬眉迎向对方，嘴角拉开，脸颊渐渐抬起。','先垂眼，再抬起眉头内侧，抿住下唇。','拧眉张口，随后低头咬紧嘴唇。','头先向一侧歪，再换边眨一只眼。','先侧目，随后皱鼻，单侧嘴角下压。',
+'先仰头眯眼，换气时偏头睁眼，接着又笑一声。','视线移开，双唇收窄前送。','眉心收紧，垂头闭口。','猛地闭眼、张口，缓慢松开眉间。','眼神扫向两边，头跟着偏转。',
+'眼睛斜看，嘴角下压，眉间逐渐收紧。','闭唇短笑，垂头眨眼后收起笑意。','保持头部平稳，视线轻微移动。','先向旁边看，嘴唇收紧再打开。','目光停在远处，嘴唇轻轻合上。',
+'低头看人，再移开视线。','挑起一边嘴角，抬起下巴。','先向一侧看，微张嘴，再偏头看回去。','下巴微收，眼睛向上看。','压眉、收下巴，目光保持稳定。',
+'斜上方看一眼，回过头来抿嘴。','先挑眉，随后眯眼审视。','眼皮变沉，抬头张口，再慢慢点头。','短暂挤眼皱鼻，睁开后看向一边。','嘴角短暂上提，随后低头移开目光。',
+'视线先落到侧下方，随后歪头细看。','眼睛和嘴角一同下垂。','抬头吐气，闭眼，嘴角回升。','嘴唇压紧，眉峰缓慢下沉。','眼睛先睁大，下巴再落下，收口后仍保持注视。']
+const $=id=>document.getElementById(id),v=$('film')
+const order=JSON.parse('__ORDER__'),revision='__REVISION__',review=['R69','R70'].includes(revision)
+if(review){
+ $('others').hidden=false
+ $('legacy').remove()
+ $('guide').textContent='每段 2.4 秒。点选表情循环观看，大笑播完停住。进入实景可换人、转到侧面。'
+ notes[5]='双颊抬起，仰头张口一次，合唇后笑意渐渐消退。'
+ notes[27]='抬头吐气，眼睑放松，嘴角轻轻回升。'
+}
+if(revision==='R70'){
+ const compare=document.createElement('a')
+ compare.href='五种表情对照.mp4'
+ compare.textContent='▶ 五种新旧对照 · 12 秒'
+ $('others').before(compare)
+ $('others').textContent='其他 28 种连播'
+ $('others').title='跳过大笑与释然'
+ notes[2]='眉头先压低，目光定住，收紧嘴唇。'
+ notes[4]='先侧目，再皱鼻、抬起下巴，双唇保持接触。'
+ notes[3]='闭唇微笑，稍稍偏头，快速眨一只眼。'
+ notes[16]='挑眉，嘴角一侧略微扬起，随后抬下巴。'
+ notes[0]='眼睛弯起来，脸颊抬起，合唇笑着轻轻点头。'
+}
+let current=order[0],slow=false
+function link(){$('live').href='../京之町.html?shot=portrait&people=18&person='+$('person').value+'&reaction='+(current+1)}
+function choose(i){
+ current=i
+ const n=String(i+1).padStart(2,'0')
+ $('title').textContent=n+'　'+labels[i]
+ $('caption').textContent=notes[i]
+ for(const [j,b] of [...$('list').children].entries())b.setAttribute('aria-pressed',order[j]===i)
+ link()
+ v.loop=!(review&&i===5)
+ const src='演示'+n+'.mp4'
+ if(v.getAttribute('src')!==src)v.src=src
+ else v.currentTime=0
+ v.defaultPlaybackRate=v.playbackRate=slow?.5:1
+ v.play().catch(()=>{})
+}
+order.forEach(i=>{
+ const b=document.createElement('button')
+ b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'</small>'+labels[i]
+ b.onclick=()=>choose(i)
+ $('list').append(b)
+})
+$('person').onchange=link
+$('next').onclick=()=>choose(order[(order.indexOf(current)+1)%order.length])
+$('play').onclick=()=>v.paused?v.play():v.pause()
+v.onplay=()=>$('play').textContent='暂停'
+v.onpause=()=>$('play').textContent='播放'
+$('restart').onclick=()=>choose(current)
+$('speed').onclick=()=>{slow=!slow;v.playbackRate=slow?.5:1;$('speed').setAttribute('aria-pressed',slow)}
+choose(review?order[0]:5)
+</script>
+</html>

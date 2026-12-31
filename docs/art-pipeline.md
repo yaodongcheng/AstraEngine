@@ -2,6 +2,8 @@
 
 [城镇样段交接、运动稳定性与复核](stability.md)
 
+[NPC 对话表演复用指南](npc-dialogue.md) 串联交谈对象、注视、情绪、动作、双语发音和收口，附独立示例与京之町动态复测入口。
+
 [角色张口与下颌绑定](jaw-binding.md) 说明简化骨架时如何保留下唇权重、定位转轴和测量唇缝。运行 `node tools/astra.js ledger 张口` 查找实景对照与复测入口。
 
 [引擎入口](../README.md) · [内容锁与动作预处理](resource-kit.md) · [分簇与按需加载](detail.md) · [地块与拼装](settlement.md) · [地表材质](surface-fx.md)

@@ -18,7 +18,8 @@ const zip=x=>gzipSync(x).toString('base64')
 const pack=require('./town-library.cjs')(rig)
 assert.deepEqual(pack.manifest,library.manifest)
 assert.deepEqual(read(pack.data),read(library.data))
-const pristine=require('./town-props.cjs')(rig,pack.manifest,zip)
+const pristine=require('./town-props.cjs')(rig,pack.manifest,zip,!!report.crowd)
+assert.equal(pristine.length,props.length)
 const raw=read(library.data),stride=rig.rest.length
 const writer=createPoseWriter(rig.parents,rig.bind),pose=rig.rest.slice()
 const A=new Float32Array(rig.bind.length),B=A.slice()
@@ -126,7 +127,7 @@ for(const [i,c] of pack.manifest.clips.entries()){
 for(const [i,p] of pristine.entries()){
  p.id='item'+i;p.labels=p.labels.map(s=>aliases.get(s))
 }
-const blind=require('./town-contact.cjs').bake(rig,{library:pack,props:pristine,meshes:[hand]})
+const blind=require('./town-contact.cjs').bake(rig,{library:pack,props:pristine,meshes:[hand]},report.gripProfiles)
 for(const [i,c] of library.manifest.clips.entries()){
  const x=blind['key'+i],y=library.contacts[c.hash]
  assert.deepEqual(x?.joints,y?.joints)

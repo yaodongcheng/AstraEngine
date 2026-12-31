@@ -1,5 +1,7 @@
 # Astra 成果复用与视觉回归
 
+处理 NPC 表情、注视或口型时先看 [NPC 对话表演复用指南](npc-dialogue.md)。`node examples/focus.mjs` 可独立演示交谈对象的维持与恢复，本机动态资料用 `node tools/astra.js study 持续注意力` 查找。
+
 先运行 `node tools/astra.js ledger 弃用` 查看专题退回记录。可用 `node tools/astra.js ledger face-01/v5` 追查旧头模影响的单人和整城入口。文件齐全、技术测试通过和旧页可运行都不改变退回结论。[退回记录维护方法](governance.md#退回与弃用)
 
 京之町人物先读[人物与千人场景整合交接](kyoto-living-handoff.md)。用户已否决 `face-01/v5` 头模，R49 首页及 R64 实验页只供技术联调和历史对照。核对实际加载的头部、身体、服装和动作来源。选型时对照《阵前》《烬关》成品与共享渲染代码，先查分件与骨架，再判断可复用范围。

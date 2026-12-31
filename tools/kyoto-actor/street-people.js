@@ -1,7 +1,7 @@
 // Four pedestrian streams on the surveyed open section of Shijo street.
 // The two return bends are concentric. Each pedestrian owns an arc length,
 // a travelled distance and a clip clock. No animation curves are synthesized.
-export function streetPeople(manifest,ground,free,count=36){
+export function streetPeople(manifest,ground,free,count=36,cast=null){
  const clips=new Map(manifest.clips.map(c=>[c.name,c]))
  const {PI,sin,cos,hypot,min,max}=Math
  const west=-32,east=12,center=-197.53,span=east-west
@@ -49,10 +49,12 @@ export function streetPeople(manifest,ground,free,count=36){
   for(let i=0;i<perLane;i++){
    const j=(i*7+k*9)%actions.length
    const a=person(actions[j],hats[(i+3*k)%hats.length])
+   if(cast)cast.assign(a,cast.traveller(a.id,a.motion),true)
    const clip=clips.get(a.motion)
    a.r=r;a.length=length;a.role='traveller';a.clip=clip;a.blendClips=true
    a.arc=(length+(i+.39+.33*k+.4*(noise(87+i+23*k)-.5))*step)%length
-   a.cruise=clip.speed*a.scale*(.89+.19*noise(37+a.id))
+   a.cruise=clip.speed*a.scale*(a.strideScale??1)*(.89+.19*noise(37+a.id))
+   if(cast&&[2,3].includes(a.kind))a.cruise*=.86
    a.speed=a.cruise;a.motionTime=a.seed%clip.duration
    a.travelled=0
    line.push(a)
@@ -61,12 +63,13 @@ export function streetPeople(manifest,ground,free,count=36){
  }
  function worker(x,y,angle,motion,hat){
   const a=person(motion,hat)
+  if(cast)cast.assign(a,motion==='扫地'?1:0)
   a.role='shop';a.motionTime=a.seed%clips.get(motion).duration
   place(a,x,center+y,angle,0)
   return a
  }
  // Leave space for the carried load, the tool sweep and both listeners.
- function pair(x,side,stock,hat){
+ function pair(x,side,stock,hat,k=0){
   const y=side*4.01
   const a=worker(x-.79,y+.14*side,-.19*side,stock||'交谈',hat)
   const b=worker(x+.79,y-.14*side,PI-.19*side,'观察',stock?'':'tenugui')
@@ -75,21 +78,31 @@ export function streetPeople(manifest,ground,free,count=36){
   a.stock=stock;b.stock=null
   a.offset=b.offset=noise(a.id+41)*14
   a.lead=true
+  if(cast){
+   cast.assign(a,k);cast.assign(b,k+1)
+   if(!stock&&k===0)a.offset=b.offset=0
+  }
  }
+ if(cast){
+  pair(-10.8,-1,null,'',0)
+  pair(-16.8,1,null,'',2)
+  pair(-5.6,1,null,'',4)
+ }else{
  pair(-16.8,1,'称米','tenugui')
  pair(-10.8,-1,null,'')
  worker(-17,-3.97,2.9,'扫地','suge')
  worker(-5.6,3.98,-.94,'观察','')
+ }
  if(count>=36){
   pair(-2.8,-1,'展开绢布','')
-  pair(5.1,1,null,'sandogasa')
+  pair(5.1,1,cast?'称米':null,'sandogasa')
   worker(8.2,-4.03,2.58,'扫地','tenugui')
   worker(-25.7,4.02,-.48,'观察','')
  }
  if(count===54){
-  pair(-23.2,-1,null,'')
+  pair(-23.2,-1,null,'',2)
   pair(9.7,1,'称米','tenugui')
-  pair(-28.5,1,null,'')
+  pair(-28.5,1,null,'',4)
  }
  if(actors.length!==count)throw Error('Street population mismatch')
  const speech=clips.get('交谈').duration,nod=clips.get('点头').duration,turn=speech+nod
@@ -123,7 +136,7 @@ export function streetPeople(manifest,ground,free,count=36){
      a.motionTime*=playback.duration/clips.get(a.motion).duration
      a.motion=playback.name
     }
-    a.motionTime=(a.motionTime+a.advance/(a.scale*playback.speed))%playback.duration
+    a.motionTime=(a.motionTime+a.advance/(a.scale*(a.strideScale??1)*playback.speed))%playback.duration
     if(a.speed>.05)moving++
    }
   }
@@ -134,6 +147,10 @@ export function streetPeople(manifest,ground,free,count=36){
     a.motion=beat<speech?'交谈':beat<turn+speech?'观察':'点头'
     a.motionTime=beat<speech?beat:beat<turn+speech?(beat-speech)*clips.get('观察').duration/turn:beat-turn-speech
     a.speech=a.motion==='交谈'?beat%1.45:-1
+    if(cast&&a.kind>=4&&a.motion==='交谈'&&a.lead){
+     a.motion='指向'
+     a.motionTime*=clips.get(a.motion).duration/speech
+    }
    }else a.motionTime=(a.motionTime+dt)%clips.get(a.motion).duration
   }
   info.moving=moving

@@ -21,7 +21,7 @@ const life=window.life=(()=>{
  function count(n){
   size.selectedIndex=[18,36,54].indexOf(n)
   const wasPaused=street?.paused
-  street=streetPeople(people.library,ground,free,n)
+  street=streetPeople(people.library,ground,free,n,people.cast)
   street.paused=!!wasPaused
   follow=Math.max(0,street.actors.findIndex(a=>a.motion==='搬箱'&&a.x>-18))
  }
@@ -39,16 +39,18 @@ const life=window.life=(()=>{
  }
  function view(name){
   mode=name
+  inspect?.sync(name)
   release()
   if(name==='street')aim(-20.8,-197.53,1.61,0,-.087,30)
   if(name==='shop')aim(-20.6,-197.53,1.61,.76,-.135,32)
   if(name==='high')aim(-29.7,-197.53,6.1,0,-.343,25,true)
-  if(name==='follow')sim.updateFrame()
+  if(name==='follow'||inspect?.active(name))sim.updateFrame()
   for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(mode===key))
   sync()
  }
  sim.view=view
  sim.updateFrame=()=>{
+  if(inspect?.active(mode))return inspect.camera(mode)
   if(mode!=='follow')return
   const a=street.actors[follow],q=a.angle+.32
   aim(a.x+3.64*cos(q),a.y+3.64*sin(q),1.44,q+PI,-.15,31,true)
@@ -60,7 +62,8 @@ const life=window.life=(()=>{
  sim.tick=dt=>{
   const viewer=air||mode?null:eye
   street.tick(dt,viewer)
-  const text=mode==='follow'?'第 '+(follow+1)+' 人 · '+street.actors[follow].motion:'视野 '+(stats.people.visible||0)+' 人'
+  inspect?.update(dt)
+  const text=inspect?.active(mode)?inspect.status():mode==='follow'?'第 '+(follow+1)+' 人 · '+street.actors[follow].motion:'视野 '+(stats.people.visible||0)+' 人'
   if(note.textContent!==text)note.textContent=text
  }
  for(const [i,label] of ['街口','铺前','俯看','跟拍'].entries()){
@@ -68,6 +71,7 @@ const life=window.life=(()=>{
   buttons.set(key,button(label,String(i+1),()=>view(key)))
  }
  button('换人','J',next)
+ const inspect=people.cast?shijoInspector(sim,root,buttons,button,view,aim):null
  root.append(document.createElement('i'))
  function pause(){street.paused=!street.paused;toggle.textContent=street.paused?'继续':'暂停'}
  const toggle=button('暂停','空格',pause)
@@ -82,7 +86,7 @@ const life=window.life=(()=>{
   view(buttons.has(paramsK.get('shot'))?paramsK.get('shot'):'street')
  }
  addEventListener('keydown',e=>{
-  if(e.repeat||e.target===size||e.altKey)return
+  if(e.repeat||e.target.tagName==='SELECT'||e.altKey)return
   if(e.code==='KeyH'){
    root.hidden=!root.hidden
    e.stopImmediatePropagation()

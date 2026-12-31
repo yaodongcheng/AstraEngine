@@ -6,16 +6,20 @@ async function actorRenderer(input,anim){
  const statsB=stats.people={bones:rig.n,geometryBytes:0,shadowBytes:shadow.size**2*4,textureBytes:0,animationMs:0}
  const passes=new Map()
  const crowd=input.crowd===true
+ const shijo=!!input.shijo
+ const sourced=!!input.sourced
  for(const width of new Set(input.meshes.map(m=>m.width))){
  const vertex=`
  layout(location=0) in vec3 pos;
  layout(location=1) in vec3 normal;
  layout(location=2) in vec2 texcoord;
  layout(location=3) in vec4 faceDelta;
+ ${sourced?'layout(location=4) in vec4 eyeRegion; layout(location=5) in vec4 lipBrow; layout(location=7) in vec4 lidFit;':''}
  out vec3 P,N;
  out vec3 propColor;
  out float oralLight;
  out vec2 uv;
+ ${shijo?'out vec2 iris; uniform vec4 shape;':''}
  uniform float itemState;
  uniform highp int part;
  uniform mat4 vp;
@@ -42,6 +46,7 @@ async function actorRenderer(input,anim){
   vec3 q=pos,localNormal=normal;
   mat4 skin=citySkin();
   propColor=faceDelta.xyz;
+  ${shijo?'iris=vec2(100.);':''}
   // Reduce skylight behind the incisors, in the mouth's rest space.
   oralLight=.13+.65*smoothstep(.097,.121,pos.y);
   if(part==12){
@@ -58,11 +63,13 @@ async function actorRenderer(input,anim){
    ${wardrobeParasolGLSL()}
    propColor=dyed;q=moved;`:''}
   }else{
+   ${sourced?sourceVertex():shijo?shijoVertex():`
    // Apply the source jaw hinge in bind space, before the city head pose.
    mat2 delta=faceDelta.y*mat2(jawTurn.x,jawTurn.y,-jawTurn.y,jawTurn.x);
    q.yz+=delta*(q.yz-vec2(${input.jawPivot.join(',')}));
    localNormal.yz+=delta*normal.yz;
    q.z+=dot(faceDelta.xzw,expression);
+   `}
   }
   mat4 T=transform*skin;
   P=(T*vec4(q,1.)).xyz;
@@ -78,6 +85,7 @@ async function actorRenderer(input,anim){
  const pass=program(vertex,material+`
  ${crowd?'flat in vec4 clothDye;':''}
  in vec3 P,N,propColor;
+ ${shijo?'in vec2 iris; uniform float cut;':''}
  in float oralLight;
  uniform int style;
  uniform sampler2D weave,shine;
@@ -98,10 +106,11 @@ async function actorRenderer(input,anim){
    coverage=smoothstep(.08,.91,tex.a);
   }
   vec3 c=part==12?propColor:tex.rgb;
+  ${sourced?sourceMaterial():shijo?shijoMaterial():''}
   if(part==4||part==6)c=pow(c,vec3(.80))*1.16;
   float gloss=part==7?.062:part==1?.009:part==0?.015:.004;
   float rough=.65;
-  if(part>=9&&part<12){
+  if(part>=9&&part<12${shijo?'&&!(part==11&&cut>.5)':''}){
    vec3 dp=dFdx(P),dq=dFdy(P);
    vec2 du=dFdx(uv),dv=dFdy(uv);
    vec3 t=cross(dq,n)*du.x+cross(n,dp)*dv.x;
@@ -116,6 +125,12 @@ async function actorRenderer(input,anim){
    ${crowd?`if(part!=11){
     float tone=dot(c,vec3(.24,.62,.14));
     c=mix(c,clothDye.rgb*tone,clothDye.a);
+    ${shijo?`if(cut>.5){
+      vec2 tile=fract(uv*vec2(38.,34.))-.5;
+      float motif=1.-smoothstep(.035,.073,abs(length(tile)-.27));
+      vec3 dye=part==9?vec3(.68,1.23,1.24):vec3(1.54,1.32,.95);
+      c=mix(c*dye,vec3(.81,.69,.45),.58*motif*(1.-smoothstep(.08,.45,length(fwidth(uv)*34.))));
+    }`:''}
    }`:''}
   }
   vec4 p=vec4(P+n*.006,1.);
@@ -129,12 +144,12 @@ async function actorRenderer(input,anim){
   vec3 direct=mix(vec3(2.51,1.12,.49),vec3(3.24,2.62,1.86),smoothstep(.22,.56,sun.z))*sh*mix(.02,weather.y,weather.x);
   float spec=pow(max(dot(n,normalize(sun+v)),0.),38.);
   vec3 color=pow(max(c,vec3(.02)),vec3(2.16))*(amb+direct*max(dot(n,sun),0.))*(1.-.19*weather.w*open)+gloss*spec*direct;
-  if(part==2)color*=oralLight;
+  if(part==2)color*=${sourced?'(.34+.44*oralLight)':'oralLight'};
   if(part>=9&&part<12){
    float fuzz=pow(1.-abs(dot(v,n)),3.);
    color+=amb*(c*.042+rough*(.092*fuzz+.015*max(n.z,0.)));
   }
-  if(part==1||part==3){
+  if(part==1||part==3||part==14){
    color+=amb*c*.085;
    float soft=max(0.,.23-.23*abs(dot(n,sun)));
    color+=.12*amb*color+direct*c*vec3(.095,.048,.027)*soft;
@@ -191,13 +206,18 @@ async function actorRenderer(input,anim){
   }
   for(const layer of input.outfit){
    const group=layer.maps.map(upload)
-   fabric.push(group);textures.push(group[0])
+   fabric.push(group)
+   if(sourced)textures[8+fabric.length]=group[0]
+   else textures.push(group[0])
   }
  }
+ // Vertex-painted study parts share a complete sampler with the cloth.
+ if(shijo&&!sourced)textures[1]=textures[9]
+ if(sourced)textures[1]=textures[3]
  const decode=str=>new Response(new Blob([Uint8Array.fromBase64(str)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  let updateGrip
- const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,width,count,part,id,labels,grips})=>{
-  const [verts,indices,joints,weights]=await Promise.all([v,i,j,w].map(decode))
+ const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,muscles,lids,width,count,part,id,labels,grips,shape,slot,variant,far,model,texId,adultOnly})=>{
+  const [verts,indices,joints,weights,fields,fit]=await Promise.all([v,i,j,w,muscles,lids].map(s=>s?decode(s):null))
   const variants=grips?new Map(await Promise.all(Object.entries(grips).map(async([name,raw])=>[name,await decode(raw)]))):null
   const vao=gl.createVertexArray()
   gl.bindVertexArray(vao)
@@ -220,13 +240,38 @@ async function actorRenderer(input,anim){
 
    gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,48,k*4)
   }
+  if(fit){
+   if(fit.byteLength!==count*4)throw Error('Eyelid fit count')
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ARRAY_BUFFER,fit,gl.STATIC_DRAW)
+   gl.enableVertexAttribArray(7)
+   gl.vertexAttribPointer(7,4,gl.BYTE,true,4,0)
+   statsB.geometryBytes+=fit.byteLength
+  }
+  if(fields){
+   if(fields.byteLength!==count*8)throw Error('Face influence count')
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ARRAY_BUFFER,fields,gl.STATIC_DRAW)
+   for(const at of [4,5]){
+    gl.enableVertexAttribArray(at)
+    gl.vertexAttribPointer(at,4,gl.UNSIGNED_BYTE,true,8,(at-4)*4)
+   }
+   statsB.geometryBytes+=fields.byteLength
+  }
   bindSkin(gl,{width,count,joints:new Uint8Array(joints),weights:new Float32Array(weights)})
   statsB.geometryBytes+=joints.byteLength+weights.byteLength
   gl.bindVertexArray(null)
-  return {vao,count:indices.byteLength/2,part,width,id,labels}
+  return {vao,count:indices.byteLength/2,part,width,id,labels,shape,slot,variant,far,model,texId,adultOnly}
  }))
  statsB.faces=meshes.map(m=>m.count/3)
- const batch=crowd?streetBatch(rig,meshes,statsB,input.jawAngle):null
+ const bodies=input.bodies?.map((b,k)=>{
+  if(!b)return null
+  const adapt=bodyPalette(human,b)
+  adapt.eyeHeight=meshes.find(m=>m.model===k&&m.part===1).shape[2]
+  return adapt
+ })
+ const head=bodies?[12,13,14].map(j=>-human.bind[16*human.index.head+j]):null
+ const batch=crowd?streetBatch(rig,meshes,statsB,input.jawAngle,shijo?shijoFace:null,bodies,head,sourced?shijoAimRig(human,bodies,meshes):null):null
  const palette=gl.createTexture()
  bind(5,gl.TEXTURE_2D,palette)
  gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,crowd?batch.width:4,crowd?batch.capacity:rig.n)
@@ -263,9 +308,13 @@ async function actorRenderer(input,anim){
   for(const mesh of meshes){
    const {vao,count,part,width,id,labels}=mesh
    if(width!==layout||(crowd?!batch.active(mesh,kind):labels&&!labels.includes(statsB.walk)))continue
+   if(shijo){
+    if(mesh.shape)gl.uniform4fv(u.shape,mesh.shape)
+    if(kind==='pass')gl.uniform1f(u.cut,mesh.variant||0)
+   }
    if(id==='crate'&&statsB.walk==='交接'&&(statsB.clipTime<.24||statsB.clipTime>1.51))continue
    gl.uniform1f(u.itemState,id==='door'?doorOffset:id==='parasol'?open:id==='crate'&&statsB.walk==='交接'?2:0)
-   bind(7,gl.TEXTURE_2D,textures[part]||textures[1])
+   bind(7,gl.TEXTURE_2D,textures[mesh.texId??part]||textures[1])
    if(kind==='pass'){
     bind(6,gl.TEXTURE_2D,fabric[part-9]?.[1]||textures[1]);gl.uniform1i(u.weave,6)
     bind(8,gl.TEXTURE_2D,fabric[part-9]?.[2]||textures[1]);gl.uniform1i(u.shine,8)
@@ -332,5 +381,9 @@ async function actorRenderer(input,anim){
   shade=sunShadowMatrix(sun,eye,23)
   shadow.draw(()=>draw('depth',shade))
  }
- return {prepare,shadow,library:rig.manifest,get shade(){return shade},show:(...args)=>draw('pass',...args)}
+ const assign=sourced?(a,k,travelling)=>{
+  sourceCast(a,k,travelling,bodies?.[k])
+  a.eyeHeight=meshes.find(m=>m.model===k&&m.part===1).shape[2]
+ }:shijo?shijoCast:null
+ return {prepare,shadow,library:rig.manifest,cast:shijo?{assign,traveller:travellerKind,sourced}:null,get shade(){return shade},show:(...args)=>draw('pass',...args)}
 }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>京之町 · 布店的客人</title>
+<style>
+*{box-sizing:border-box}body{background:#101a19;color:#f8edd8;font:15px/1.65 "Microsoft YaHei",sans-serif;margin:0}
+main{width:min(96%,1030px);margin:0 auto;padding:16px}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer{font-size:14px;color:#b2c7bb;border-bottom:1px solid #45564e;padding-bottom:12px}
+section{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;padding:14px 0}
+video{width:100%;max-height:78vh;aspect-ratio:720/872;display:block}
+h1,h2{font:500 36px SimSun,serif;letter-spacing:.08em;margin:12px 0}
+h2{font-size:22px;color:#f0ce98}a{color:#efce97;text-underline-offset:4px}
+p{color:#bfd0c4;margin:8px 0 20px}
+.row{display:grid;grid-template-columns:4em 1fr 1fr;border-top:1px solid #354b41;padding:12px 0}
+button{cursor:pointer;color:#eceada;background:#1a2c26;border:1px solid #52695d;padding:8px 12px;font:inherit;border-radius:4px}
+button:hover,button[aria-pressed=true]{background:#efd3a1;color:#121d1a;border-color:#efd3a1}
+nav{justify-content:flex-start;margin:12px 0}footer{border-top:1px solid #45564e;border-bottom:none;padding-top:12px}
+@media(max-width:780px){section{grid-template-columns:1fr;gap:8px}video{max-height:52vh}h1{font-size:26px}main{padding:8px}.row{padding:6px 0}p{margin:6px 0 12px}button{padding:6px}}
+</style>
+<main>
+<header>京之町　／　四条市　·　__REVISION__<a id="live" href="../京之町.html?shot=talk&amp;person=1&amp;turn=listen">进入实景 ↗</a></header>
+<section>
+<video playsinline controls preload="auto" src="布店的客人.mp4"></video>
+<div>
+<h1>布店的客人</h1>
+<p id="hint">同一位店主，三种心情。点语言听她对你说话。</p>
+<div id="rows"></div>
+<nav><button id="all">▶ 六段连播</button><button id="again">重听本句</button><button id="slow" aria-pressed="false">半速</button></nav>
+<h2 id="current"></h2><p id="words"></p>
+</div>
+</section>
+<footer>进入实景后，点「▶ 中文」或「▶ 日本語」播放配音。<a href="布店的客人.mp4">完整视频 · __TOTAL__ 秒</a></footer>
+</main>
+<script>
+const seconds=__SECONDS__,lines=__LINES__,v=document.querySelector('video'),get=id=>document.getElementById(id)
+if('__REVISION__'!=='R72'){
+ const link=document.createElement('a')
+ link.href='口型对照.mp4'
+ link.textContent='看左右同步对照 · R72 与 __REVISION__'
+ get('live').before(link)
+ get('hint').textContent='先听中文「这匹布」，看两次闭唇。再听日文「待って」，看停顿时的唇形。'
+ if('__REVISION__'==='R75'){
+  link.textContent='看收口对照 · 左 R74 右 R75'
+  get('hint').textContent='留意最后一个字之后，她怎么收住话，等你回答。'
+  const end=document.createElement('button')
+  end.textContent='只看句尾'
+  end.onclick=()=>play(current,true,3.32)
+  get('slow').before(end)
+ }
+}
+let current=0,stopAt=Infinity
+const buttons=[]
+for(let i=0;i<6;i+=2){
+ const row=document.createElement('div')
+ row.className='row'
+ row.textContent=lines[i][1].slice(-2)
+ for(const j of [i,i+1]){
+  const b=document.createElement('button')
+  b.textContent=j%2?'日本語':'中文'
+  b.setAttribute('aria-label',lines[j][1])
+  b.onclick=()=>play(j,true)
+  buttons.push(b);row.append(b)
+ }
+ get('rows').append(row)
+}
+function show(i){
+ current=i
+ const [k,title,words,meaning]=lines[i]
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ get('current').textContent=title
+ get('words').textContent=meaning||words
+ get('live').href='../京之町.html?shot=talk&person=1&turn=listen&attitude='+k.split('-')[1]
+}
+function play(i,one,offset=0){
+ stopAt=one?(i+1)*seconds-.12:Infinity
+ show(i)
+ v.currentTime=seconds*i+offset
+ v.play()
+}
+function update(){
+ if(v.seeking||v.paused)return
+ if(v.currentTime>=stopAt){v.pause();stopAt=Infinity;return}
+ const i=Math.min(5,Math.floor((v.currentTime+.001)/seconds))
+ if(i!==current)show(i)
+}
+let frame
+function tick(){update();if(!v.paused)frame=requestAnimationFrame(tick)}
+v.onplay=()=>{cancelAnimationFrame(frame);tick()}
+v.ontimeupdate=update
+v.onseeking=()=>{if(v.currentTime<seconds*current-.05||v.currentTime>=stopAt)stopAt=Infinity}
+get('all').onclick=()=>play(0,false)
+get('again').onclick=()=>play(current,true)
+get('slow').onclick=()=>{v.playbackRate=v.playbackRate===1?.5:1;get('slow').setAttribute('aria-pressed',v.playbackRate===.5)}
+show(0)
+</script>
+</html>
