@@ -1,5 +1,23 @@
 # Astra Engine
 
+**0.34.1 · 骨骼分层与接触 IK**　动画入口增加 `compilePoseLayers`、`createContactIK`。沿用 `mixPose` 和双骨求解，旧调用无需改签名。骨架与素材由调用方提供。见 tests/pose-layers.test.js。
+
+```js
+import {compilePoseLayers,createContactIK} from '@astra/engine/animation'
+const player = compilePoseLayers(parents,{
+  arm:{branches:[shoulder],fadeIn:.12,fadeOut:.18},
+  gaze:{bones:[[neck,.35],[head,.65]],priority:1,mode:'additive'}
+})
+const mix = player() // 每个角色独立创建
+const reach = createContactIK(parents,wrist,{offset:[0,0,.07],axis:[0,0,1]})
+mix.step(base,dt,{arm:{pose:gesture},gaze:{pose:delta,weight:.8}})
+const hit = reach.step(base,dt,{point,normal,pole},{position,rotation,scale})
+```
+
+每帧先采样新的 base，按优先级从小到大原地覆盖或叠加，同级按声明顺序。父表按父先子后排列。branches 从所列骨向下继承，bones 只覆盖指定骨，数字表示全权重，[骨号, 权重] 支持渐变与 0 排除。未选骨保持原样。pose 是独立的全骨局部姿势，additive 传平移差和局部旋转增量。dt 和淡入淡出以秒计，时长表示走满 0 到 1 的时间，缺层淡出上次姿势。weights() 查当前权重，reset() 立即清空。
+
+接触排在混合后、蒙皮前。每肢单独建实例，point 是接触点，pole 是可选肘膝引导点，省略则沿原动作弯曲。offset 是末端骨到接触点的局部向量。传表面外法线 normal 时末端局部 axis 指向表面，也可改传绝对四元数 orientation。变换缺省为模型空间，传入世界平移、xyzw 旋转和正数统一缩放时，point、pole、normal、orientation 都按世界空间处理。逐帧更新目标，传 null 按原目标淡出，reset() 立即中断。fadeIn / fadeOut 默认 .12 / .16 秒，已有动作曲线时设为 0 并传 weight。未生效返回 null。reachable 仅表示骨长允许，point 和 error 为当前混合后实际点与残差。换目标时可设 maxTurnRate（弧度/秒）限制三个局部关节的转速。传 extensionAxis 指定手指伸直方向，目标超出臂长时在 relaxDistance 模型单位内放松到前臂方向。二者默认关闭，精确装备挂点不增加滞后。仍须由调用方检查障碍、关节限位、支撑、物体表面与手指姿态。
+
 **开工先查已有成果。** 运行 `node tools/astra.js study 关键词`，与 `npm run search` 的公开接口互补。日式城镇用 `node tools/astra.js study town --strict`，在本机复看寺前町再施工。见[成果复用与视觉回归](docs/reuse.md)。
 
 **[引擎结构与文档导航](docs/engine-overview.md)**　按职责查找 35 个公开入口、源码、示例、资源边界与验证命令。当前版本以 [package.json](package.json) 为准。

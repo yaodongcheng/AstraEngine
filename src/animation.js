@@ -106,6 +106,7 @@ export function mixPose(out, a, b, weight, mask, additive = false) {
       !valid(weight) || (mask && mask.length !== a.length/7)) throw RangeError('Invalid pose')
   for (let i=0; i<a.length; i+=7) {
     const t = unit(weight * (mask ? mask[i/7] : 1))
+    if(!t&&out===a&&mask)continue
     for (let j=i; j<i+3; j++) out[j] = a[j] + t*(b[j] - (additive ? 0 : a[j]))
     const j=i+3, x=a[j], y=a[j+1], z=a[j+2], w=a[j+3]
     let u=b[j], v=b[j+1], r=b[j+2], s=b[j+3]
@@ -252,6 +253,32 @@ function align(rotation,local,desired) {
 // Resolve the parent chain once. Each solve updates a sampled local pose in place.
 // Targets, poles and optional end orientation are in unscaled skeleton space.
 export function createLimbIK(parents,tip) {
+  return limbSolver(parents,tip,false)
+}
+// Advance the whole limb by the same fraction of its shortest joint arcs.
+// Limit the fully solved target, then apply the independent contact envelope.
+function slewLimb(history,goals,limit){
+  if(history.length){
+    const arcs=goals.map((q,i)=>{
+      const from=history[i],dot=from.reduce((s,x,j)=>s+x*q[j],0)
+      if(dot<0)goals[i]=q.map(x=>-x)
+      return Math.acos(unit(Math.abs(dot)))
+    })
+    const largest=Math.max(...arcs)
+    if(largest*2>limit){
+      const t=limit/(largest*2)
+      for(let i=0;i<3;i++){
+        const a=arcs[i]
+        if(a<1e-8)continue
+        const w=Math.sin((1-t)*a)/Math.sin(a),v=Math.sin(t*a)/Math.sin(a)
+        goals[i]=normalized(goals[i].map((x,j)=>history[i][j]*w+x*v))
+      }
+    }
+  }
+  for(let i=0;i<3;i++)history[i]=goals[i]
+}
+
+function limbSolver(parents,tip,contactMode) {
   const path=[], count=parents.length
   for (let i=tip; i!==-1; i=parents[i]) {
     if (!Number.isInteger(i)||i<0||i>=count||path.length>=count) throw RangeError('Invalid parent chain')
@@ -259,9 +286,11 @@ export function createLimbIK(parents,tip) {
   }
   if (path.length<3) throw RangeError('Expected three joints')
   const [root,mid,end]=path.slice(-3)
-  return function solve(pose,target,pole,{weight=1,orientation}={}) {
+  return function solve(pose,target,pole,options={}) {
+    const {weight=1,orientation}=options
+    const contact=contactMode?options.contact:null
     const check=(v,n)=>v?.length===n && Array.from(v).every(Number.isFinite)
-    if (pose.length!==7*count||!check(target,3)||!check(pole,3)||!valid(weight)||weight>1||
+    if (pose.length!==7*count||!check(target,3)||(!(contact&&pole===undefined)&&!check(pole,3))||!valid(weight)||weight>1||
         (orientation!==undefined&&!check(orientation,4))) throw RangeError('Invalid limb input')
     const local=i=>Array.from(pose.slice(i*7,i*7+3))
     const rotation=i=>normalized(Array.from(pose.slice(i*7+3,i*7+7)))
@@ -273,21 +302,158 @@ export function createLimbIK(parents,tip) {
     }
     if (!check(base,3)) throw RangeError('Invalid joint position')
     const upper=local(mid),lower=local(end)
-    const goal=twoBoneIK(base,Array.from(target),Array.from(pole),Math.hypot(...upper),Math.hypot(...lower))
     const a=rotation(root),b=rotation(mid),c=rotation(end)
     const oldRoot=product(parent,a),oldMid=product(oldRoot,b)
+    let hand=orientation===undefined?product(oldMid,c):normalized(Array.from(orientation))
+    const bend=pole===undefined?plus(base,rotate(oldRoot,upper)):Array.from(pole)
+    let wrist=Array.from(target)
+    if(contact){
+      if(contact.normal)hand=align(hand,contact.axis,contact.normal.map(v=>-v))
+      wrist=minus(wrist,rotate(hand,contact.offset))
+    }
+    const goal=twoBoneIK(base,wrist,bend,Math.hypot(...upper),Math.hypot(...lower))
     const newRoot=align(oldRoot,upper,minus(goal.joint,base))
     const newMid=align(product(newRoot,b),lower,minus(goal.end,goal.joint))
-    const hand=orientation===undefined?product(oldMid,c):normalized(Array.from(orientation))
     function write(i,q,r) {
       if (!weight) return
       const sign=q.reduce((s,x,j)=>s+x*r[j],0)<0?-1:1
       const mixed=normalized(q.map((x,j)=>x*(1-weight)+sign*weight*r[j]))
       for(let j=0;j<4;j++) pose[7*i+3+j]=mixed[j]
     }
-    write(root,a,product(invert(parent),newRoot))
-    write(mid,b,product(invert(newRoot),newMid))
-    write(end,c,product(invert(newMid),hand))
+    if(contact?.extension){
+      const excess=Math.hypot(...minus(wrist,base))-Math.hypot(...upper)-Math.hypot(...lower)
+      if(excess>0){
+        const straight=align(hand,contact.extension,minus(goal.end,goal.joint))
+        const t=unit(excess/contact.relaxDistance)
+        const sign=hand.reduce((s,x,j)=>s+x*straight[j],0)<0?-1:1
+        hand=normalized(hand.map((x,j)=>x*(1-t)+sign*t*straight[j]))
+      }
+    }
+    const goals=[product(invert(parent),newRoot),product(invert(newRoot),newMid),product(invert(newMid),hand)]
+    if(contact?.history)slewLimb(contact.history,goals,contact.limit)
+    write(root,a,goals[0])
+    write(mid,b,goals[1])
+    write(end,c,goals[2])
+    if(contact){
+      const shoulder=product(parent,rotation(root)),elbow=product(shoulder,rotation(mid))
+      const joint=plus(base,rotate(shoulder,upper))
+      const actual=plus(joint,rotate(elbow,lower))
+      contact.result.point=plus(actual,rotate(product(elbow,rotation(end)),contact.offset))
+      contact.result.reachable=Math.hypot(...minus(wrist,goal.end))<1e-6
+    }
     return pose
   }
+}
+
+// Branch weights propagate to descendants. Exact bone overrides do not.
+// A plan is immutable to callers and may be shared by any number of players.
+export function compilePoseLayers(parents, definitions) {
+  const tree=Array.from(parents), n=tree.length
+  if(!n||tree.some((p,i)=>!Number.isInteger(p)||p< -1||p>=i))throw RangeError('Layer skeleton')
+  const layers=Object.entries(definitions).map(([name,def])=>{
+    const {priority=0,mode='override',fadeIn=0,fadeOut=fadeIn,branches=[],bones=[]}=def
+    if(!name||!Number.isFinite(priority)||!['additive','override'].includes(mode)||
+       !valid(fadeIn)||!valid(fadeOut))throw RangeError('Layer configuration '+name)
+    const mask=new Float32Array(n).fill(-1)
+    function assign(entries){
+      for(const entry of entries){
+        const [index,weight=1]=Array.isArray(entry)?entry:[entry]
+        if(!Number.isInteger(index)||index<0||index>=n||!valid(weight)||weight>1)
+          throw RangeError('Layer bone '+name)
+        mask[index]=weight
+      }
+    }
+    assign(branches)
+    for(let i=0;i<n;i++)if(mask[i]<0)mask[i]=tree[i]<0?0:mask[tree[i]]
+    assign(bones)
+    if(!mask.some(Boolean))throw RangeError('Empty layer '+name)
+    return {name,priority,mask,fadeIn,fadeOut,additive:mode==='additive'}
+  }).sort((a,b)=>a.priority-b.priority)
+  const names=new Set(layers.map(l=>l.name))
+  if(!names.size)throw RangeError('Empty layer plan')
+  return function createPlayer(){
+    const states=layers.map(()=>({weight:0,last:null}))
+    function reset(){
+      for(const s of states){s.weight=0;s.last=null}
+    }
+    // Sample a fresh base every frame. Keep a private snapshot only for
+    // fading layers, so a recycled clip scratch buffer cannot change an exit.
+    function step(pose,dt,inputs={}){
+      if(!valid(dt)||pose.length!==n*7)throw RangeError('Layer step')
+      for(const key of Object.keys(inputs)){
+        const input=inputs[key]
+        if(!names.has(key))throw RangeError('Unknown layer '+key)
+        if(input==null)continue
+        const {pose:source,weight=1}=input
+        if(source?.length!==pose.length||source===pose||!valid(weight)||weight>1)
+          throw RangeError('Layer input '+key)
+      }
+      for(let i=0;i<layers.length;i++){
+        const {name,mask,fadeIn,fadeOut,additive}=layers[i],s=states[i]
+        const input=Object.hasOwn(inputs,name)?inputs[name]:null
+        const target=input?(input.weight??1):0
+        const duration=target>s.weight?fadeIn:fadeOut
+        s.weight=duration?s.weight+Math.sign(target-s.weight)*Math.min(Math.abs(target-s.weight),dt/duration):target
+        if(!s.weight)continue
+        if(fadeOut&&input){
+          s.last??=new Float32Array(pose.length)
+          s.last.set(input.pose)
+        }
+        mixPose(pose,pose,input?.pose??s.last,s.weight,mask,additive)
+      }
+      return pose
+    }
+    const weights=()=>Object.fromEntries(layers.map(({name},i)=>[name,states[i].weight]))
+    return {step,reset,weights}
+  }
+}
+
+
+// One controller per limb. With no transform the caller works in skeleton
+// space. With a transform all point, orientation and pole inputs are world-space.
+export function createContactIK(parents,tip,{fadeIn=.12,fadeOut=.16,offset=[0,0,0],axis=[0,0,1],maxTurnRate,extensionAxis,relaxDistance=.15}={}){
+  const solve=limbSolver(parents,tip,true)
+  const vector=(value,n)=>{
+    if(value?.length!==n||!Array.from(value).every(Number.isFinite))throw RangeError('Contact vector')
+    return Array.from(value)
+  }
+  const quat=value=>normalized(vector(value,4))
+  if(!valid(fadeIn)||!valid(fadeOut))throw RangeError('Contact fade')
+  const socket=vector(offset,3),direction=normalized(vector(axis,3))
+  if((maxTurnRate!=null&&(!valid(maxTurnRate)||!maxTurnRate))||!valid(relaxDistance)||!relaxDistance)
+    throw RangeError('Contact limits')
+  const history=maxTurnRate?[]:null,extension=extensionAxis&&normalized(vector(extensionAxis,3))
+  let last=null,weight=0
+  function reset(){last=null;weight=0;if(history)history.length=0}
+  function step(pose,dt,request,transform={}){
+    const {position=[0,0,0],rotation=[0,0,0,1],scale=1}=transform
+    if(!valid(dt)||!valid(scale)||!scale)throw RangeError('Contact step')
+    const origin=vector(position,3),q=quat(rotation),inv=invert(q)
+    const local=p=>rotate(inv,minus(p,origin)).map(x=>x/scale)
+    const target=request?(request.weight??1):0
+    if(!valid(target)||target>1)throw RangeError('Contact weight')
+    if(request?.normal!=null&&request.orientation!=null)throw RangeError('Ambiguous contact orientation')
+    const goal=request?{
+      point:vector(request.point,3),
+      pole:request.pole==null?null:vector(request.pole,3),
+      orientation:request.orientation==null?null:quat(request.orientation),
+      normal:request.normal==null?null:normalized(vector(request.normal,3)),
+      offset:request.offset==null?socket:vector(request.offset,3)
+    }:last
+    const duration=target>weight?fadeIn:fadeOut
+    const next=duration?weight+Math.sign(target-weight)*Math.min(Math.abs(target-weight),dt/duration):target
+    if(!goal||!next){reset();return null}
+    const result={}
+    solve(pose,local(goal.point),goal.pole?local(goal.pole):undefined,{
+      orientation:goal.orientation?product(inv,goal.orientation):undefined,
+      contact:{offset:goal.offset,axis:direction,normal:goal.normal&&rotate(inv,goal.normal),result,
+        history,limit:maxTurnRate*dt,extension,relaxDistance},
+      weight:next
+    })
+    weight=next
+    last=goal
+    const point=plus(origin,rotate(q,result.point.map(v=>v*scale)))
+    return {point,weight,reachable:result.reachable,error:Math.hypot(...minus(point,goal.point))}
+  }
+  return {step,reset}
 }
