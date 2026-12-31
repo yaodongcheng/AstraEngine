@@ -2,7 +2,13 @@
 const unit = x => Math.max(0, Math.min(1, x))
 const valid = x => Number.isFinite(x) && x >= 0
 
-export function animationGraph({ initial, states, edges = [] }) {
+export function animationGraph(config) {
+  return graphPlan(config)
+}
+
+// Controllers already know the winning state. Avoid a second scan and a
+// quadratic wildcard edge table for large clip banks.
+function graphPlan({initial,states,edges=[]},commands) {
   const nodes = new Map()
   for (const [name, def] of Object.entries(states)) {
     if (!name || name.split('/').some(s => !s || s === '*') ||
@@ -45,14 +51,19 @@ export function animationGraph({ initial, states, edges = [] }) {
       get weight(){ return previous ? unit(elapsed/fade) : 1 },
       step(dt, input, fadeSeconds=dt) {
         if (!valid(dt) || !valid(fadeSeconds)) throw RangeError('Invalid time step')
-        for (const edge of node.edges) {
+        if(commands){
+          if(input!=null)enter(get(input),commands.get(input).fade)
+        }else for (const edge of node.edges) {
           if (time < edge.exit || !edge.when(input,player)) continue
-          fade = edge.fade
-          previous = fade ? {state:node.name,time} : null
-          elapsed = time = cursor = cycle = 0
-          node = edge.target
-          instance++
+          enter(edge.target,edge.fade)
           break
+        }
+        function enter(target,seconds){
+          fade=seconds
+          previous=fade?{state:node.name,time}:null
+          elapsed=time=cursor=cycle=0
+          node=target
+          instance++
         }
         elapsed += fadeSeconds
         if (elapsed >= fade) previous = null
@@ -125,14 +136,14 @@ export function mixPose(out, a, b, weight, mask, additive = false) {
 }
 
 // The caller converts local seconds to a fractional sample index.
-export function samplePose(out,data,count,frame,loop=false){
+export function samplePose(out,data,count,frame,loop=false,normalize=false){
   const size=out.length
   if(!size||size%7||!Number.isSafeInteger(count)||count<1||count*size>data.length||!valid(frame))
     throw RangeError('pose track')
   const f=loop?frame:Math.min(count-1,frame),i=Math.floor(f)%count
   const j=i+1<count?i+1:loop?0:i
   const a=data.subarray(i*size,(i+1)*size)
-  if(f%1===0){out.set(a);return out}
+  if(f%1===0){out.set(a);return normalize?mixPose(out,out,out,0):out}
   return mixPose(out,a,data.subarray(j*size,(j+1)*size),f%1)
 }
 
@@ -462,9 +473,10 @@ export function createContactIK(parents,tip,{fadeIn=.12,fadeOut=.16,offset=[0,0,
 // controller per actor. Graph clocks use seconds; fades use elapsed wall dt.
 export function compileAnimationController(definitions){
   const description=Object.create(null)
-  const plans=Object.entries(definitions).map(([key,{initial,states}])=>{
+  const plans=Object.entries(definitions).map(([key,{initial,states,select,restart='never'}])=>{
+    if((select!=null&&typeof select!=='function')||!['never','ended','always'].includes(restart))throw RangeError('Controller selection')
     if(!key||!Array.isArray(states)||!states.length)throw RangeError('Controller layer')
-    const nodes=Object.create(null),edges=[],lookup=new Map()
+    const nodes=Object.create(null),lookup=new Map()
     const rules=states.map(({name,when,label=name,condition,priority=0,fade=0,rate=1,
       clip=null,duration=1,loop=true,events=[],interrupt=false})=>{
       if(typeof name!=='string'||lookup.has(name)||!valid(rate)||!Number.isFinite(priority)||
@@ -473,12 +485,12 @@ export function compileAnimationController(definitions){
         condition:condition??(when?String(when):name),when}
       lookup.set(name,rule)
       nodes[name]={duration,loop,events}
-      edges.push({from:'*',to:name,fade,when:command=>command===name})
+      if(select&&when)throw RangeError('Ambiguous controller selection')
       return rule
     }).sort((a,b)=>b.priority-a.priority)
-    const create=animationGraph({initial,states:nodes,edges})
+    const create=graphPlan({initial,states:nodes},lookup)
     description[key]=Object.freeze(rules.map(({when,...info})=>Object.freeze(info)))
-    return {key,lookup,rules,create}
+    return {key,lookup,rules,create,select,restart}
   })
   if(!plans.length)throw RangeError('No controller layers')
   function create(emit,initial={}){
@@ -506,16 +518,18 @@ export function compileAnimationController(definitions){
     }
     function step(dt,input){
       if(!valid(dt))throw RangeError('Controller step')
-      for(const {key,lookup,rules} of plans){
+      for(const {key,lookup,rules,select,restart:policy} of plans){
         const p=layers[key],request=pending.get(key)
-        const selected=rules.find(r=>r.when?r.when(input,p):input===r.name)
+        const name=select?.(input,p)
+        const selected=select?lookup.get(name):rules.find(r=>r.when?r.when(input,p):input===r.name)
+        if(name!=null&&!selected)throw RangeError('Unknown state '+name)
         let owner=request??(p.ended?null:active.get(key))
         if(owner&&selected?.interrupt&&selected.priority>=owner.priority)owner=null
         if(owner)active.set(key,owner)
         else active.delete(key)
         pending.delete(key)
         const next=owner??selected??lookup.get(p.state)
-        const restart=!!request&&owner===request
+        const restart=owner?owner===request:selected&&(policy==='always'||policy==='ended'&&p.ended)
         p.step(dt*next.rate,restart||p.state!==next.name?next.name:null,dt)
       }
       return layers
@@ -533,6 +547,15 @@ export function compileAnimationController(definitions){
       return sampler.sample(out,r.clip,{time:p.time,loop:r.loop,...options})
     }
     return {layers,step,play,stop,inspect,sample}
+  }
+  // A single layer also fits the state/time/step interface of animationGraph.
+  if(plans.length===1)create.single=(emit,first)=>{
+    const key=plans[0].key
+    const actor=create(emit,first===undefined?{}:{[key]:first})
+    const player=Object.create(actor.layers[key])
+    player.step=(dt,input)=>{actor.step(dt,input);return player}
+    player.inspect=actor.inspect
+    return player
   }
   create.layers=Object.freeze(description)
   return create
@@ -561,8 +584,10 @@ export function createPoseSampler(clips,bones){
 // Cache the last *displayed* pose at interruption, before props and IK.
 // Each region owns its transition source, even if two layers change together.
 export function compilePoseTransitions(parents,regions){
+  const whole=Object.values(regions).some(r=>r.whole)
+  if(whole&&Object.keys(regions).length!==1)throw RangeError('Whole pose region must be exclusive')
   const make=compilePoseLayers(parents,Object.fromEntries(Object.entries(regions).map(
-    ([name,{branches,bones}])=>[name,{branches,bones}])))
+    ([name,{branches,bones}])=>[name,whole?{bones:Array.from(parents,(_,i)=>i)}:{branches,bones}])))
   const names=Object.keys(regions)
   return function create(){
     const mixer=make(),last=new Float32Array(parents.length*7)
@@ -580,9 +605,12 @@ export function compilePoseTransitions(parents,regions){
         const name=names[i],slot=slots[i],{state,weight}=controls[name]
         if(!ready||state!==slot.key){
           slot.source.set(ready?last:pose)
+          if(ready)controls[name].capture?.(slot.source)
           slot.key=state
         }
-        if(ready&&weight<1)inputs[name]={pose:slot.source,weight:1-weight}
+        if(ready&&whole){
+          if(weight<1||controls[name].normalizeEnd)mixPose(pose,slot.source,pose,weight)
+        }else if(ready&&weight<1)inputs[name]={pose:slot.source,weight:1-weight}
       }
       if(Object.keys(inputs).length)mixer.step(pose,0,inputs)
       adjust?.(pose,source)
@@ -600,7 +628,12 @@ export function compilePoseTransitions(parents,regions){
 
 // The caller supplies fresh animation samples and already resolved targets.
 // Solve in declaration order. A missing target releases the current contact.
-export function createPosePipeline(parents,{layers,contacts={}}){
+export function createPosePipeline(parents,{layers,contacts={},limbs:localTips={}}){
+  // Stateless constraints for already-local targets, including offline bakes.
+  const direct=Object.entries(localTips).map(([name,tip])=>{
+    if(Object.hasOwn(contacts,name))throw RangeError('Duplicate IK target '+name)
+    return [name,createLimbIK(parents,tip)]
+  })
   const mix=layers?.()
   const limbs=Object.entries(contacts).map(([key,{tip,...options}])=>[key,createContactIK(parents,tip,options)])
   function reset(){mix?.reset();for(const [,ik] of limbs)ik.reset()}
@@ -609,8 +642,26 @@ export function createPosePipeline(parents,{layers,contacts={}}){
     mix?.step(pose,dt,inputs)
     adjust?.(pose)
     const hits=Object.create(null)
+    for(const [key,solve] of direct){
+      const t=targets[key]
+      if(t)hits[key]=solve(pose,t.point,t.pole,t)
+    }
     for(const [key,ik] of limbs)hits[key]=ik.step(pose,dt,targets[key],model)
     return {weights:mix?.weights()??{},hits}
   }
   return {step,reset}
+}
+
+// Resolve one pair of baked palette rows, shared by skin, attachments and
+// shadows. The caller owns the output and the simulation clock.
+export function samplePoseRows(out,{first,n},frame,{loop=false,stride=1,interpolate=true,previous=null,weight=1}={}){
+  if(!Number.isSafeInteger(first)||first<0||!Number.isSafeInteger(n)||n<1||
+    !Number.isSafeInteger(stride)||stride<1||!valid(frame)||!valid(weight)||weight>1||
+    previous!=null&&(!Number.isSafeInteger(previous)||previous<0))throw RangeError('Palette sample')
+  const f=loop?frame%n:Math.min(n-1,frame)
+  const i=Math.floor(f/stride)*stride
+  out.row=first+i
+  out.next=previous??(first+(loop?(i+1)%n:Math.min(i+1,n-1)))
+  out.weight=previous!=null?1-weight:interpolate?f%1:0
+  return out
 }

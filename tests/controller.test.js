@@ -91,3 +91,60 @@ test('notify cursors handle loops, repeated frames, interruption and discontinui
   c.reset();step(4,{start:3})
   assert.deepEqual(events,['a','b','a','b','a','b','b'])
 })
+
+import {samplePoseRows,createLimbIK,samplePose} from '@astra/engine/animation'
+test('single channel command, repeat policy and actor isolation',()=>{
+  const states=[{name:'idle'},{name:'strike',duration:.25,loop:false,fade:.1,events:[{at:.125,id:'hit'}]}]
+  for(const restart of ['never','ended','always']){
+    const factory=compileAnimationController({body:{initial:'idle',states,select:c=>c?.key,restart}})
+    let hits=0
+    const a=factory.single(()=>hits++),b=factory.single(null,'strike')
+    const strike={key:'strike'}
+    assert.equal(a.step(.125,strike),a)
+    assert.equal(a.instance,2)
+    assert.equal(hits,1)
+    a.step(.125,strike)
+    assert.equal(a.ended,restart!=='always')
+    a.step(.125,strike)
+    assert.equal(hits,restart==='never'?1:restart==='always'?3:2)
+    assert.equal(a.inspect().body.time,a.time)
+    assert.equal(b.time,0)
+    assert.throws(()=>a.step(0,{key:'missing'}))
+  }
+})
+test('whole transitions capture visual corrections and preserve interrupted pose',()=>{
+  const make=compilePoseTransitions(rig,{body:{whole:true}})
+  const a=make(),b=make()
+  function advance(t,k,w,capture){
+    const dst=pose(8)
+    t.step(dst,{body:{state:k,weight:w,capture}})
+    return dst[28]
+  }
+  assert.equal(advance(a,0,1),8)
+  assert.equal(advance(a,1,.25,p=>p[28]=0),2)
+  assert.equal(advance(a,2,.5),5)
+  assert.equal(advance(b,2,.5),8)
+  a.reset()
+  assert.equal(advance(a,2,0),8)
+})
+test('stateless local constraints match direct solves and exact clip samples normalize on request',()=>{
+  const p=pose(),q=p.slice(),point=[1,1,0],pole=[0,1,0]
+  createLimbIK(rig,3)(q,point,pole)
+  const pipe=createPosePipeline(rig,{limbs:{grip:3}})
+  pipe.step(p,0,{targets:{grip:{point,pole}}})
+  assert.deepEqual(p,q)
+  const fresh=pose()
+  pipe.step(fresh,0)
+  assert.deepEqual(fresh,pose())
+  fresh[6]=2
+  assert.equal(samplePose(q,fresh,1,0)[6],2)
+  assert.equal(samplePose(q,fresh,1,0,true,true)[6],1)
+})
+test('baked palette clamps, wraps, blends across rows and decimates only display',()=>{
+  const clip={first:80,n:6},out={}
+  assert.deepEqual(samplePoseRows(out,clip,5.25,{loop:true}),{row:85,next:80,weight:.25})
+  assert.deepEqual(samplePoseRows(out,clip,9),{row:85,next:85,weight:0})
+  assert.deepEqual(samplePoseRows(out,clip,5.5,{stride:4,interpolate:false}),{row:84,next:85,weight:0})
+  assert.deepEqual(samplePoseRows(out,clip,2.5,{previous:0,weight:.75}),{row:82,next:0,weight:.25})
+  assert.throws(()=>samplePoseRows(out,clip,0,{stride:0}))
+})

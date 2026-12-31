@@ -1,5 +1,11 @@
 # Astra Engine
 
+**0.36.0 · 动画复用**　`compileAnimationController` 的单层工厂可用 `single(emit,first)` 取得带 step、state、time 和 inspect 的播放器。层可提供 `select(input,player)` 按名称直选，空值继续播放。restart 取 never、ended 或 always，分别表示同状态继续、播完重入或每次请求重入。不要同时配置 select 和逐状态 when。多层接口与原 animationGraph 保留。
+
+- `compilePoseTransitions(parents,{body:{whole:true}})` 可用唯一整身区。更换 state 时，控制项的 capture(source) 可对中断姿势施加一次局部修正，normalizeEnd 用于过渡末帧归一化。samplePose 的第六参数 true 对整帧也归一化。
+- `createPosePipeline` 增加 limbs 名到末端骨索引的映射。局部目标通过 targets 的 point、pole、weight 给出，无历史，适用于烘焙。先解这些目标再解有历史的 contacts。
+- `samplePoseRows(out,{first,n},frame,options)` 给出骨骼纹理的 row、next 和混合到 next 的 weight。loop、stride、interpolate 控制显示，previous 和 weight 指定旧行和新动作权重。调用不改变动作时间。
+
 **0.35.0 · 角色动画控制器**　`@astra/engine/animation` 增加多层状态选择、临时动作、动作采样、分区过渡和接触调度。旧 animationGraph 保留。控制器和姿势工厂按配置创建，每人各建一个实例。京之町 68 骨与太阁主工程 56 骨共用调度，角色规则、片段表与接触参数留在调用方。
 
 ```js
