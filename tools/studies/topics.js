@@ -23,6 +23,24 @@ const study=(id,title,tags,entry,scope,modules,options={})=>({
 
 // Keep each replay independent. Historical comparisons do not silently replace the selected input.
 export const topics=[
+  study('kyoto-face-fit','京之町 · 统一头模与日式角色库全库核查','捏脸 三维配准 头模 随机身份 独立挑战 Trimesh 历史人物 日式角色库','docs/face-fit-study.md',
+    'r145 与 r142 同机位核查 248 套造型，历史组 72 套。47 套恢复原眼图，整脸平均 P95 略升。用户反馈「目前可以勉强接受了」。r133 保留六个市井槽与一个独立挑战。r128 已退回。未接入正式游戏。','animation',{
+      stage:'r145 中性外观勉强接受，动态待验',candidate:cast+'r145/全库核查.html',compare:['kyoto-shijo-closeup'],
+      views:[...list(cast+'r145/','检查台.html 修正对照.jpg 斜侧对照.jpg 耳后对照.jpg 问题样本.jpg 斜侧退步与整脸偏差.jpg 历史组全表.jpg 入口.jpg'),
+        ...list(cast+'r142/','全库核查.html 检查台.html 修正对照.jpg 耳后对照.jpg 问题样本.jpg 历史组全表.jpg 入口.jpg'),...list(cast+'r139/','全库核查.html 检查台.html 历史组速览.jpg 入口.jpg'),...list(cast+'r133/','京之町.html 新旧对照.html 对照.html paired/表情.html compare-0.jpg sheet0.jpg sheet1.jpg sheet2.jpg sheet3.jpg sheet4.jpg sheet5.jpg sheet6.jpg')],
+      files:[...list('tools/face-fit/','inputs.cjs mesh.py compare.py fit.py detail.py stage.cjs editor.js panel.js review.cjs play.cjs gallery.cjs compare-views.cjs audit.py verify.py check-detail.py'),
+        ...list('tools/face-fit/','catalog.py catalog_fit.py catalog-audit.py catalog-verify.py catalog-stage.cjs catalog-capture.cjs catalog-gallery.cjs catalog.html catalog-notes.json catalog-proof.cjs'),
+        ...list('tools/face-fit/','correspondence.py catalog-seam.js catalog-review.json'),'tests/face-catalog.test.js',
+        ...list('tools/face-fit/','aperture.py test-aperture.py catalog-refine.py catalog-sight.py catalog-outer.py catalog-eyes.json'),cast+'r145/outer.json',
+        ...list(cast,'r142/retest-143/captures.json r143/contacts.json r143a/probe/captures.json r144/sight.json'),
+        ...list(cast+'r145/','inventory.json sources.json bench.json contacts.json verified.json sight.json review.json views/captures.json proof-0-0.jpg proof-0-18.jpg proof-0-36.jpg proof-0-54.jpg proof-1-0.jpg proof-1-40.jpg proof-1-80.jpg proof-1-120.jpg proof-1-160.jpg'),
+        ...list(cast,'r139/retest-140/captures.json r140/contacts.json r140a/probe/captures.json r141/inventory.json r141/sources.json r141/bench.json r141/contacts.json r141/verified.json'),
+        ...list(cast+'r142/','bench.json review.json views/captures.json proof-0-0.jpg proof-0-18.jpg proof-0-36.jpg proof-0-54.jpg proof-1-0.jpg proof-1-40.jpg proof-1-80.jpg proof-1-120.jpg proof-1-160.jpg'),
+        ...list(cast+'r138/','inventory.json sources.json bench.json contacts.json verified.json views/captures.json'),
+        ...list(cast+'r139/','bench.json review.json views/captures.json 历史组全表.jpg 问题样本.jpg proof-0-0.jpg proof-0-18.jpg proof-0-36.jpg proof-0-54.jpg proof-1-0.jpg proof-1-40.jpg proof-1-80.jpg proof-1-120.jpg proof-1-160.jpg'),
+        'tests/face-fit.test.js',...list(cast+'r133/','results.json stage.json intersections.json edits.json probes.json views/review.json play/play.json'),
+        ...list(cast,'r128/views/review.json r128/play/play.json r129/intersections.json r130/views/review.json r131/play/play.json'),
+        ...list(cast,'r90/residents.js r96/portrait.js r119/京之町.html r120/residents.js r120/京之町.html r122/initial-controls.json r122/controls.json r124/views/review.json r127/views/review.json')]}),
   study('kyoto-shijo-closeup','京之町 · 试装女子头发、肤质与角膜','近景 头发 发缝 眼睛 虹膜 肤质 扩散 顾盼','docs/kyoto-actor-audit.md',
     'r119 仅试装女子，沿用 r113 发根和 r106 顾盼。实景对照请看 compare 和 roots。','animation mesh-query',{
       stage:'本机试演，待评',candidate:cast+'r119/京之町.html',
