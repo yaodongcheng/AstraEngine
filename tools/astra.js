@@ -10,6 +10,7 @@ import { reviewPath, reviewEntry } from './policy.js'
 
 const root = fileURLToPath(new URL('../',import.meta.url))
 const tags = {
+  './mass':'实体 批处理 分块 标签 分频 数据列 MassAI entities batch chunks',
   './wind':'风场 阵风 建筑遮风 背风 风速 布料 衣物 烟雾 炊烟 植被 wind gust shelter',
   './focus':'注意力 注视 焦点 眼睛 转头 上身 转身 视线 分层 attention focus gaze lookAt',
   './cloth':'布料 袖子 衣袖 衣摆 下摆 披风 旗帜 固定边 碰撞 重力 惯性 风场 空气阻力 cloth XPBD capsule',
@@ -88,6 +89,10 @@ function packagedTest() {
     npm(dir,'install','./'+pack.filename,'--no-package-lock')
     // The second consumer uses package exports, never absolute source paths.
     const smoke = `
+      import {createMassBatch} from '@astra/engine/mass'
+      const massProbe=createMassBatch(['a','b'],{x:Float64Array})
+      massProbe.flags[1]=2
+      if(massProbe.query({all:2})(0,({x},ids,start)=>{x[ids[start]]=3})!==1||massProbe.columns.x[1]!==3)throw Error('mass')
       import {compileAssembly} from '@astra/engine/assembly'
       const dress=compileAssembly({rig:'r',slots:['body'],items:[{id:'a',slot:'body',parts:[7]}]})
       if(dress({body:'a'}).parts[0]!==7)throw Error('assembly')

@@ -1,5 +1,7 @@
 # Astra Engine
 
+**0.38.0 · 群体模拟**　从 `@astra/engine/mass` 导入 `createMassBatch(keys,schema,{chunkSize:64})`。同一名册内以稳定键索引稠密行，schema 按字段给出数值类型数组构造器。通过 columns 读写列、flags 设置标签。query({all,none}) 生成处理器，以 (tick,visit,{period,phase}) 分频执行。visit(columns,rows,start,end) 仅读取本块的 rows[start..end)，行号缓存不得跨调用保存。当前查询的成员在回调前固定，改标签影响后续查询。变更名册请按键重建，存档和策略由项目持有。参见 tests/mass.test.js。
+
 **0.37.0 · 角色装配**　从 `@astra/engine/assembly` 导入 `compileAssembly({rig,slots,required,sockets,items})`。按 slots 从外到内装配，每件提供 id、slot、parts，可指定 rig、独占挂点 uses、向下遮蔽的槽 hide 和无符号 32 位覆盖 mask。挂点表把名称映到关节下标或节点名，调用者负责校验实际骨表。返回的 dress 接收槽到物件 ID 的字典，结果 worn 可存盘，visible 给出有效分件，parts 依次引用原资源。用 change({head:null}) 卸下头具并恢复被遮蔽的内层，冲突抛错且保留旧结果。装备所有权、动作时机、实际网格和材质由调用方决定。见 tests/assembly.test.js 和太阁世界四入口。
 
 **0.36.0 · 动画复用**　`compileAnimationController` 的单层工厂可用 `single(emit,first)` 取得带 step、state、time 和 inspect 的播放器。层可提供 `select(input,player)` 按名称直选，空值继续播放。restart 取 never、ended 或 always，分别表示同状态继续、播完重入或每次请求重入。不要同时配置 select 和逐状态 when。多层接口与原 animationGraph 保留。
