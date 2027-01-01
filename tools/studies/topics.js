@@ -23,6 +23,10 @@ const study=(id,title,tags,entry,scope,modules,options={})=>({
 
 // Keep each replay independent. Historical comparisons do not silently replace the selected input.
 export const topics=[
+  study('taikou-faces','太阁风姿 · 人物捏脸与装配交接','Taikou3d 太阁 藤吉郎 信长 利家 捏脸 发型 角色 人物 r145 MINIFACE','docs/taikou-faces.md',
+    '1,292 个原画编号与 1,255 个中性头。藤吉郎四套回退。核对历史七人来源，未接入游戏。','assembly animation',{
+      stage:'本机研究',candidate:'preview/taikou-faces/index.html',
+      files:['tools/taikou_faces.py','tests/taikou_faces_test.py','preview/taikou-faces/cast.json']}),
   study('kyoto-living','京之町活人城市 · 市井百景','活人城市 京之町 城市生活 町人录 NPC 店主 交货 过桥 分层人口 商业街 人物工坊 多人性能 路人行走 市井动作 转身 落脚 手部重定向 抓握 诵念 念珠 手指穿插','docs/kyoto-living.md',
     'R19e 整城生活研究。R49 首页，R60 昼夜火警实测，R64 短程复看，R65b 仅在 Astra 验证 UE4 骨序，保留 N 绑定。旧头模已否决，仅供技术对照。仁王人物与千人战场选型见 docs/kyoto-actor-audit.md。L 选居民，J 访店，X 招呼，V 跟随，H 净景。','animation navigation resources fire elements',{
       candidate:living+'index.html',rejected:legacyHead.rejected,
