@@ -78,7 +78,7 @@ function npm(cwd,...args) {
   return execFileSync(process.execPath,[cli,...args,'--offline','--ignore-scripts','--no-audit','--no-fund'],
     {cwd,encoding:'utf8',windowsHide:true})
 }
-function packagedTest() {
+function packagedTest(entries) {
   const parent = realpathSync(tmpdir())
   const dir = mkdtempSync(join(parent,'astra-check-'))
   try {
@@ -192,7 +192,17 @@ function packagedTest() {
     `
     const imported=new Set(Array.from(smoke.matchAll(/from '@astra\/engine\/([\w-]+)'/g),m=>'./'+m[1]))
     assert.deepEqual([...imported].sort(),Object.keys(pkg.exports).sort(),'Missing public entry in offline consumer')
-    execFileSync(process.execPath,['--input-type=module','-e',smoke],{cwd:dir,windowsHide:true})
+    // Resolve all public symbols from the installed package, including additions
+    // to existing entries that the hand-written consumer does not call yet.
+    const expected=entries.map(({id,symbols})=>[id,symbols])
+    const verifyExports=`
+      import {deepStrictEqual} from 'node:assert'
+      for(const [id,names] of ${JSON.stringify(expected)}){
+        deepStrictEqual(Object.keys(await import(id)),names,id+' installed exports')
+      }
+    `
+    execFileSync(process.execPath,['--input-type=module','-'],{cwd:dir,windowsHide:true,input:smoke+verifyExports})
+    console.log('Offline exports OK.',entries.length,'entries,',entries.reduce((n,e)=>n+e.symbols.length,0),'symbols')
     console.log('Offline consumer OK. Package bytes:',pack.size,'unpacked:',pack.unpackedSize)
   } finally {
     if (dirname(dir)!==parent || realpathSync(dir)!==dir) throw Error('Temporary path changed')
@@ -211,7 +221,8 @@ if (command === 'search') {
 } else if (command === 'check') {
   const before = snapshot()
   assert.deepEqual(readdirSync(join(root,'src')).sort(), paths.map(p=>p.slice(4)).sort())
-  for(const {file,symbols} of await catalog()) {
+  const entries=await catalog()
+  for(const {file,symbols} of entries) {
     assert.ok(symbols.length)
     const source = readFileSync(resolve(root,file),'utf8')
     reviewEntry(source)
@@ -219,10 +230,11 @@ if (command === 'search') {
   execFileSync(process.execPath,['--test','tests/*.test.js'],{cwd:root,stdio:'inherit'})
   execFileSync('python',['-I','-B','tools/qc/test_gate.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','tools/test_locked_engine.py'],{cwd:root,stdio:'inherit',windowsHide:true})
+  execFileSync('python',['-I','-B','tests/taikou_faces_test.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_motion_review.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_jaw_binding.py'],{cwd:root,stdio:'inherit',windowsHide:true})
   execFileSync('python',['-I','-B','-m','unittest','discover','-s','tools','-p','test_flipbook.py'],{cwd:root,stdio:'inherit',windowsHide:true})
-  packagedTest()
+  packagedTest(entries)
   assert.equal(snapshot(),before,'Checks modified source inputs')
   console.log('Stable source tree OK')
 } else {

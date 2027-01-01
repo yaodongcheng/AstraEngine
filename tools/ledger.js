@@ -22,7 +22,8 @@ const docs={wind:'wind',focus:'focus',cloth:'cloth',core:'README',webgl:'README'
 const dependencies={fire:['elements','navigation']}
 const links={
   town:'stability settlement detail',environment:'environment terrain',elements:'elements surface-fx fx abilities',
-  art:'animation pose-codec budget', 'field-camp':'settlement', 'okehazama-field':'terrain environment'
+  art:'animation pose-codec budget', 'field-camp':'settlement', 'okehazama-field':'terrain environment',
+  okehazama:'terrain navigation', 'okehazama-pass':'mesh-query simulation', 'okehazama-relief':'simulation timeline'
 }
 const stages={town:'兼容索引',art:'生产指南',environment:'示例源码',elements:'可运行样段',
   'field-camp':'离线工具',resources:'可复用工具',portrait:'离线工具',audio:'离线工具',qc:'验证工具',
@@ -54,11 +55,11 @@ function describe(s){
     compare,ok,missing:[...missing,...localMissing],optionalMissing,changed,unchecked,
     fingerprints:Object.keys(s.fingerprints??{}),verify:'node tools/astra.js study --id '+id+' --strict'}
 }
-export function ledger(root,catalog,projects,projectRoot,terms=[]){
+export function ledger(root,catalog,projects,projectRoot,terms=[],inspected){
   const tests=references(join(root,'tests')), examples=references(join(root,'examples'))
   const entries=projects.rows.map(r=>resolve(projectRoot,r.path))
   const consumers=projects.rows.map((row,i)=>({...row,refs:references(entries[i],{project:true,exclude:entries})}))
-  const known=new Set(catalog.map(m=>m.file.split('/').at(-1).slice(0,-3)))
+  const exact=terms.length===1&&catalog.find(m=>m.id===terms[0]||m.id.endsWith('/'+terms[0]))
   const direct=registry.filter(s=>s.id!=='town'&&matches([s.id,s.title,s.tags,...details(s),
     ...(s.rejected?['退回 弃用',s.rejected]:[])],terms))
   if(terms.length&&!direct.length&&matches([town.tags],terms))
@@ -69,30 +70,66 @@ export function ledger(root,catalog,projects,projectRoot,terms=[]){
     const key=item.id.split('/').at(-1)
     const group=groups.find(g=>g[1].split(' ').includes(key))
     const category=group?.[0]??'待分类', doc=docs[key]??group?.[2]??'engine-overview'
-    if(!matches([category,key,item.tags,...item.symbols],terms)&&(symbolQuery||!direct.some(s=>details(s).includes(key))))continue
+    const hit=matches([category,key,item.tags,...item.symbols],terms)
+    if(exact?item!==exact:!hit&&(symbolQuery||!direct.some(s=>details(s).includes(key))))continue
     const consumersForModule=consumers.map((c,i)=>consumer(root,entries[i],c,item,key))
     modules.push({...item,category,version:projects.version,stage:'工作树公开接口',doc:doc==='README'?'README.md':'docs/'+doc+'.md',
       dependencies:dependencies[key]??[],tests:pathList(tests,key,'tests'),examples:pathList(examples,key,'examples'),
       consumers:consumersForModule,approved:'未记录，专题认可不外推',rejected:'见关联专题',
       review:group?.[3]??'补充分类与边界',studies:registry.filter(s=>details(s).includes(key)&&s.id!=='town').map(s=>s.id)})
   }
-  const chosen=direct.length?direct:registry.filter(s=>modules.some(m=>m.studies.includes(s.id)))
-  const studies=inspectStudies(root,[],chosen).map(describe)
+  const chosen=!exact&&direct.length?direct:registry.filter(s=>modules.some(m=>m.studies.includes(s.id)))
+  const selected=new Set(chosen.map(s=>s.id))
+  const studies=(inspected?inspected.filter(s=>selected.has(s.id)):inspectStudies(root,[],chosen)).map(describe)
   const inventory=studyInventory(root)
   const folders=inventory.folders.filter(f=>matches([f.id,f.entry],terms))
-  const work=projects.tasks.filter(t=>!t.done&&matches([t.text],terms))
+  // Keep project and line together. Identical line numbers occur across games.
+  const work=projects.tasks.filter(t=>!t.done&&(matches([t.text],terms)||
+    projects.groups.some(g=>selected.has(g.study)&&g.project===t.project&&g.lines.includes(t.line))))
   const warnings=[...projects.errors]
   if(!projects.rows.length)warnings.push('未发现已核对消费入口，调用状态未知')
+  const known=new Set(catalog.map(m=>m.id.split('/').at(-1)))
   for(const s of registry)for(const key of details(s))if(!known.has(key))warnings.push(s.id+' 未知模块 '+key)
   return {version:projects.version,modules,studies,folders,unregistered:inventory.unregistered,work,warnings,
     evidence:'locations 是源码和工具的字面引用线索。available 仅表示安装声明。verified 指归档与安装校验，ok 仅指登记文件检查。实机、正式接入和验收另证。'}
 }
+// Always use an unfiltered ledger. Study associations describe relevant APIs,
+// while a project's installed bytes and source references are separate evidence.
+export function reuseReport({modules,studies},groups=[]){
+  const byKey=new Map(modules.map(m=>[m.id.split('/').at(-1),m]))
+  const ids=new Set(studies.map(s=>s.id)),issues=[],projects=new Map()
+  for(const s of studies){
+    if(!s.related.length)issues.push(s.id+' 未关联公开模块')
+    for(const key of s.related){
+      const m=byKey.get(key)
+      if(!m)issues.push(s.id+' 未知模块 '+key)
+      else if(!m.studies.includes(s.id))issues.push(key+' 无法反查 '+s.id)
+    }
+  }
+  for(const [key,m] of byKey){
+    if(!m.studies.length)issues.push(key+' 缺少复用专题')
+    for(const id of m.studies)if(!ids.has(id))issues.push(key+' 未知专题 '+id)
+    for(const c of m.consumers){
+      if(!projects.has(c.project))projects.set(c.project,{project:c.project,version:c.version,
+        verified:c.verified,missing:[],different:[],unknown:[],referenced:[]})
+      const row=projects.get(c.project)
+      if(!c.available)row.missing.push(key)
+      else if(c.comparison!=='same')row[c.comparison??'unknown'].push(key)
+      if(c.locations.length)row.referenced.push(key)
+    }
+  }
+  for(const g of groups)if(g.study&&!ids.has(g.study))issues.push(g.topic+' 未知专题 '+g.study)
+  return {modules:modules.length,studies:studies.length,issues,projects:[...projects.values()],
+    unclassified:groups.filter(g=>!g.study).map(({project,lines})=>({project,lines}))}
+}
+
 export function printLedger(result,full){
   console.log('Astra',result.version,'·',result.modules.length,'个模块 ·',result.studies.length,'个专题 ·',result.work.length,'条待办')
   for(const s of result.studies){
     console.log(s.ok?'登记齐全':'缺件或漂移',s.id,s.title,'·',s.stage)
     if(full){
       console.log('  ',s.candidate?s.candidate+' · '+s.entry:s.entry)
+      console.log('   关联模块',s.related.join(' ')||'待登记')
       if(s.workspaceMissing.length)console.log('   工作站专项缺件',s.workspaceMissing.length,'· 共享入口',s.guide)
       if(s.views?.length)console.log('   机位',s.views.slice(0,2).join(' '),s.views.length>2?'等 '+s.views.length+' 个':'')
       console.log('   复核',s.verify)

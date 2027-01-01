@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto'
 import {inspectStudies,registry,studyInventory} from '../tools/studies.js'
 import {handoff,inspectArtifact,references} from '../tools/evidence.js'
 import {groupWork} from '../tools/work-items.js'
+import {reuseReport} from '../tools/ledger.js'
 const root=fileURLToPath(new URL('../',import.meta.url))
 function fixture(t){
   const dir=mkdtempSync(join(tmpdir(),'astra-governance-'))
@@ -131,6 +132,7 @@ test('ledger derives each public entry and flags exact consumer gaps without run
   const pkg=JSON.parse(readFileSync(join(root,'package.json')))
   assert.equal(data.code,0)
   assert.deepEqual(data.value.modules.map(m=>m.file).sort(),Object.values(pkg.exports).sort())
+  assert.deepEqual(reuseReport(data.value).issues,[])
   for(const m of data.value.modules){
     assert.ok(m.tests.length&&m.symbols.length,m.id)
     assert.notEqual(m.category,'待分类')
@@ -144,6 +146,35 @@ test('ledger derives each public entry and flags exact consumer gaps without run
   const refs=references(dir,{project:true,exclude:[join(dir,'labs/child')]})
   assert.deepEqual(Object.keys(refs),['fire'])
   assert.equal(refs.fire[0].line,1)
+})
+
+test('each study is reachable through its package entry and pending project work',t=>{
+  const {dir,put}=fixture(t)
+  put('game/docs/PROGRESS.md','- [ ] [Astra] kyoto-face-fit | missing | verify | next\n- [x] [Astra] 通用捏脸')
+  put('other/docs/PROGRESS.md','- [ ] [Astra] other')
+  const query=q=>run(dir,'ledger','--project',dir,'--json',q).value
+  const pkg=query('@astra/engine/assembly')
+  assert.deepEqual(pkg.modules.map(m=>m.id),['@astra/engine/assembly'])
+  assert.ok(pkg.studies.some(s=>s.id==='taikou-faces'))
+  assert.deepEqual(pkg.work.map(t=>t.project),['game'])
+  assert.deepEqual(query('太阁风姿').work.map(t=>t.line),[1])
+  assert.ok(query('createMassBatch').studies.some(s=>s.id==='mass-batch'))
+  const report=run(dir,'handoff','--project',dir,'--json').value.handoff.reuse
+  assert.deepEqual(report.issues,[])
+  assert.deepEqual(report.unclassified,[{project:'other',lines:[1]}])
+})
+
+test('reuse audit catches broken routes and separates installed code from references',()=>{
+  const consumer={project:'game',version:'1',verified:true,locations:[],available:true}
+  const modules=['a','b','c','d'].map((key,i)=>({id:'pkg/'+key,studies:i===0?['sample']:[],
+    consumers:[{...consumer,...[{comparison:'same'},{comparison:'different'},
+      {available:false,locations:[{file:'src/main.js'}]},{comparison:'unknown'}][i]}]}))
+  const studies=[{id:'empty',related:[]},{id:'sample',related:['a','b','missing']}]
+  const report=reuseReport({modules,studies},[{topic:'pending',study:'absent'}])
+  assert.deepEqual(report.projects,[{project:'game',version:'1',verified:true,missing:['c'],
+    different:['b'],unknown:['d'],referenced:['c']}])
+  for(const issue of ['empty 未关联公开模块','sample 未知模块 missing','b 无法反查 sample',
+    'd 缺少复用专题','pending 未知专题 absent'])assert.ok(report.issues.includes(issue))
 })
 
 test('artifact binds to the closest lock and only associates the exact QC candidate',t=>{

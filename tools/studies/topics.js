@@ -23,6 +23,21 @@ const study=(id,title,tags,entry,scope,modules,options={})=>({
 
 // Keep each replay independent. Historical comparisons do not silently replace the selected input.
 export const topics=[
+  study('mass-batch','实体分列与分频查询','群体 模拟 分块 批处理 错峰','README.md',
+    '名册按稳定键重建。跨帧保存键，项目决定调度周期及写回。','mass simulation',{
+      stage:'公开接口',files:['src/mass.js','tests/mass.test.js']}),
+  study('wind-cloth','共享风场与布料约束','旗帜 衣摆 披风 受风 遮挡','docs/cloth.md',
+    '用独立布片复查约束与阵风，角色选区、挂点和穿插另验。','wind cloth',{
+      stage:'公开接口',files:['docs/wind.md','examples/cloth-wind.mjs','tests/wind.test.js','tests/cloth.test.js']}),
+  study('animation-inspection','角色装配与动画检查','分层 状态图 装备 挂点 蒙皮','README.md',
+    '按角色组装分件，单独查看当前动画层。检查器不推进播放，蒙皮和动作适配由宿主验证。','assembly animation animation-inspector',{
+      stage:'公开接口',files:['tests/assembly.test.js','tests/inspector.test.js']}),
+  study('effect-tracks','特效轨道与生命周期曲线','特效 轨道 关键帧 粒子','docs/effects.md',
+    '分开验证曲线采样、发射和播放时间，素材及演出规则留在项目。','effects curves fx timeline',{
+      stage:'公开接口',files:['docs/curves.md','tests/curves.test.js','tests/effects.test.js']}),
+  study('runtime-camera','相机与帧调度','太阳方向 镜头 按需绘制','README.md',
+    '复验 Z 向上投影、太阳方向、请求合并和回收。镜头避障另验。','core controls',{
+      stage:'公开接口',files:['tests/runtime.test.js']}),
   study('taikou-faces','太阁风姿 · 人物捏脸与装配交接','Taikou3d 太阁 藤吉郎 信长 利家 捏脸 发型 角色 人物 r145 MINIFACE','docs/taikou-faces.md',
     '1,292 个原画编号与 1,255 个中性头。藤吉郎四套回退。核对历史七人来源，未接入游戏。','assembly animation',{
       stage:'本机研究',candidate:'preview/taikou-faces/index.html',
@@ -447,6 +462,7 @@ export const topics=[
 
 // Keep a route even for superseded material. These are entry points, not additional approvals.
 export const history=Object.fromEntries([
+  living+'index.html',
   atlas+'衣装图鉴.html',
   ...Array.from({length:22},(_,i)=>page(i+1)),
   ...['a','b','c','d'].map(v=>area+'kyoto-soil-'+v+'/京之町压缩.html'),

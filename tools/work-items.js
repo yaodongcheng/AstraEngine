@@ -1,5 +1,17 @@
 // Routing hints only. Project files own completion, priorities and acceptance.
 const routes=[
+  ['人物捏脸',/taikou-faces|kyoto-face-fit|通用捏脸/,'taikou-faces'],
+  ['布料与风场',/sleeves\.mjs|布层互碰|共享风场/,'wind-cloth'],
+  ['动画与绑定',/JP56|独立蒙皮|角色蒙皮|脚底滑移|坡面脚部/,'animation-inspection'],
+  ['相机跟随',/肩位探测|短镜臂|肩后构图|现场视线/,'runtime-camera'],
+  ['资源加载',/ensureWorld|角色库仍预载/,'resources'],
+  ['倒影',/角色倒影/,'water'],
+  ['演出音频',/createAudioMixer|atlas\/sound\.mjs/,'audio'],
+  ['特效时间线',/atlas\/fx\.mjs|特效轨道|EFT 时钟|EFT 子时钟|发射参数及嵌套时钟/,'effect-tracks'],
+  ['演出时钟',/多时钟映射|atlas\/magic\.mjs/,'cinematic'],
+  ['地表反应',/地表 .*battle\.mjs/,'elements'],
+  ['可见性',/前景剔除/,'qc'],
+  ['地图碰撞',/平面导航叠合/,'physics'],
   ['旗帜与布面',/旗帜|布面与风动/,'field-camp'],
   ['火灾与响应',/火灾|救火/,'kyoto-elements'],
   ['分块与切换',/切店|整片一次性解码|换布局时 UV/,'pc-surface'],

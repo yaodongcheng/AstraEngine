@@ -2,7 +2,7 @@ import {resolve} from 'node:path'
 import {projectStatus} from './project-status.js'
 import {inspectStudies,studyInventory} from './studies.js'
 import {handoff,inspectArtifact} from './evidence.js'
-import {ledger,printLedger} from './ledger.js'
+import {ledger,printLedger,reuseReport} from './ledger.js'
 
 function options(args,flags,params=[]){
   const terms=[],opts={}
@@ -49,7 +49,11 @@ export async function governance(command,args,root,catalog){
     return
   }
   if(command==='handoff'){
-    report.handoff=handoff(root,inspectStudies(root),studyInventory(root))
+    const studies=inspectStudies(root)
+    report.handoff=handoff(root,studies,studyInventory(root))
+    const data=ledger(root,await catalog(),report,dir,[],studies)
+    report.handoff.reuse=reuseReport(data,report.groups)
+    if(opts['--verify'])report.errors.push(...report.handoff.reuse.issues)
   }
   if(opts['--artifact'])report.artifact=inspectArtifact(dir,report.rows,opts['--artifact'],opts['--report'])
   if(opts['--json'])json(report)
