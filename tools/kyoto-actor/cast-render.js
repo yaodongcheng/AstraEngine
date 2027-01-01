@@ -8,6 +8,7 @@ async function actorRenderer(input,anim){
  const crowd=input.crowd===true
  const shijo=!!input.shijo
  const sourced=!!input.sourced
+ const finish=sourced&&typeof shijoSurfaces!=='undefined'
  for(const width of new Set(input.meshes.map(m=>m.width))){
  const vertex=`
  layout(location=0) in vec3 pos;
@@ -16,6 +17,7 @@ async function actorRenderer(input,anim){
  layout(location=3) in vec4 faceDelta;
  ${sourced?'layout(location=4) in vec4 eyeRegion; layout(location=5) in vec4 lipBrow; layout(location=7) in vec4 lidFit;':''}
  out vec3 P,N;
+ ${finish?'layout(location=12) in float cavity; out vec4 restSurface; out float accessLight;':''}
  out vec3 propColor;
  out float oralLight;
  out vec2 uv;
@@ -42,8 +44,9 @@ async function actorRenderer(input,anim){
   vec4 face=readRow(4);
   vec3 expression=vec3(face.xy,0.);
   vec2 jawTurn=face.zw;
-  clothDye=readRow(part==10?6:5);`:''}
+  clothDye=readRow(part==10||part==13&&faceDelta.w<-.5?6:5);`:''}
   vec3 q=pos,localNormal=normal;
+  ${finish?'restSurface=vec4(pos,faceDelta.w);accessLight=cavity;':''}
   mat4 skin=citySkin();
   propColor=faceDelta.xyz;
   ${shijo?'iris=vec2(100.);':''}
@@ -94,6 +97,7 @@ async function actorRenderer(input,anim){
  uniform mat4 detail,light,shade,roof;
  uniform highp sampler2DShadow detailTex,lightTex,body,roofTex;
  uniform float plane;
+ ${finish?shijoMaterialInputs():''}
  out vec4 pixel;
  void main(){
   if(P.z<plane)discard;
@@ -106,8 +110,29 @@ async function actorRenderer(input,anim){
    coverage=smoothstep(.08,.91,tex.a);
   }
   vec3 c=part==12?propColor:tex.rgb;
+  ${finish?`
+  // The static street set stores dye and iris masks in albedo channels.
+  // Decode only those pieces. Keep the fitted six and facial atlases intact.
+  if(streetMask>0){
+   float l=dot(c,vec3(.26,.60,.14));
+   if(part==1){
+    c*=vec3(.88,.835,.801);
+   }else if(part==0&&streetMask==4){
+    c=vec3(.26,.20,.157)*(.69+.54*l);
+    coverage*=.57;
+   }else if(part==0||part==8){
+    c=vec3(.046,.037,.033)+l*(streetMask==2?vec3(.30,.29,.27):vec3(.105,.092,.085));
+   }else if(part==7){
+    float dark=smoothstep(.09,.36,min(c.r,c.g)-c.b);
+    c=mix(vec3(.71,.64,.57)*min(1.,l*1.24),vec3(.125,.079,.054)*l,dark);
+   }else if(part==14)c=vec3(.72,.545,.43)*(.62+.47*l);
+   else if(part==15)c=vec3(.48,.36,.235)*(.26+.77*l);
+   else if(streetMask==6)c=vec3(.109,.109,.118)*(.31+.78*l);
+   else if(part==6)c=(streetMask==3?vec3(.64,.50,.31):streetMask==5?vec3(.21,.265,.321):vec3(.41,.37,.30))*(.30+.76*l);
+   else if(part==13)c=vec3(.92,.88,.83)*(.23+.52*l)*mix(vec3(1.),clothDye.rgb,.63);
+  }`:''}
   ${sourced?sourceMaterial():shijo?shijoMaterial():''}
-  if(part==4||part==6)c=pow(c,vec3(.80))*1.16;
+  if(part==4||part==6${finish?'&&streetMask!=6':''})c=pow(c,vec3(.80))*1.16;
   float gloss=part==7?.062:part==1?.009:part==0?.015:.004;
   float rough=.65;
   if(part>=9&&part<12${shijo?'&&!(part==11&&cut>.5)':''}){
@@ -133,7 +158,7 @@ async function actorRenderer(input,anim){
     }`:''}
    }`:''}
   }
-  vec4 p=vec4(P+n*.006,1.);
+  ${finish?shijoLighting():`vec4 p=vec4(P+n*.006,1.);
   vec3 d=(detail*p).xyz*.5+.5,f=(light*p).xyz*.5+.5,b=(shade*p).xyz*.5+.5;
   float sh=texture(detailTex,d-vec3(0,0,.00017));
   sh=mix(sh,texture(lightTex,f-vec3(0,0,.00009)),smoothstep(.42,.49,max(abs(d.x-.5),abs(d.y-.5))));
@@ -159,7 +184,7 @@ async function actorRenderer(input,anim){
    float catchlight=pow(max(0.,dot(reflection,normalize(v+vec3(-.33,.26,.61)))),170.);
    color+=amb*(.018+1.14*catchlight);
   }
-  color=mix(color*mix(.63,1.,weather.x),sky,(1.-exp(-length(eye-P)*weather.z))*.35);
+  color=mix(color*mix(.63,1.,weather.x),sky,(1.-exp(-length(eye-P)*weather.z))*.35);`}
   color=color*(2.1*color+.155)/(color*(2.08*color+.84)+.28);
   if(style==1)color=vec3(.12+.44*max(0.,dot(n,normalize(v+vec3(.65,-.56,.88)))));
   if(style==2)color=pow(tex.rgb,vec3(2.2));
@@ -169,20 +194,38 @@ async function actorRenderer(input,anim){
  passes.set(width,{pass,depth})
  }
  const filter=gl.getExtension('EXT_texture_filter_anisotropic')
- const textures=await Promise.all(input.maps.map(async (url)=>{
+ const images=finish?input.maps.concat(shijoSurfaces.normals):input.maps
+ const resident=!!input.streetMaps
+ async function loadMap(url,index){
   if(!url)return null
-  const tex=gl.createTexture(),img=new Image()
-  img.src=url;await img.decode()
+  let img=new Image()
+  img.src=url
+  await img.decode()
+  const normal=index>=input.maps.length
+  if(input.pool&&(normal?index-input.maps.length>=input.pool.detail:index>=input.pool.offset)){
+   const scale=(normal?384:768)/Math.max(img.width,img.height)
+   if(scale<1)img=await createImageBitmap(img,{resizeWidth:Math.round(img.width*scale),resizeHeight:Math.round(img.height*scale),resizeQuality:'high',premultiplyAlpha:'none'})
+  }
+  const tex=gl.createTexture(),rg=resident&&normal
+  try{
   bind(0,gl.TEXTURE_2D,tex)
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img)
+  // shijoLighting reads only .rg from detailNormal. Keep both channels at 8 bits.
+  gl.texImage2D(gl.TEXTURE_2D,0,rg?gl.RG8:gl.RGBA8,rg?gl.RG:gl.RGBA,gl.UNSIGNED_BYTE,img)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)
   gl.generateMipmap(gl.TEXTURE_2D)
   if(filter)gl.texParameterf(gl.TEXTURE_2D,filter.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(filter.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  if(resident)return {tex,bytes:streetTextureBytes(img.width,img.height,rg?2:4)}
   statsB.textureBytes+=Math.ceil(img.width*img.height*16/3)
   return tex
- }))
+  }catch(error){gl.deleteTexture(tex);throw error}
+  finally{img.close?.()}
+ }
+ const textures=[]
+ if(!resident)for(let i=0;i<images.length;i+=12)
+  textures.push(...await Promise.all(images.slice(i,i+12).map((url,j)=>loadMap(url,i+j))))
  const fabric=[]
+ let loadFabric
  if(input.outfit){
   const bc=gl.getExtension('WEBGL_compressed_texture_s3tc'),rg=gl.getExtension('EXT_texture_compression_rgtc')
   if(!bc||!rg)throw Error('Shokuho requires S3TC and RGTC')
@@ -201,10 +244,18 @@ async function actorRenderer(input,anim){
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,levels-1)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
    if(filter)gl.texParameterf(gl.TEXTURE_2D,filter.TEXTURE_MAX_ANISOTROPY_EXT,4)
+   if(resident)return {tex:texture,bytes:offset}
    statsB.textureBytes+=offset
    return texture
   }
-  for(const layer of input.outfit){
+  loadFabric=index=>{
+   const maps=[]
+   try{
+    for(const m of input.outfit[index].maps)maps.push(upload(m))
+    return {tex:maps[0].tex,group:maps.map(m=>m.tex),bytes:maps.reduce((n,m)=>n+m.bytes,0)}
+   }catch(error){for(const m of maps)gl.deleteTexture(m.tex);throw error}
+  }
+  if(!resident)for(const layer of input.outfit){
    const group=layer.maps.map(upload)
    fabric.push(group)
    if(sourced)textures[8+fabric.length]=group[0]
@@ -216,12 +267,49 @@ async function actorRenderer(input,anim){
  if(sourced)textures[1]=textures[3]
  const decode=str=>new Response(new Blob([Uint8Array.fromBase64(str)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  let updateGrip
- const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,muscles,lids,width,count,part,id,labels,grips,shape,slot,variant,far,model,texId,adultOnly})=>{
+ const meshes=await Promise.all(input.meshes.concat(input.props||[]).map(async({v,i,j,w,muscles,lids,width,count,part,id,labels,grips,shape,slot,variant,far,model,texId,adultOnly},index)=>{
   const [verts,indices,joints,weights,fields,fit]=await Promise.all([v,i,j,w,muscles,lids].map(s=>s?decode(s):null))
+  // Coarser meshes reuse the full binding, UVs, muscle and eyelid buffers.
+  // Finish decoding before touching a VAO, since meshes load concurrently.
+  const facial=[1,2,7,8].includes(part)
+  const bodyLod=!facial&&!!input.bodyLod
+  const chain=bodyLod||facial?input.faceLod?.[index]:null
+  const levels=chain?await Promise.all(chain.map(async code=>{
+   if(bodyLod&&code===1)return null
+   const bytes=code?await decode(code):new ArrayBuffer(0)
+   if(bodyLod){
+    const ids=new Uint16Array(bytes)
+    for(let i=1;i<ids.length;i++)ids[i]+=ids[i-1]
+    if(!ids.length||ids.some(i=>i>=count))throw Error('Invalid outfit LOD')
+   }
+   return bytes
+  })):null
+  let elements=indices,ranges
+  if(levels){
+   const buffers=[...levels,indices]
+   elements=new Uint8Array(buffers.reduce((s,b)=>s+(b?.byteLength??0),0))
+   let offset=0
+   ranges=buffers.map(buf=>{
+    if(!buf)return null
+    if(buf.byteLength%6||buf.byteLength>indices.byteLength)throw Error('Invalid mesh LOD')
+    elements.set(new Uint8Array(buf),offset)
+    const range={offset,count:buf.byteLength/2}
+    offset+=buf.byteLength
+    return range
+   })
+   if(!ranges[1])ranges[1]=ranges[2]
+  }
+  const blackCap=finish&&fitShijoCap(input.meshes[index],new Float32Array(verts))
+  const lanes=input.compact?input.meshes[index]?.lanes??width:width
+  const stride=input.compact?input.meshes[index]?.stride??12:12
+  if(input.compact&&verts.byteLength!==stride*count*4)throw Error('Invalid vertex stride')
+  const mask=finish&&shijoSurfaces.occlusion[index]
+  const cavity=mask?await decode(mask):null
+  const normalSlot=finish?shijoSurfaces.slots[index]??-1:-1
   const variants=grips?new Map(await Promise.all(Object.entries(grips).map(async([name,raw])=>[name,await decode(raw)]))):null
   const vao=gl.createVertexArray()
   gl.bindVertexArray(vao)
-  for(const [target,data] of [[gl.ARRAY_BUFFER,verts],[gl.ELEMENT_ARRAY_BUFFER,indices]]){
+  for(const [target,data] of [[gl.ARRAY_BUFFER,verts],[gl.ELEMENT_ARRAY_BUFFER,elements]]){
    const buffer=gl.createBuffer()
    gl.bindBuffer(target,buffer);gl.bufferData(target,data,gl.STATIC_DRAW)
    if(variants&&target===gl.ARRAY_BUFFER){
@@ -238,7 +326,8 @@ async function actorRenderer(input,anim){
   }
   for(const [a,n,k] of [[0,3,0],[1,3,3],[2,2,6],[3,4,8]]){
 
-   gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,48,k*4)
+   if(k>=stride)continue
+   gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,stride*4,k*4)
   }
   if(fit){
    if(fit.byteLength!==count*4)throw Error('Eyelid fit count')
@@ -258,10 +347,29 @@ async function actorRenderer(input,anim){
    }
    statsB.geometryBytes+=fields.byteLength
   }
-  bindSkin(gl,{width,count,joints:new Uint8Array(joints),weights:new Float32Array(weights)})
-  statsB.geometryBytes+=joints.byteLength+weights.byteLength
+  if(cavity){
+   if(cavity.byteLength!==count)throw Error('Surface visibility count')
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ARRAY_BUFFER,cavity,gl.STATIC_DRAW)
+   gl.enableVertexAttribArray(12)
+   gl.vertexAttribPointer(12,1,gl.UNSIGNED_BYTE,true,1,0)
+   statsB.geometryBytes+=cavity.byteLength
+  }
+  const skin=input.compact?expandStreetSkin(width,lanes,new Uint8Array(joints),new Float32Array(weights),count):
+   {joints:new Uint8Array(joints),weights:new Float32Array(weights)}
+  if(skin.weights)bindSkin(gl,{width,count,...skin})
+  else{
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ARRAY_BUFFER,skin.joints,gl.STATIC_DRAW)
+   gl.enableVertexAttribArray(8)
+   gl.vertexAttribIPointer(8,4,gl.UNSIGNED_BYTE,4,0)
+  }
+  statsB.geometryBytes+=skin.joints.byteLength+(skin.weights?.byteLength??0)
   gl.bindVertexArray(null)
-  return {vao,count:indices.byteLength/2,part,width,id,labels,shape,slot,variant,far,model,texId,adultOnly}
+  const {wear,donor}=input.meshes[index]??{}
+  const streetMask=blackCap?6:!donor?.startsWith('npc')?0:part===0&&!wear?4:donor==='npc154_00'?5:
+   donor==='npc304_60'?3:['npc301_00','npc155_00'].includes(donor)?2:1
+  return {vao,count:indices.byteLength/2,ranges,bodyLod,part,width,id,labels,shape,slot,variant,far,model,texId,adultOnly,normalSlot,wear,streetMask}
  }))
  statsB.faces=meshes.map(m=>m.count/3)
  const bodies=input.bodies?.map((b,k)=>{
@@ -279,8 +387,33 @@ async function actorRenderer(input,anim){
  statsB.paletteBytes=crowd?batch.width*batch.capacity*16:rig.n*64
  const expressions=expressionController()
  let shade,lighting,pose,world,facial
- function draw(kind,vp,from,plane){
+ const layouts=new Map([...passes.keys()].map(w=>[w,meshes.filter(m=>m.width===w)]))
+ let reside
+ if(resident){
+  const {aliases,shared}=input.streetMaps
+  const transition=streetMapStore(id=>shared[id]??id,id=>{
+   if(id>=9&&id<=11)return loadFabric(id-9)
+   const url=images[aliases[id]??id]
+   if(!url)throw Error('Missing street map '+id)
+   return loadMap(url,id)
+  },r=>{
+   for(const texture of r.group??[r.tex])gl.deleteTexture(texture)
+  },records=>{
+   textures.length=fabric.length=0
+   for(const [slot,record] of records){
+    textures[slot]=record.tex
+    if(record.group)fabric[slot-9]=record.group
+   }
+   textures[1]=textures[3]
+  },statsB)
+  reside=plan=>transition(()=>{
+   const next=plan()
+   return next&&{slots:streetMapSlots(meshes,next.actors,input.maps.length,shijoWorn),commit:next.commit}
+  })
+ }
+ function draw(kind,vp,from,plane,reflection=false){
   if(!statsB.submitted)return
+  const list=reflection?'mirror':kind
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE)
   for(const [layout,programs] of passes){
    const shader=programs[kind],u=shader.loc
@@ -302,26 +435,56 @@ async function actorRenderer(input,anim){
    for(const [key,matrix] of Object.entries({detail:localMatrix,light:lightMatrix,shade,roof}))gl.uniformMatrix4fv(u[key],false,matrix)
    gl.uniform1f(u.plane,plane);gl.uniform3fv(u.eye,from);gl.uniform3fv(u.sun,sun);gl.uniform3fv(u.sky,conditions.fogColor)
    gl.uniform4f(u.weather,daylight,weather.preset.light,conditions.fog,weather.rain)
+   if(finish){
+    gl.uniform1f(u.waterDepth,weather.s.water)
+    gl.uniform1i(u.detailNormal,11)
+    gl.vertexAttrib1f(12,1)
+   }
   }
   const alpha=kind==='pass'&&plane===-500
   if(alpha)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-  for(const mesh of meshes){
+  if(input.compact){
+   gl.vertexAttrib4f(3,0,0,0,0)
+   gl.vertexAttrib4f(9,1,0,0,0)
+  }
+  gl.uniform1i(u.albedo,7)
+  if(kind==='pass'){gl.uniform1i(u.weave,6);gl.uniform1i(u.shine,8)}
+  let lastPart,lastCut,lastItem,lastNormal,lastFabric,lastMask,lastAlbedo
+  for(const mesh of layouts.get(layout)){
    const {vao,count,part,width,id,labels}=mesh
-   if(width!==layout||(crowd?!batch.active(mesh,kind):labels&&!labels.includes(statsB.walk)))continue
+   if(crowd?!batch.active(mesh,list):labels&&!labels.includes(statsB.walk))continue
+   // Count omitted submeshes without any VAO, texture or uniform changes.
+   if(crowd&&mesh.ranges?.[reflection?mesh.mirrorTier:mesh.tier]?.count===0){batch.draw(mesh,list);continue}
    if(shijo){
     if(mesh.shape)gl.uniform4fv(u.shape,mesh.shape)
-    if(kind==='pass')gl.uniform1f(u.cut,mesh.variant||0)
+    const cut=mesh.variant||0
+    if(kind==='pass'&&cut!==lastCut)gl.uniform1f(u.cut,lastCut=cut)
    }
    if(id==='crate'&&statsB.walk==='交接'&&(statsB.clipTime<.24||statsB.clipTime>1.51))continue
-   gl.uniform1f(u.itemState,id==='door'?doorOffset:id==='parasol'?open:id==='crate'&&statsB.walk==='交接'?2:0)
-   bind(7,gl.TEXTURE_2D,textures[mesh.texId??part]||textures[1])
+   const item=id==='door'?doorOffset:id==='parasol'?open:id==='crate'&&statsB.walk==='交接'?2:0
+   if(lastItem!==item)gl.uniform1f(u.itemState,lastItem=item)
+   const albedo=textures[mesh.texId??part]||textures[1]
+   if((kind==='pass'||lastAlbedo===undefined||part===0||part===8)&&lastAlbedo!==albedo)
+    bind(7,gl.TEXTURE_2D,lastAlbedo=albedo)
    if(kind==='pass'){
-    bind(6,gl.TEXTURE_2D,fabric[part-9]?.[1]||textures[1]);gl.uniform1i(u.weave,6)
-    bind(8,gl.TEXTURE_2D,fabric[part-9]?.[2]||textures[1]);gl.uniform1i(u.shine,8)
+    if(finish){
+     if(lastNormal!==mesh.normalSlot){
+      lastNormal=mesh.normalSlot
+      bind(11,gl.TEXTURE_2D,lastNormal>=0?textures[input.maps.length+lastNormal]:textures[1])
+      gl.uniform1i(u.useNormal,+(lastNormal>=0))
+     }
+     const type=shijoFabric(mesh)
+     if(lastFabric!==type)gl.uniform1i(u.fabricType,lastFabric=type)
+     if(lastMask!==mesh.streetMask)gl.uniform1i(u.streetMask,lastMask=mesh.streetMask)
+    }
+    if(lastPart===undefined||lastPart!==part&&part>=9&&part<=11){
+     bind(6,gl.TEXTURE_2D,fabric[part-9]?.[1]||textures[1])
+     bind(8,gl.TEXTURE_2D,fabric[part-9]?.[2]||textures[1])
+    }
    }
-   gl.uniform1i(u.albedo,7);gl.uniform1i(u.part,part)
+   if(lastPart!==part)gl.uniform1i(u.part,lastPart=part)
    gl.bindVertexArray(vao)
-   if(crowd)batch.draw(mesh,kind)
+   if(crowd)batch.draw(mesh,list)
    else{
     gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
     statsB.draws++;statsB.triangles+=count/3
@@ -329,6 +492,10 @@ async function actorRenderer(input,anim){
   }
   gl.bindVertexArray(null)
   if(alpha)gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+  if(input.compact){
+   gl.vertexAttrib4f(3,0,0,0,1)
+   gl.vertexAttrib4f(9,0,0,0,1)
+  }
  }
  }
  let doorOffset=0,open=0
@@ -336,7 +503,7 @@ async function actorRenderer(input,anim){
   lighting=lights
   statsB.draws=statsB.triangles=0
   if(crowd){
-   batch.prepare(sim,fr,palette)
+   batch.prepare(sim,fr,palette,lights.views)
    shade=sunShadowMatrix(sun,eye,23)
    shadow.draw(()=>draw('depth',shade))
    return
@@ -385,5 +552,19 @@ async function actorRenderer(input,anim){
   sourceCast(a,k,travelling,bodies?.[k])
   a.eyeHeight=meshes.find(m=>m.model===k&&m.part===1).shape[2]
  }:shijo?shijoCast:null
- return {prepare,shadow,library:rig.manifest,cast:shijo?{assign,traveller:travellerKind,sourced}:null,get shade(){return shade},show:(...args)=>draw('pass',...args)}
+ const cast=shijo?{assign,traveller:travellerKind,sourced}:null
+ if(input.pool){
+  cast.pool=input.pool
+  cast.forStreet=count=>{
+   const select=shijoRoster(input.pool,count)
+   return {...cast,assign(a,k,travelling){
+    const profile=select(a,k,travelling)
+    assign(a,profile.kind,travelling)
+    Object.assign(a,profile)
+    shijoWear(a,0,a.gear[0])
+    a.eyeHeight=meshes.find(m=>m.model===a.faceId&&m.part===1).shape[2]
+   }}
+  }
+ }
+ return {prepare,shadow,reside,library:rig.manifest,cast,get shade(){return shade},show:(...args)=>draw('pass',...args)}
 }

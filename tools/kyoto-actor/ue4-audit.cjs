@@ -90,7 +90,7 @@ function checkTarget(bones,target,basis){
  }
 }
 
-function audit(folder,file){
+function audit(folder,file,calibrate){
  const files=['UE4_Mannequin_Skeleton','SK_Mannequin','SK_Mannequin_Female']
  const results=files.map(name=>{
   const bytes=fs.readFileSync(path.join(folder,name+'.uasset'))
@@ -98,6 +98,12 @@ function audit(folder,file){
   return {name,bones,poseHash,sha256:createHash('sha256').update(bytes).digest('hex')}
  })
  const reference=results[0],h=humanoid()
+ if(calibrate){
+  assert.equal(reference.sha256,'b4011542c4c068b62f1367ca55066cf63d226bac7754da032dc5c47aaa1f0259')
+  // In-process coordinate calibration only. Never serialize the template.
+  const target=calibrate(reference.bones)
+  checkTarget(reference.bones,target,target.ueBasis)
+ }
  const {cityRigOrder}=require('../kyoto-living/rig-order.js')
  const layout=rig=>rig.names.map((name,i)=>({name,parent:rig.names[rig.parents[i]],length:Math.hypot(...rig.rest.subarray(i*7,i*7+3))}))
  const report={templates:results.map(({name,bones,sha256,poseHash})=>({

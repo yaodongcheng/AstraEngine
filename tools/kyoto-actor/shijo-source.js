@@ -11,6 +11,9 @@ function sourceCast(a,k,travelling=false,profile){
   a.coat=coat
   a.trousers=trousers
   a.suit=[0,0,0]
+ }else if(travelling){
+  // Preserve the garment pattern. Keep the six inspection subjects undyed.
+  a.streetDye=[...coat.slice(0,3),.35+.44*(a.seed%1)]
  }
 }
 function sourceVertex(){
@@ -150,6 +153,8 @@ function sourceMaterial(){
  return `
  if(part==13){
   c=mix(c,c*vec3(1.07,1.03,1.01),.52);
+  float thread=dot(c,vec3(.24,.62,.14));
+  c=mix(c,thread*clothDye.rgb,clothDye.a);
  }
  if(part==7)c=max(vec3(.034),c*1.05)*(1.-.64*iris.x);
  if(part==8)coverage*=1.-.34*iris.x;

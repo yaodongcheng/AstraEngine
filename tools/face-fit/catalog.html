@@ -1,0 +1,128 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>日式角色库 · 逐脸核查</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151a1b;color:#ede7da;font:14px/1.65 "Microsoft YaHei",sans-serif}
+main{width:min(96%,1560px);margin:auto;padding:24px 0 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+h1,h2,h3{font-family:"Songti SC",SimSun,serif;letter-spacing:.07em;margin:0}
+h1{font-size:30px}h2{font-size:23px}small,p,summary{color:#babcb7}summary{cursor:pointer}
+a{color:#ebca8e;text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;cursor:pointer;padding:6px 12px;background:#222b2b;color:#e6e1d6;border:1px solid #454d49;border-radius:4px}
+button:hover,input:focus,select:focus{border-color:#d5ba82}button.on{background:#e0c499;color:#20241f;border-color:#e0c499}input{cursor:text;width:230px}
+#toolbar{background:#151a1bf7;position:sticky;top:0;z-index:3;border-bottom:1px solid #4d5149;padding:10px 0}
+nav,aside,footer{display:flex;gap:7px;align-items:center;flex-wrap:wrap}aside{margin-top:8px}
+aside strong{margin-left:auto;color:#e6c18c}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px 14px;margin-top:17px}
+article{background:#202728;border:1px solid #373f3f;padding:10px;max-width:710px;min-width:0;border-radius:6px;overflow:hidden}
+article:hover{border-color:#958064}article header{padding-bottom:9px;gap:5px}article h3{font-size:17px}code{font:12px Consolas,monospace;color:#a2b9b6}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:4px 0}
+.with-look{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:3px}.with-look>figure{overflow:hidden}
+#person{max-width:218px}article .note{color:#e4cfab;font-size:13px}
+figure{margin:0;position:relative;background:#111616;display:grid;place-items:center}
+img{display:block;width:100%;aspect-ratio:380/390;object-fit:contain;cursor:zoom-in}
+figcaption{position:absolute;bottom:0;left:0;background:#0a1415cc;padding:1px 9px;color:#e0dacb;font-size:12px}
+article p{margin:6px 0}em{font:12px "Microsoft YaHei";color:#ffbd95;background:#472e23;padding:3px 6px;display:inline-block;margin:4px 4px 0 0}
+footer{justify-content:space-between;margin-top:6px}.alert{color:#ffc199;padding:14px}
+dialog{width:min(96vw,1210px);max-height:95vh;background:#202728;color:inherit;padding:18px;border:1px solid #737c75;overflow:auto}
+dialog::backdrop{background:#080b0be8}dialog header{position:sticky;top:-18px;z-index:4;background:#202728;padding:10px 0}
+#big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#big .pair{grid-column:span 2;margin:0}
+#meta{margin:14px 0;overflow-wrap:anywhere}#meta p{margin:5px 0}#detailAngles{margin:12px 0}
+@media(max-width:770px){#toolbar{position:static}#big{display:block}#big>figure img{height:160px}button,input,select{padding:5px 8px}}
+.pair.trio{grid-template-columns:repeat(3,1fr)}
+input[type=checkbox]{width:auto;cursor:pointer}
+.focus .pair figure:has(img){overflow:hidden}
+.focus .pair img{transform:scale(1.85);transform-origin:50% 47%}
+.focus figcaption{z-index:1}
+#big .pair.trio{grid-column:1/-1}#big .trio img{width:100%;height:auto}
+figure:last-child figcaption{color:#a7e9cc}.old{color:#c0b7a2}
+</style></head><body><main>
+<header><h1>日式角色库　眼部复查</h1><nav><a href="修正对照.jpg">正面对照 ↗</a>　<a href="斜侧对照.jpg">斜侧对照 ↗</a>　<a href="历史组全表.jpg">历史组全表 ↗</a>　<a href="问题样本.jpg">问题样本 ↗</a>　<a href="检查台.html">京之町实时检查台 ↗</a></nav></header>
+<p id="intro"></p>
+<details><summary>查看检查口径、重复造型与失败说明</summary>
+<p>眼部重合率取原头和参数脸可见眼球区域的交并比，双眼平均。按 0.25 毫米独立网格做正交投影，斜侧取左右 30° 平均。实拍使用街景透视相机。计算两轮几何时都配本轮识别的原眼球，r142 实拍保留旧的用图错误。</p>
+<p>“眼缘待查”表示任一眼正面重合率低于 80%。“斜侧下降”表示斜侧均值低于 r142。“眼裂估算”指拟合初值。重合率无法反映神态、材质和眼睑厚度。</p>
+<p>每条造型保留库内原名、编号与关联槽。历史人物沿用角色表标签，包含待核和传说人物。同名不同衣装分别列出。脸皮、眼球和两种贴图输入完全相同时共享实拍，详情列出引用。图鉴预览只作选型辨认。</p>
+<p>原件列取本槽头部和眼球，双眼间距归一至 64 毫米。无配对眼球时只按部件高度展示。两列固定检查身模、衣领和光照，关闭独立发束、眉睫、胡须、头具与口腔附件。角度切换使用街景相机，外观与原套装有差异。未对历史人物做动作、换装和种子生成。</p>
+<p>误差为双向面部采样的较大 P95，单位毫米，10 毫米是复查排序提示。面相交为中性拟合皮肤非邻接面计数。无法追踪完整眼裂时以模板眼缘作估算。未拟合条目不借脸。全页实验结果未获美术验收。</p></details>
+<div id="toolbar"><nav id="tabs"></nav><aside>
+<select id="person" aria-label="历史人物"></select>
+<input type="search" id="query" placeholder="姓名、别名、编号、衣装" aria-label="搜索">
+<select id="tag" aria-label="状态"><option value="">全部状态</option><option>恢复原眼图</option><option>眼缘待查</option><option>斜侧下降</option><option>P95 上升</option><option>双眼分图</option><option>未拟合</option><option>眼裂估算</option><option>面相交</option><option>偏差较大</option><option>身份待核</option><option>目检记录</option><option>与历史组共用脸皮</option></select>
+<select id="order" aria-label="排序"><option>库表顺序</option><option>偏差从大到小</option><option>相交从多到少</option><option>眼部重合率从低到高</option></select>
+<label><input style="width:auto" id="related" type="checkbox"> 展开关联槽</label>
+<label><input type="checkbox" id="looks"> 看原造型</label>
+<label><input type="checkbox" id="focus"> 放大眼部</label>
+<button id="front" class="on">正面</button><button id="turn">斜侧</button><button id="clear">重置</button><strong id="count"></strong>
+</aside></div><div id="grid"></div>
+<dialog id="details"><header><h2 id="title"></h2><nav><button id="prev">上一套</button><button id="next">下一套</button><button id="close">关闭</button></nav></header>
+<nav id="detailAngles"></nav><div id="big"></div><div id="meta"></div></dialog></main>
+<script>
+const {rows,summary,frames}=/*DATA*/
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let group='历史人物',angle='正面',shown=[],at=0
+const all=summary.全库,hist=summary.历史人物
+const names=new Map()
+for(const r of rows)if(r.group==='历史人物'&&r.slot===1)names.set(r.name,(names.get(r.name)||0)+1)
+$('person').add(new Option('全部历史名称 · '+names.size,''))
+for(const [name,n] of names)$('person').add(new Option(name+' · '+n,name))
+$('intro').textContent='1.1.0　/　'+all.looks+' 套造型　·　'+all.slots+' 个槽　·　'+hist.looks+' 套历史造型　·　'+all.fitted+' 套有参数脸　·　'+frames+' 帧实拍　｜　点击任意一组查看原造型与其他角度'
+const photo=(src,caption)=>'<figure><img loading="lazy" alt="'+esc(caption)+'" src="'+esc(src)+'"><figcaption>'+esc(caption)+'</figcaption></figure>'
+function pair(r,a,compare=false){
+ const list=r.photos[a]||[]
+ if(compare&&list[1])return '<div class="pair trio">'+photo(list[0],'原头')+photo(r.before[a],'r142')+photo(list[1],'本轮')+'</div>'
+ return '<div class="pair">'+(list[0]?photo(list[0],a+(r.metrics?' · 原件':' · 部件')):photo(r.preview,'原图鉴预览'))+
+ (list[1]?photo(list[1],a+' · 参数'):'<figure class="alert">'+esc(r.reason)+'</figure>')+'</div>'
+}
+function badge(r){return r.flags.map(f=>'<em>'+esc(f)+(f==='面相交'?' '+r.contacts+' 对':'')+'</em>').join('')}
+function label(r){return esc(r.id)+' / '+String(r.slot).padStart(2,'0')}
+const ratio=pair=>pair.map(x=>(100*x).toFixed(1)+'%').join(' → ')
+const score=r=>angle==='正面'?r.front:r.oblique
+function draw(){
+ const q=$('query').value.trim().toLowerCase(),tag=$('tag').value
+ $('tabs').innerHTML=Object.entries(summary).map(([k,v])=>'<button class="'+(k===group?'on':'')+'" data-group="'+k+'">'+k+'　'+v.looks+'</button>').join('')
+ $('person').hidden=group!=='历史人物'
+ if($('person').hidden)$('person').selectedIndex=0
+ shown=rows.filter(r=>($('related').checked||r.slot===1)&&(group==='全库'||r.group===group)&&(!$('person').value||r.name===$('person').value)&&(!tag||r.flags.includes(tag))&&[r.id,r.name,r.tags].join(' ').toLowerCase().includes(q))
+ if($('order').selectedIndex===1)shown.sort((a,b)=>b.risk-a.risk)
+ if($('order').selectedIndex===2)shown.sort((a,b)=>b.contacts-a.contacts)
+ if($('order').selectedIndex===3)shown.sort((a,b)=>(score(a)?.[1]??2)-(score(b)?.[1]??2))
+ $('grid').classList.toggle('focus',$('focus').checked)
+ $('front').classList.toggle('on',angle==='正面');$('turn').classList.toggle('on',angle==='斜侧')
+ $('count').textContent='显示 '+shown.length+($('related').checked?' 槽':' 套')
+ const comparison=r=>$('looks').checked?'<div class="with-look">'+photo(r.preview,'原造型')+pair(r,angle)+'</div>':pair(r,angle,true)
+ $('grid').innerHTML=shown.map((r,i)=>'<article data-n="'+i+'"><header><h3>'+esc(r.name)+'</h3><code>'+label(r)+'</code></header>'+comparison(r)+
+ (r.metrics?'<small>'+angle+'眼部重合率　'+ratio(score(r))+'</small><br>':'')+
+ badge(r)+(r.note?'<p class="note">'+esc(r.note)+'</p>':'')+'<footer><small>'+esc(r.group)+(r.risk!=null?'　P95 '+r.oldRisk.toFixed(2)+' → '+r.risk.toFixed(2)+' mm':'')+'</small><button>查看详情</button></footer></article>').join('')||'<p>此组合没有记录，可切至全库或重置筛选。</p>'
+}
+function openRow(i,a=angle){
+ at=(i+shown.length)%shown.length
+ const r=shown[at],d=$('details')
+ $('title').textContent=r.name+'　'+label(r)
+ $('detailAngles').innerHTML=Object.keys(r.photos).map(k=>'<button data-angle="'+k+'" class="'+(a===k?'on':'')+'">'+k+'</button>').join('')
+ $('big').innerHTML=r.metrics?pair(r,a,true):photo(r.preview,'原造型 · 图鉴')+pair(r,a)
+ const link=r.photos[a]?'<a href="检查台.html#'+r.num+'">载入实时检查台 ↗</a>　':''
+ const error=r.metrics?['toTarget','toFit'].map((k,j)=>(j?'原件到参数':'参数到原件')+' 中位数 '+r.metrics[k][1].toFixed(2)+' / P95 '+r.metrics[k][2].toFixed(2)+' mm').join('　'):''
+ $('meta').innerHTML=badge(r)+'<p>'+esc(r.desc)+'　'+esc(r.confidence)+'</p><p>'+esc(r.note)+'</p><p>'+error+'</p><p>'+esc(r.mesh)+'</p>'+
+ (r.shared.length?'<p>相同脸皮输入编号　'+esc(r.shared.join('、'))+'</p>':'')+
+ (r.source!=null&&r.source!==r.num?'<p>相同脸皮、眼球及贴图，共用 '+label(rows[r.source])+' 的检查帧。</p>':'')+
+ (r.metrics?'<p>眼部重合率　正面 '+ratio(r.front)+'　左右 30° 平均 '+ratio(r.oblique)+'</p>':'')+
+ (r.oldNote?'<p class="old">r142 记录　'+esc(r.oldNote)+'</p>':'')+
+ '<p>'+link+'<a href="'+esc(r.preview)+'">原造型图鉴 ↗</a>　<a href="'+esc(r.file)+'">查看本槽文件 ↗</a></p>'
+ if(!d.open)d.showModal()
+ d.scrollTop=0
+}
+$('tabs').onclick=e=>{if(e.target.dataset.group){group=e.target.dataset.group;draw()}}
+$('grid').onclick=e=>{const tile=e.target.closest('article');if(tile)openRow(+tile.dataset.n)}
+$('detailAngles').onclick=e=>{if(e.target.dataset.angle)openRow(at,e.target.dataset.angle)}
+$('query').oninput=draw
+ $('tag').addEventListener('change',()=>{if($('tag').value==='与历史组共用脸皮'){group='全库';$('query').value='';draw()}})
+for(const id of ['related','order','tag','person','looks','focus'])$(id).onchange=draw
+$('front').onclick=()=>{angle='正面';draw()}
+$('turn').onclick=()=>{angle='斜侧';draw()}
+$('clear').onclick=()=>{group='全库';angle='正面';$('person').selectedIndex=$('tag').selectedIndex=$('order').selectedIndex=0;$('query').value='';$('related').checked=$('looks').checked=$('focus').checked=false;draw()}
+$('prev').onclick=()=>openRow(at-1)
+$('next').onclick=()=>openRow(at+1)
+$('close').onclick=()=>$('details').close()
+$('details').onkeydown=e=>{if(e.key==='ArrowRight')openRow(at+1);if(e.key==='ArrowLeft')openRow(at-1)}
+draw()
+</script></body></html>

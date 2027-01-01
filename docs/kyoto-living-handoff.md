@@ -2,6 +2,46 @@
 
 **当前决定优先于以下历史交接。** `face-01/v5` 及其衍生外观已否决，旧构建默认中止。[退回范围、统一骨架与实测记录](kyoto-actor-audit.md) 以 Astra Engine 为唯一运行和验收环境，UE4 小白人只定义骨架标准。先查 `node tools/astra.js ledger 弃用`。
 
+## 四条市女子近景 · r119
+
+[本机试装](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/京之町.html) · [顾盼实录](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/portrait.mp4) · [发根与眼部](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/roots.jpg) · [晨昏对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r119/compare.jpg)。头顶与刘海按同一组曲线梳理，增加面部局部细分、皮肤扩散和眼球光学近似。对照图与 r113 比较，页面的「看原版」仍切换到较早的发型与材质，保留细分。未推广至路人库，详见[人物审计](kyoto-actor-audit.md#本轮交接与经验)。
+
+## 四条市女子发际线 · r113
+
+[试装近景](../ResourceLibrary/reference/studies/kyoto-cast-local/r113/京之町.html) · [分缝前后对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r113/roots.jpg) · [顾盼抽帧](../ResourceLibrary/reference/studies/kyoto-cast-local/r113/sequence.jpg)。用户指出 r110 有假发感，额头露出旧发茬。新候选仅修订试装女子，待评。[复查方法及范围](kyoto-actor-audit.md#本轮交接与经验)。
+
+## 四条市女子发型与眼神光 · r110
+
+[单人近景](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/京之町.html) · [同机位对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/compare.jpg) · [转面与光线](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/hair.jpg) · [顾盼](../ResourceLibrary/reference/studies/kyoto-cast-local/r110/portrait.mp4)。用「看原版」复查 r106 的拢发和脸部光照。仅作用于试装女子，仍待美术评审。见[人物审计](kyoto-actor-audit.md#本轮交接与经验)。
+
+## 四条市女子表情 · r106
+
+[表情与顾盼](../ResourceLibrary/reference/studies/kyoto-cast-local/r106/京之町.html) · [实机片段](../ResourceLibrary/reference/studies/kyoto-cast-local/r106/portrait.mp4) · [与 r102 对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r106/compare.jpg)。保留原肤质和相邻资源目录，单人试装待评。技术范围见[人物审计](kyoto-actor-audit.md)。
+
+## 四条市女子近景肤质 · r102
+
+[肤质试装](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/京之町.html) · [同光照切换](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/pair.jpg) · [晨光、日光与暮色](../ResourceLibrary/reference/studies/kyoto-cast-local/r102/light.jpg)。r96 肤质未通过。r102 仅作本机单人候选，复用 r96 和 r90，保留原入口。见[试装记录](kyoto-actor-audit.md)。
+
+## 四条市女子单人试装 · r96
+
+[本机试装页](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/京之町.html) · [原脸对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/pair.jpg) · [四套衣装](../ResourceLibrary/reference/studies/kyoto-cast-local/r96/wardrobe.jpg)。沿用 r90 街景和人群数据，依赖相邻 r90/residents.js。仅固定成年女试装用户提供的面部，保留原人群入口。来源、复现与不足见[人物审计](kyoto-actor-audit.md)。
+
+## 乌帽修正 · 四条市 r90
+
+[进入四条市](../ResourceLibrary/reference/studies/kyoto-cast-local/r90/京之町.html) · [町人图鉴](../ResourceLibrary/reference/studies/kyoto-cast-local/r90/町人图鉴.html) · [图版 34 三角度对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r90/views/hat-diff.jpg)。仅修正乌帽染色与前沿穿插，原模型正面尖顶保留。下面的 r89 供对照。
+
+## 町人候选 · 四条市 r89
+
+[54 人图鉴](../ResourceLibrary/reference/studies/kyoto-cast-local/r89/町人图鉴.html) 从「试穿」直接进该人物。[街道](../ResourceLibrary/reference/studies/kyoto-cast-local/r89/京之町.html) 默认 36 人，可选 18、54 人。保留相邻 residents.js 和 voice 目录。头具、上身、下身与鞋子可单换，允许跨角色复用相容部件。[来源、测试与缺口](kyoto-actor-audit.md#四条市--路人身份与四槽复用) · `node tools/astra.js study --id kyoto-shijo-residents --strict`。本轮限四条市，未改全城和 Taikou3d。
+
+## 路人材质候选 · 四条市 r84
+
+[同机位对照](../ResourceLibrary/reference/studies/kyoto-cast-local/r84/材质对照.html) · [进入街道](../ResourceLibrary/reference/studies/kyoto-cast-local/r84/京之町.html) · [无声实录](../ResourceLibrary/reference/studies/kyoto-cast-local/r84/四条市实录.webm)。复用 r82 六人、动作与街道，调整受光、材质和局部遮蔽。可运行 `node tools/astra.js study --id kyoto-shijo-material --strict` 核对实物。[复看记录](kyoto-actor-audit.md#四条市--人物与街道材质)包含缺口。这轮限四条市，美术待评。
+
+## 路人候选 · 四条市 r82
+
+[四条市实景](../ResourceLibrary/reference/studies/kyoto-cast-local/r82/京之町.html) 点「逛市」跟拍，或看[无声实录](../ResourceLibrary/reference/studies/kyoto-cast-local/r82/逛市.webm)。[接入与复核](kyoto-actor-audit.md#四条市--角色库与街道行为)记录角色库六套、49 段市井动作、停步让路、摊前互动及三档实测。仅四条市，未替换全城。旧人物研究目录现位于 ResourceLibrary/reference/studies。
+
 ## 对话候选 · 四条市 r80
 
 接手人物表演先看 [NPC 对话表演复用指南](npc-dialogue.md)，再用 [两人同框和三种情绪近景](../ResourceLibrary/characters/studies/kyoto-cast-local/r80/持续注意/持续注意.html) 复看完整交谈。R80 绑定对面客人，含句间、换镜头和等回应。R78 的招呼录像会过早看回镜头，只复用其分层转向演示。六条录音、全城调度和美术认可范围见[本轮交接](kyoto-actor-audit.md#本轮交接与经验)。

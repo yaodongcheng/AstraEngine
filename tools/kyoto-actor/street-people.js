@@ -15,6 +15,7 @@ export function streetPeople(manifest,ground,free,count=36,cast=null){
   [1.17,.96,.69,.65],[.63,.79,.81,.86],[1.03,.79,.74,.53]]
  const actors=[],lanes=[],info={logic:count,travellers:count*2/3,moving:0,turns:0,aiMs:0}
  const sim={actors,clock:0,info,paused:false}
+ if(cast?.pool)cast=cast.forStreet(count)
  if(![18,36,54].includes(count))throw RangeError('Street population')
  // A fixed seed keeps camera and performance comparisons repeatable.
  function noise(i){const x=sin(i*78.233+73.31)*45671.52;return x-Math.floor(x)}
@@ -57,6 +58,16 @@ export function streetPeople(manifest,ground,free,count=36,cast=null){
    if(cast&&[2,3].includes(a.kind))a.cruise*=.86
    a.speed=a.cruise;a.motionTime=a.seed%clip.duration
    a.travelled=0
+   a.gait=a.motionTime/clip.duration
+   // Only the outer stream can stop by the stalls. Alternate sides each lap.
+   if(cast?.sourced&&k===1&&a.motion==='行走'){
+    const stalls=[(count>=36?-2.8:-10.8)-west,span+PI*r+east-(count>=36?5.1:-16.8)]
+    const next=stalls.findIndex(s=>s>a.arc+1)
+    a.stalls=stalls
+    a.visit=next<0?0:next
+    a.destination=(stalls[a.visit]-a.arc+length)%length
+    if(a.destination<1)a.destination+=length
+   }
    line.push(a)
   }
   lanes.push(line)
@@ -106,21 +117,77 @@ export function streetPeople(manifest,ground,free,count=36,cast=null){
  }
  if(actors.length!==count)throw Error('Street population mismatch')
  const speech=clips.get('交谈').duration,nod=clips.get('点头').duration,turn=speech+nod
+ function perform(a,name,age){
+  a.motion=name
+  a.motionTime=age%clips.get(name).duration
+ }
+ function stroll(a,dt){
+  const atStall=a.destination!=null&&a.destination-a.travelled<.025
+  const waiting=a.speed<.065&&(atStall||a.blocked||a.queued)
+  if(waiting){
+   a.stopped=(a.stopped||0)+dt
+   const elapsed=a.stopped
+   const stop=clips.get('停步').duration
+   const respond=atStall?(a.kind>=4?'围观':'行礼'):a.blocked?'让路':'观察'
+   if(elapsed<stop)perform(a,'停步',elapsed)
+   else if(elapsed<stop+clips.get(respond).duration)perform(a,respond,elapsed-stop)
+   else perform(a,'静立',elapsed-stop-clips.get(respond).duration)
+   if(atStall){
+    // Both walks have the shops on their right. Turn back before departing.
+    const remain=stop+clips.get(respond).duration-elapsed
+    a.angle-=1.31*max(0,min(1,elapsed/.84,remain/.84))
+    if(remain<=0){
+     const previous=a.stalls[a.visit]
+     a.visit=1-a.visit
+     a.destination+=(a.stalls[a.visit]-previous+a.length)%a.length
+    }
+   }
+   return
+  }
+  if(a.stopped){
+   a.stopped=0
+   a.departure=a.travelled
+   a.gait=0
+  }
+  // Advance the start clip by distance too, so a queue cannot walk in place.
+  if(a.departure!=null){
+   const progress=(a.travelled-a.departure)/(.62*a.scale*(a.strideScale??1))
+   if(progress<1){
+    perform(a,'起步',progress*clips.get('起步').duration)
+    return
+   }
+   a.departure=null
+  }
+  let playback=a.clip
+  if(playback.name==='小跑'&&a.speed<(a.motion==='行走'?1.54:1.38)*a.scale)playback=clips.get('行走')
+  a.gait=(a.gait+a.advance/(a.scale*(a.strideScale??1)*playback.speed*playback.duration))%1
+  perform(a,playback.name,a.gait*playback.duration)
+ }
  function step(dt,viewer){
   const t=sim.clock+=dt
   let moving=0
   for(const line of lanes){
    for(const [i,a] of line.entries()){
     const gap=(line[(i+1)%line.length].arc-a.arc+a.length)%a.length
-    const room=max(0,gap-1.48)
+    let room=max(0,gap-1.48)
+    a.queued=room<.12
+    a.blocked=false
     let pace=min(a.cruise,room*.92)
+    if(a.destination!=null){
+     room=min(room,max(0,a.destination-a.travelled))
+     pace=min(pace,Math.sqrt(3*room))
+    }
     if(viewer){
      const dx=viewer[0]-a.x,dy=viewer[1]-a.y
-     const along=dx*cos(a.angle)+dy*sin(a.angle)
-     if(along>0&&along<2&&Math.abs(dx*sin(a.angle)-dy*cos(a.angle))<.54)
-      pace=min(pace,max(0,along-.86)*1.65)
+     const along=dx*cos(a.heading)+dy*sin(a.heading)
+     if(along>0&&along<2&&Math.abs(dx*sin(a.heading)-dy*cos(a.heading))<.54){
+      a.blocked=true
+      room=min(room,max(0,along-.86))
+      pace=min(pace,room*1.65)
+     }
     }
     a.speed+=max(-dt*3.5,min(dt*1.35,pace-a.speed))
+    if((a.queued||a.blocked)&&a.speed<.065&&pace<.065)a.speed=0
     a.advance=min(a.speed*dt,room)
    }
    for(const a of line){
@@ -130,19 +197,23 @@ export function streetPeople(manifest,ground,free,count=36,cast=null){
     const lateral=.165*sin(a.arc*4*PI/a.length+a.seed)+.105*sin(a.arc*8*PI/a.length)
     const [x,y,angle]=lanePose(a.arc,a.r,lateral)
     place(a,x,y,angle,dt)
-    let playback=a.clip
-    if(playback.name==='小跑'&&a.speed<(a.motion==='行走'?1.54:1.38)*a.scale)playback=clips.get('行走')
-    if(a.motion!==playback.name){
-     a.motionTime*=playback.duration/clips.get(a.motion).duration
-     a.motion=playback.name
-    }
-    a.motionTime=(a.motionTime+a.advance/(a.scale*(a.strideScale??1)*playback.speed))%playback.duration
+    a.heading=angle
+    if(a.clip.name==='行走'||a.clip.name==='小跑')stroll(a,dt)
+    else perform(a,a.clip.name,a.motionTime+a.advance/(a.scale*(a.strideScale??1)*a.clip.speed))
     if(a.speed>.05)moving++
    }
   }
   for(const a of actors){
    if(a.role==='traveller')continue
-   if(a.partner&&!a.stock){
+   if(cast?.sourced&&a.partner&&actors[a.partner-1].stock){
+    const watch=clips.get('观察').duration,point=clips.get('指向').duration
+    const beat=(t+a.offset)%(watch+point+nod+clips.get('行礼').duration)
+    a.speech=-1
+    if(beat<watch)perform(a,'观察',beat)
+    else if(beat<watch+point)perform(a,'指向',beat-watch)
+    else if(beat<watch+point+nod)perform(a,'点头',beat-watch-point)
+    else perform(a,'行礼',beat-watch-point-nod)
+   }else if(a.partner&&!a.stock){
     const beat=(t+a.offset+(a.lead?0:turn))%(2*turn)
     a.motion=beat<speech?'交谈':beat<turn+speech?'观察':'点头'
     a.motionTime=beat<speech?beat:beat<turn+speech?(beat-speech)*clips.get('观察').duration/turn:beat-turn-speech

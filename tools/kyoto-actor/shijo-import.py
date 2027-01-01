@@ -353,21 +353,65 @@ def emit(rows,tri,part,**meta):
     return dict(part=part,width=width,count=len(v),v=pack(v.astype('<f')),i=pack(index.astype('<H')),
                 j=pack(order.astype('B')),w=pack(values.astype('<f')),**meta)
 
-def build(path,rig):
+class Library:
+    """Read the six fitted models only, comparing each dependency to the upload."""
+    def __init__(self,root,archive):
+        self.files={}
+        self.archive=archive
+        table=json.loads((root/'Metadata/角色表.json').read_bytes())
+        assert table['version']=='1.1.0'
+        records={r['id']:r for r in table['characters']}
+        self.ids=['J2-a11_0014','J2-a11_0038','J2-a11_0042','J2-a11_0040','J1-a10_0828','J1-a10_0830']
+        for id,profile in zip(self.ids,profiles):
+            record=records[id]
+            assert not record['person']
+            slot=record['models'][0]
+            old,=[p for p in archive.namelist() if p.endswith('/'+profile[0])]
+            for item in slot['files']:
+                relative=Path(item['path']).relative_to(slot['root'])
+                assert '..' not in relative.parts
+                key=old.rsplit('/',1)[0]+'/'+relative.as_posix()
+                self.files[key]=(root/item['path'],item['sha256'])
+    def namelist(self):
+        return self.files.keys()
+    def read(self,key):
+        file,expected=self.files[key]
+        data=file.read_bytes()
+        assert digest(data)==expected
+        original=self.archive.read(key)
+        if key.endswith('.gltf'):
+            a,b=json.loads(data),json.loads(original)
+            for doc in (a,b):doc['asset'].pop('generator',None)
+            assert a==b
+        else:assert original==data
+        return data
+
+def build(path,rig,root=None):
     assert digest(path.read_bytes())=='e0b6c8c1108704356a7a0688742aa36444a94dab353d32777892955762c27754'
     arc=zipfile.ZipFile(path)
     for key,info in json.loads(arc.read('manifest.json'))['files'].items():
         assert digest(arc.read(key))==info['sha256']
-    maps={};meshes=[];sources=[]
+    library=Library(root,arc) if root else None
+    maps={};meshes=[];sources=[];normal_maps={};normal_slots={}
     for kind,prof in enumerate(profiles):
         file,land,scale,head,garments=prof
-        src=Source(arc,file)
-        record=dict(source=src.path,sha=src.sha,kind=kind,parts=[])
+        src=Source(library or arc,file)
+        record=dict(source=src.path,sha=digest(arc.read(src.path)),kind=kind,parts=[])
+        if library:record.update(character=library.ids[kind],libraryHash=src.sha)
         eyelids=[]
         if kind>=4:record['bind']=child.profile(src)
         for k in list(head)+garments+([1] if kind>=4 else []):
             p,n,uv,tri,img=src.read(k)
             sha=digest(img)
+            primitive=src.g['meshes'][k]['primitives'][0]
+            normal=src.g['materials'][primitive['material']].get('normalTexture')
+            if normal and library and head.get(k) not in (2,7,8):
+                assert normal.get('texCoord',0)==0
+                ref=src.g['images'][src.g['textures'][normal['index']]['source']]
+                raw=src.relative(ref['uri']) if 'uri' in ref else src.view(ref['bufferView'])
+                key=digest(raw)
+                normal_maps.setdefault(key,'data:image/png;base64,'+encode(raw))
+                normal_slots[f'{kind}/{k}']=list(normal_maps).index(key)
             if sha not in maps:maps[sha]='data:image/png;base64,'+encode(img)
             meta=dict(model=kind,sourceMesh=k,texId=list(maps).index(sha))
             entry=dict(mesh=k,tex=sha,points=len(p),faces=len(tri))
@@ -452,6 +496,7 @@ def build(path,rig):
         for m,points,shape in eyelids:
             m['lids']=pack(eyelid_offsets(points,shape,rims,m['part']==8))
         sources.append(record)
-    return dict(meshes=meshes,maps=list(maps.values()),sources=sources)
+    return dict(meshes=meshes,maps=list(maps.values()),sources=sources,
+                normals=list(normal_maps.values()),normalHashes=list(normal_maps),normalSlots=normal_slots)
 if __name__=='__main__':
-    json.dump(build(Path(sys.argv[1]),json.load(sys.stdin)),sys.stdout,separators=(',',':'))
+    json.dump(build(Path(sys.argv[1]),json.load(sys.stdin),Path(sys.argv[2]) if len(sys.argv)>2 else None),sys.stdout,separators=(',',':'))

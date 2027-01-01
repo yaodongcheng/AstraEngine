@@ -3,7 +3,7 @@ import base64, gzip, hashlib, json, re, runpy, sys, zipfile
 from pathlib import Path
 import numpy as np
 
-root=Path(__file__).resolve().parents[2]/'ResourceLibrary/characters/studies/kyoto-cast-local'
+root=Path(__file__).resolve().parents[2]/'ResourceLibrary/reference/studies/kyoto-cast-local'
 revision=sys.argv[1]
 assert __debug__ and re.fullmatch(r'r[0-9]+[a-z]?',revision)
 def sha(b): return hashlib.sha256(b).hexdigest()
@@ -100,7 +100,47 @@ print('Verified original face topology, UVs, source textures, weights, garment s
 if revision=='r66b' or revision.startswith(('r67','r68','r69')):
     baseline=json.loads((root/'r65/manifest.json').read_bytes())
     assert manifest['bytes']-baseline['bytes']<256*1024
-if revision in ('r72','r73','r74','r75','r76','r77','r78','r79','r80'):
+from_library='content' in manifest
+if from_library:
+    records=json.loads((root.parents[2]/'characters/jp-sengoku/packages/general-1.1.0/Metadata/角色表.json').read_bytes())
+    by_id={r['id']:r for r in records['characters']}
+    for record in manifest['sources']:
+        r=by_id[record['character']]
+        assert not r['person']
+        model=r['models'][0]
+        assert record['libraryHash']==next(f['sha256'] for f in model['files'] if f['path']==model['entries'][0])
+    print('Verified six character library assignments.')
+if 'surfaces' in manifest:
+    # Compare the linked normal textures with the original glTF material slots,
+    # independently of the importer and the order of the texture table.
+    raw=(root/revision/'京之町.html').read_bytes()
+    surface=json.loads(raw.split(b'const shijoSurfaces=',1)[1].split(b'\n',1)[0])
+    hashes=[sha(base64.b64decode(x.split(',')[1],validate=True)) for x in surface['normals']]
+    assert hashes==manifest['surfaces']['normalHashes'] and len(set(hashes))==len(hashes)
+    masks=surface['occlusion']
+    assert sha(json.dumps(masks,separators=(',',':')).encode())==manifest['surfaces']['occlusionHash']
+    assert len(masks)==len(surface['slots'])==len(page['meshes'])
+    used=set()
+    for m,mask,slot in zip(page['meshes'],masks,surface['slots']):
+        if m['part'] in (2,7,8):
+            assert slot==-1 and mask is None
+            continue
+        visibility=gzip.decompress(base64.b64decode(mask,validate=True))
+        assert len(visibility)==len(array(m,'v','<f',12))
+        if m['part']==1:assert min(visibility)<205 and max(visibility)>245
+        if m.get('model',-1)<4:
+            assert slot==-1
+            continue
+        name=manifest['sources'][m['model']]['source']
+        gltf=json.loads(arc.read(name))
+        mat=gltf['meshes'][m['sourceMesh']]['primitives'][0]['material']
+        tex=gltf['materials'][mat]['normalTexture']['index']
+        uri=gltf['images'][gltf['textures'][tex]['source']]['uri']
+        assert slot>=0 and hashes[slot]==sha(arc.read(name.rsplit('/',1)[0]+'/'+uri))
+        used.add(slot)
+    assert len(used)==len(hashes)
+    print('Verified surface masks and original glTF normal textures:',len(hashes))
+if from_library or revision in ('r72','r73','r74','r75','r76','r77','r78','r79','r80'):
     lines=manifest['voices']
     assert set(lines)=={lang+'-'+m for lang in ['zh','ja'] for m in ['warm','care','angry']}
     for label,info in lines.items():
@@ -123,19 +163,19 @@ if revision in ('r73','r74'):
         assert len(frames)==136 and not frames[[0,-1]].any() and data!=old_bank[key]
         assert abs(np.diff(frames[:,0].astype(int))).max()<=90
     print('Verified unchanged scene and audio outside six new lip tracks.')
-if revision in ('r75','r76','r77','r78','r79','r80'):
+if from_library or revision in ('r75','r76','r77','r78','r79','r80'):
     def bank(v):
         data=(root/v/'京之町.html').read_bytes()
         return data.split(b'const shijoSpeechBank=',1)[1].split(b'\n',1)[0]
     assert lines==json.loads((root/'r74/manifest.json').read_bytes())['voices']
     assert bank(revision)==bank('r74')
     print('Verified r74 audio and articulation tracks unchanged.')
-if revision in ('r77','r78','r79','r80'):
+if from_library or revision in ('r77','r78','r79','r80'):
     version={'r77':'0.29.0','r78':'0.29.1'}.get(revision,'0.30.0')
     pack=root/('focus-'+version)/manifest['focus']['engine']
     assert sha(pack.read_bytes())==manifest['focus']['sha256']
     assert json.loads((pack.parent/'package-lock.json').read_bytes())['packages']['node_modules/@astra/engine']['version']==version
-if revision in ('r68a','r69','r70','r71','r72','r73','r74','r75','r76','r77','r78','r79','r80'):
+if from_library or revision in ('r68a','r69','r70','r71','r72','r73','r74','r75','r76','r77','r78','r79','r80'):
     # Changes are confined to the renderer and playback. Preserve all model streams,
     # including the previously reviewed eyelid fits, in identical order.
     assert page==read('r67c','f00856110bcecf9bfebb11400d767ee2bac6491256e8e3771c8865c624d760f9')

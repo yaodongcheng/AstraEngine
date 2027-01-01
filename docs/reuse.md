@@ -1,5 +1,7 @@
 # Astra 成果复用与视觉回归
 
+**人形骨架先查[统一母版约定](kyoto-actor-audit.md#所有人形共用同一母版含-taikou3d)。** 京之町与 Taikou3d 均以 UE4 小白人的 68 骨为标准，在 Astra 运行。既有 JP56 是源资产格式。复用《阵前》的骨骼纹理、取帧与分级机制时，保留母版骨序、层级、局部轴、参考姿势与逆绑定。不得以已有战场格式反向指定主骨架。
+
 处理 NPC 表情、注视或口型时先看 [NPC 对话表演复用指南](npc-dialogue.md)。`node examples/focus.mjs` 可独立演示交谈对象的维持与恢复，本机动态资料用 `node tools/astra.js study 持续注意力` 查找。
 
 先运行 `node tools/astra.js ledger 弃用` 查看专题退回记录。可用 `node tools/astra.js ledger face-01/v5` 追查旧头模影响的单人和整城入口。文件齐全、技术测试通过和旧页可运行都不改变退回结论。[退回记录维护方法](governance.md#退回与弃用)

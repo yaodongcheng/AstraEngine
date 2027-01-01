@@ -97,6 +97,63 @@ test('street crowds retain independent playback, conversation turns and pause ac
  }
 })
 
+function market(n){
+ const speeds={行走:1.18,小跑:1.84,搬箱:.89,搬运米袋:.92,提桶:1.01}
+ const clips=names.map(name=>({name,duration:2,speed:speeds[name]||0}))
+ return streetPeople({clips},()=>0,()=>true,n,{assign:shijoCast,traveller:travellerKind,sourced:true})
+}
+test('pedestrians yield, hold, then resume by distance without dropping carried props',()=>{
+ for(const carrying of [false,true]){
+  const s=market(36)
+  const a=s.actors.find(a=>a.role==='traveller'&&!a.stalls&&a.heading===0&&(carrying?a.motion==='搬箱':a.motion==='行走'))
+  const viewer=[a.x+1.55,a.y]
+  const seen=new Set()
+  for(let i=0;i<220;i++){
+   s.tick(.04,viewer)
+   seen.add(a.motion)
+   assert.ok(a.x<=viewer[0]-.86+1e-5)
+  }
+  const at=a.travelled
+  s.tick(.35,viewer)
+  assert.equal(a.travelled,at)
+  if(carrying)assert.deepEqual([...seen],['搬箱'])
+  else assert.deepEqual([...seen],['行走','停步','让路','静立'])
+  s.tick(.1)
+  assert.equal(a.motion,carrying?'搬箱':'起步')
+  s.tick(1.8)
+  assert.ok(a.travelled>at+.6)
+  assert.equal(a.motion,carrying?'搬箱':'行走')
+ }
+})
+test('shop visits turn toward the stalls, release the lane and maintain independent merchant cycles',()=>{
+ for(const n of [18,36,54]){
+  const s=market(n),visitors=s.actors.filter(a=>a.stalls)
+  const observed=new Set(),customer=s.actors.find(a=>a.partner&&s.actors[a.partner-1].stock)
+  const replies=new Set()
+  assert.ok(visitors.length)
+  for(let i=0;i<1800;i++){
+   s.tick(.04)
+   for(const a of visitors){
+    observed.add(a.motion)
+    assert.ok(Number.isFinite(a.motionTime)&&a.motionTime>=0&&a.motionTime<2)
+    if(['行礼','围观'].includes(a.motion)&&a.motionTime<.8){
+     assert.ok(a.heading-a.angle>1)
+     assert.equal(a.advance,0)
+    }
+   }
+   if(customer){
+    replies.add(customer.motion)
+    const seller=s.actors[customer.partner-1]
+    assert.equal(seller.motion,seller.stock)
+   }
+  }
+  assert.ok(visitors.every(a=>a.travelled>20))
+  for(const m of ['行走','停步','起步'])assert.ok(observed.has(m))
+  assert.ok(observed.has('围观')||observed.has('行礼'))
+  if(n>=36)assert.deepEqual(replies,new Set(['观察','指向','点头','行礼']))
+ }
+})
+
 test('six cast roles, asynchronous facial responses and measured stride stay on library clips',()=>{
  const duration={交谈:5.2,点头:Math.PI/2,指向:4}
  const speeds={行走:1.18,小跑:1.84,搬箱:.89,搬运米袋:.92,提桶:1.01}

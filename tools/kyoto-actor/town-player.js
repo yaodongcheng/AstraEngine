@@ -1,13 +1,61 @@
+// Store translation at the authored pivot. Rotate the pivot only AFTER
+// interpolation, layer masks and fades. This avoids chords through the arc.
+export function townPivot(out,pose,pivots,sign=1){
+ if(pivots.length*7!==pose.length*3)throw Error('Invalid motion pivots')
+ if(out!==pose)out.set(pose)
+ for(let i=0,j=0;i<pose.length;i+=7,j+=3){
+  const x=pose[i+3],y=pose[i+4],z=pose[i+5],w=pose[i+6]
+  const a=pivots[j],b=pivots[j+1],c=pivots[j+2]
+  const tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a)
+  out[i]+=sign*(a+w*tx+y*tz-z*ty)
+  out[i+1]+=sign*(b+w*ty+z*tx-x*tz)
+  out[i+2]+=sign*(c+w*tz+x*ty-y*tx)
+ }
+ return out
+}
 // Apply the offline arm fits only to their own copies of the recorded clips.
 // Navigation owns the actor transform. Missing library data fails at load.
-export async function townPlayer(anim,human,bank){
- const {manifest,data}=bank
+export async function townPlayer(anim,human,bank,poseCache=null){
+ if(poseCache&&poseCache.human!==human)throw Error('Pose cache requires the same human rig')
+ const {manifest,data,pivots}=bank
+ if(manifest.human&&manifest.human!==human.hash)throw Error('Different human bind')
+ const solved=pivots?new Float32Array(human.n*7):null
+ const resolve=p=>pivots?townPivot(solved,p,pivots):p
  const packed=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))
  const bytes=await new Response(new Blob([packed]).stream()
   .pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  const raw=new Float32Array(bytes),clips=new Map(),states=new WeakMap()
  const {n,parents,bind,rest,index}=human
- const writer=anim.createPoseWriter(parents,bind),skin=new Float32Array(n*16)
+ const writer=poseCache?null:anim.createPoseWriter(parents,bind),skin=poseCache?null:new Float32Array(n*16)
+ // Each cache belongs to one calibrated library. Never mutate a shared row
+ // when applying clothing, child proportions, speech or gaze.
+ const tiers=new WeakMap(),rows=new Map(),pick={},stats={samples:0,hits:0}
+ const sampleRow=rest.slice()
+ function level(actor,pixels,protect){
+  if(protect||pixels>=24)return 0
+  const lod=anim.animationLOD(pixels,[12],tiers.get(actor),.1)
+  tiers.set(actor,lod)
+  return lod+1
+ }
+ function shared(clip,frame,lod){
+  const stride=Math.max(1,Math.round((clip.frames-1)/clip.duration/(lod===1?30:15)))
+  const {row}=anim.samplePoseRows(pick,{first:0,n:clip.frames},frame,{stride,interpolate:false})
+  const key=clip.name+'/'+row
+  stats.samples++
+  let data=rows.get(key)
+  if(data)stats.hits++
+  else{
+   if(rows.size>=128){
+    const first=rows.keys().next().value
+    data=rows.get(first);rows.delete(first)
+   }else data=new Float32Array(skin.length)
+   anim.samplePose(sampleRow,clip.keys,clip.frames,row)
+   writer.write(data,0,resolve(sampleRow))
+   rows.set(key,data)
+  }
+  skin.set(data)
+  return skin
+ }
  let offset=0
  for(const info of manifest.clips){
   const end=offset+info.frames*n*7
@@ -67,7 +115,7 @@ export async function townPlayer(anim,human,bank){
  }
  const upper=Float32Array.from(human.names,k=>/^(spine|clavicle|upperarm|lowerarm|hand|neck|head|thumb|pinky|index|middle|ring|ik_hand)/.test(k)?1:0)
  const overlay=rest.slice()
- function sample(a,time,still=false){
+ function sample(a,time,still=false,level=0){
   const manual=!!a.motion
   const target=still?'静立':manual?a.motion:select(a)
   let state=states.get(a)
@@ -89,7 +137,8 @@ export async function townPlayer(anim,human,bank){
   if(!clip)throw Error('Unknown town motion '+label)
   if(label!==state.label||manual!==state.manual||state.still!==still){
    state.fade=!!state.label&&(!manual||a.blendClips)&&!still&&!a.shutter
-   state.from.set(state.pose)
+   if(state.cached)anim.samplePose(state.from,state.cached.keys,state.cached.frames,state.frame)
+   else state.from.set(state.pose)
    state.label=label;state.since=time;state.manual=manual;state.still=still
   }
   const age=time-state.since,duration=clip.duration
@@ -109,6 +158,12 @@ export async function townPlayer(anim,human,bank){
   else if(clip.speed>0)t=((a.phase||0)%2)*duration/2
   else if(!once.has(clip.name))t=(age+(label==='静立'?(a.id||0)*.371:0))%duration
   const frame=Math.min(1,Math.max(0,t/duration))*(clip.frames-1)
+  a.libraryClip=clip.name;a.libraryFrame=frame
+  if((poseCache||pivots)&&level&&manual&&!still&&!(state.fade&&age<.14)){
+   state.cached=clip;state.frame=frame
+   return poseCache?poseCache.select(clip,frame,level,a.kind):shared(clip,frame,level)
+  }
+  state.cached=null
   anim.samplePose(state.pose,clip.keys,clip.frames,frame)
   if(!manual&&!still&&a.shutter){
    // The street controller already follows the door. Strip the track's
@@ -121,10 +176,10 @@ export async function townPlayer(anim,human,bank){
    anim.mixPose(state.pose,overlay,state.pose,1,upper)
   }
   if(state.fade&&age<.14)anim.mixPose(state.pose,state.from,state.pose,age/.14)
-  writer.write(skin,0,state.pose)
-  a.libraryClip=clip.name;a.libraryFrame=frame
+  if(poseCache)return poseCache.live(resolve(state.pose))
+  writer.write(skin,0,resolve(state.pose))
   return skin
  }
- return {n,human,sample,presets:[...clips.keys()],clips,select,manifest,
+ return {n,human,sample,resolve,level:pivots?level:null,poseStats:stats,presets:[...clips.keys()],clips,select,manifest,
   compactLOD:()=>n,contacts:()=>{},stride:()=>1.235}
 }
